@@ -14,7 +14,7 @@
     "package:win": "npm run build:renderer && electron-builder --win --x64"
   },
   "dependencies": {
-    "nextgen-block-editor": "file:../nextgen-editor/nextgen-block-editor-1.3.4.tgz",
+    "nextgen-block-editor": "^1.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
