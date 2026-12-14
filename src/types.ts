@@ -1,0 +1,115 @@
+import type { EditorJSData } from 'nextgen-block-editor';
+
+export type PotionTheme = 'cloud' | 'obsidian' | 'parchment';
+export type PotionFont = 'sans' | 'serif' | 'mono';
+export type PotionMeasure = 'narrow' | 'standard' | 'wide';
+export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
+export type NoteViewMode = 'edit' | 'preview';
+
+export interface PotionConfig {
+  vaultPath: string | null;
+  recentVaults: string[];
+  onboarded: boolean;
+  theme: PotionTheme;
+  font: PotionFont;
+  measure: PotionMeasure;
+  glassIntensity: GlassIntensity;
+  bookmarks: string[];
+  windowBounds?: { width: number; height: number; x?: number; y?: number };
+}
+
+export interface VaultFolderNode {
+  type: 'folder';
+  name: string;
+  path: string;
+  relPath: string;
+  children: VaultNode[];
+}
+
+export interface VaultFileNode {
+  type: 'file';
+  name: string;
+  fileName: string;
+  path: string;
+  relPath: string;
+  mtimeMs: number;
+  size?: number;
+}
+
+export type VaultNode = VaultFolderNode | VaultFileNode;
+
+export interface SearchResult {
+  path: string;
+  name: string;
+  relPath: string;
+  snippet: string;
+}
+
+export interface NoteTab {
+  path: string;
+  name: string;
+  relPath: string;
+  pinned: boolean;
+  mode: NoteViewMode;
+  data: EditorJSData;
+  mtimeMs: number;
+  birthtimeMs?: number;
+  dirty?: boolean;
+  loaded: boolean;
+}
+
+export interface OutlineItem {
+  id: string;
+  level: number;
+  text: string;
+  index: number;
+}
+
+export interface PotionAPI {
+  getConfig: () => Promise<PotionConfig>;
+  updateConfig: (patch: Partial<PotionConfig>) => Promise<PotionConfig>;
+  selectVault: (options?: { defaultPath?: string; seedStarter?: boolean }) => Promise<{
+    vaultPath: string;
+    config: PotionConfig;
+  } | null>;
+  useDefaultVault: (options?: { seedStarter?: boolean }) => Promise<{
+    vaultPath: string;
+    config: PotionConfig;
+  }>;
+  switchVault: (vaultPath: string) => Promise<{
+    vaultPath: string;
+    config: PotionConfig;
+  }>;
+  listTree: () => Promise<VaultNode[]>;
+  readNote: (filePath: string) => Promise<{
+    path: string;
+    content: string;
+    mtimeMs: number;
+    birthtimeMs: number;
+  }>;
+  writeNote: (filePath: string, content: string) => Promise<{ ok: boolean; mtimeMs: number }>;
+  createNote: (opts: {
+    folderPath?: string | null;
+    title?: string;
+    initialContent?: string;
+  }) => Promise<VaultFileNode>;
+  createFolder: (opts: {
+    parentPath?: string | null;
+    name?: string;
+  }) => Promise<VaultFolderNode>;
+  renameEntry: (
+    targetPath: string,
+    newName: string
+  ) => Promise<{ oldPath: string; newPath: string; name: string; relPath: string }>;
+  deleteEntry: (targetPath: string) => Promise<{ ok: boolean }>;
+  searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
+  revealInExplorer: (targetPath: string) => Promise<void>;
+  windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;
+  onWindowState: (callback: (state: { maximized: boolean }) => void) => () => void;
+}
+
+declare global {
+  interface Window {
+    potion?: PotionAPI;
+  }
+}

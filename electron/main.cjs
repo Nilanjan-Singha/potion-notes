@@ -1,0 +1,510 @@
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+
+// Keep RAM usage ultra-low on Windows
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,HardwareMediaKeyHandling');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256');
+
+const CONFIG_PATH = path.join(app.getPath('userData'), 'potion-config.json');
+
+/** @type {BrowserWindow | null} */
+let mainWindow = null;
+
+function readConfigSync() {
+  try {
+    if (fs.existsSync(CONFIG_PATH)) {
+      return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    }
+  } catch {
+    // ignore corrupted config
+  }
+  return {
+    vaultPath: null,
+    recentVaults: [],
+    onboarded: false,
+    theme: 'cloud',
+    font: 'sans',
+    measure: 'standard',
+    glassIntensity: 'medium',
+    bookmarks: [],
+    windowBounds: { width: 1280, height: 820 },
+  };
+}
+
+function writeConfigSync(patch) {
+  const current = readConfigSync();
+  const next = { ...current, ...patch };
+  try {
+    fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(next, null, 2), 'utf8');
+  } catch {
+    // ignore write errors
+  }
+  return next;
+}
+
+function sanitizeName(name) {
+  return String(name || '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+    .trim()
+    .slice(0, 120);
+}
+
+function assertInsideVault(vaultPath, targetPath) {
+  if (!vaultPath) throw new Error('No vault selected');
+  const resolvedVault = path.resolve(vaultPath);
+  const resolvedTarget = path.resolve(targetPath);
+  if (
+    resolvedTarget !== resolvedVault &&
+    !resolvedTarget.startsWith(resolvedVault + path.sep)
+  ) {
+    throw new Error('Access outside vault is not permitted');
+  }
+  return resolvedTarget;
+}
+
+async function scanDirectory(dirPath, vaultRoot, depth = 0) {
+  if (depth > 8) return [];
+  let entries;
+  try {
+    entries = await fsp.readdir(dirPath, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const folders = [];
+  const files = [];
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+    const fullPath = path.join(dirPath, entry.name);
+    const relPath = path.relative(vaultRoot, fullPath).replace(/\\/g, '/');
+
+    if (entry.isDirectory()) {
+      const children = await scanDirectory(fullPath, vaultRoot, depth + 1);
+      folders.push({
+        type: 'folder',
+        name: entry.name,
+        path: fullPath,
+        relPath,
+        children,
+      });
+    } else if (entry.isFile() && /\.(md|markdown|txt)$/i.test(entry.name)) {
+      let mtimeMs = 0;
+      let size = 0;
+      try {
+        const st = await fsp.stat(fullPath);
+        mtimeMs = st.mtimeMs;
+        size = st.size;
+      } catch {
+        // ignore
+      }
+      files.push({
+        type: 'file',
+        name: entry.name.replace(/\.(md|markdown|txt)$/i, ''),
+        fileName: entry.name,
+        path: fullPath,
+        relPath,
+        mtimeMs,
+        size,
+      });
+    }
+  }
+
+  folders.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  return [...folders, ...files];
+}
+
+async function seedStarterVault(vaultPath) {
+  const existing = await fsp.readdir(vaultPath).catch(() => []);
+  const hasNotes = existing.some((f) => !f.startsWith('.'));
+  if (hasNotes) return;
+
+  const folders = ['Journal', 'Projects', 'Reference'];
+  for (const folder of folders) {
+    await fsp.mkdir(path.join(vaultPath, folder), { recursive: true });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+
+  const welcomeMd = `# Welcome to Potion
+
+Potion is a calm, liquid-glass notes workspace built on top of **nextgen-block-editor** — designed for speed, local-first privacy, and effortless focus on Windows.
+
+## Edit & Preview in One Click
+
+Use the **Edit** and **Preview** icons at the top-right of every note (or press \`Ctrl + E\`) to switch instantaneously between live block authoring and serene reading mode.
+
+> Everything you write is saved directly to your chosen local folder as clean Markdown files, with full fidelity for rich blocks.
+
+## Try Rich Blocks
+
+- Press \`/\` on any empty line to open the slash command menu
+- Press \`Ctrl + K\` to open the block command palette
+- Drag the \`⋮⋮\` handle to reorder or transform blocks
+- Create tables, checklists, code blocks, callouts, Mermaid diagrams, and KaTeX math
+
+## Keyboard Shortcuts
+
+- \`Ctrl + N\` — New note
+- \`Ctrl + E\` — Toggle Edit / Preview mode
+- \`Ctrl + F\` — Search vault
+- \`Ctrl + \\\\\` — Toggle left sidebar
+- \`Ctrl + W\` — Close active tab
+`;
+
+  const dailyMd = `# ${today}
+
+## Focus for Today
+
+- [x] Set up my local Potion vault
+- [ ] Capture quick ideas in Journal
+- [ ] Organize project notes in folders
+
+## Notes
+
+Start typing here or press \`/\` to insert a rich block.
+`;
+
+  const projectMd = `# Potion Workspace Ideas
+
+A lightweight desktop environment where typography, subtle glass translucency, and local Markdown files work in harmony.
+
+## Design Principles
+
+1. **Zero bloat** — fast startup and minimal RAM footprint.
+2. **Local-first** — your folder, your files, zero lock-in.
+3. **Calm chrome** — frosted sidebars and crisp tabs that stay out of your way.
+`;
+
+  await fsp.writeFile(path.join(vaultPath, 'Welcome to Potion.md'), welcomeMd, 'utf8');
+  await fsp.writeFile(path.join(vaultPath, 'Journal', `${today}.md`), dailyMd, 'utf8');
+  await fsp.writeFile(path.join(vaultPath, 'Projects', 'Workspace Ideas.md'), projectMd, 'utf8');
+}
+
+function createWindow() {
+  const cfg = readConfigSync();
+  const bounds = cfg.windowBounds || { width: 1280, height: 820 };
+
+  const isWin = process.platform === 'win32';
+  const bg = cfg.theme === 'obsidian' ? '#0e1015' : cfg.theme === 'parchment' ? '#f6f2ea' : '#f4f6f9';
+
+  const iconPath = path.join(__dirname, '..', 'build', 'icon.png');
+
+  mainWindow = new BrowserWindow({
+    width: Math.max(900, bounds.width || 1280),
+    height: Math.max(620, bounds.height || 820),
+    minWidth: 820,
+    minHeight: 540,
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
+    frame: false,
+    titleBarStyle: 'hidden',
+    backgroundColor: isWin ? '#00000000' : bg,
+    backgroundMaterial: isWin ? 'mica' : undefined,
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      v8CacheOptions: 'code',
+    },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show();
+  });
+
+  let saveBoundsTimer = null;
+  const persistBounds = () => {
+    if (!mainWindow || mainWindow.isMaximized() || mainWindow.isMinimized()) return;
+    clearTimeout(saveBoundsTimer);
+    saveBoundsTimer = setTimeout(() => {
+      if (!mainWindow) return;
+      writeConfigSync({ windowBounds: mainWindow.getBounds() });
+    }, 400);
+  };
+
+  mainWindow.on('resize', persistBounds);
+  mainWindow.on('move', persistBounds);
+  mainWindow.on('maximize', () => {
+    mainWindow?.webContents.send('potion:window-state', { maximized: true });
+  });
+  mainWindow.on('unmaximize', () => {
+    mainWindow?.webContents.send('potion:window-state', { maximized: false });
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  const devUrl = process.env.VITE_DEV_SERVER_URL;
+  if (devUrl) {
+    mainWindow.loadURL(devUrl);
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+}
+
+app.whenReady().then(() => {
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+// ─── IPC Handlers ───────────────────────────────────────────────
+
+ipcMain.handle('potion:get-config', () => {
+  return readConfigSync();
+});
+
+ipcMain.handle('potion:update-config', (_event, patch) => {
+  const next = writeConfigSync(patch || {});
+  if (mainWindow && process.platform === 'win32' && patch && patch.glassIntensity) {
+    try {
+      const material = patch.glassIntensity === 'high' ? 'acrylic' : patch.glassIntensity === 'off' ? 'none' : 'mica';
+      mainWindow.setBackgroundMaterial(material);
+    } catch {
+      // ignore unsupported OS material
+    }
+  }
+  return next;
+});
+
+ipcMain.handle('potion:select-vault', async (_event, options = {}) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choose your Potion notes folder',
+    defaultPath: options.defaultPath || path.join(os.homedir(), 'Documents'),
+    properties: ['openDirectory', 'createDirectory'],
+  });
+
+  if (result.canceled || !result.filePaths.length) {
+    return null;
+  }
+
+  const vaultPath = result.filePaths[0];
+  if (options.seedStarter) {
+    await seedStarterVault(vaultPath);
+  }
+
+  const cfg = readConfigSync();
+  const recent = [vaultPath, ...(cfg.recentVaults || []).filter((p) => p !== vaultPath)].slice(0, 6);
+  const next = writeConfigSync({ vaultPath, recentVaults: recent });
+  return { vaultPath, config: next };
+});
+
+ipcMain.handle('potion:use-default-vault', async (_event, { seedStarter = true } = {}) => {
+  const vaultPath = path.join(os.homedir(), 'Documents', 'Potion Vault');
+  await fsp.mkdir(vaultPath, { recursive: true });
+  if (seedStarter) {
+    await seedStarterVault(vaultPath);
+  }
+  const cfg = readConfigSync();
+  const recent = [vaultPath, ...(cfg.recentVaults || []).filter((p) => p !== vaultPath)].slice(0, 6);
+  const next = writeConfigSync({ vaultPath, recentVaults: recent });
+  return { vaultPath, config: next };
+});
+
+ipcMain.handle('potion:switch-vault', async (_event, vaultPath) => {
+  if (!vaultPath || !fs.existsSync(vaultPath)) {
+    throw new Error('Folder no longer exists');
+  }
+  const cfg = readConfigSync();
+  const recent = [vaultPath, ...(cfg.recentVaults || []).filter((p) => p !== vaultPath)].slice(0, 6);
+  const next = writeConfigSync({ vaultPath, recentVaults: recent });
+  return { vaultPath, config: next };
+});
+
+ipcMain.handle('potion:list-tree', async () => {
+  const { vaultPath } = readConfigSync();
+  if (!vaultPath || !fs.existsSync(vaultPath)) return [];
+  return scanDirectory(vaultPath, vaultPath);
+});
+
+ipcMain.handle('potion:read-note', async (_event, filePath) => {
+  const { vaultPath } = readConfigSync();
+  const safePath = assertInsideVault(vaultPath, filePath);
+  const content = await fsp.readFile(safePath, 'utf8');
+  const stat = await fsp.stat(safePath);
+  return {
+    path: safePath,
+    content,
+    mtimeMs: stat.mtimeMs,
+    birthtimeMs: stat.birthtimeMs,
+  };
+});
+
+ipcMain.handle('potion:write-note', async (_event, { filePath, content }) => {
+  const { vaultPath } = readConfigSync();
+  const safePath = assertInsideVault(vaultPath, filePath);
+  await fsp.mkdir(path.dirname(safePath), { recursive: true });
+  await fsp.writeFile(safePath, content, 'utf8');
+  const stat = await fsp.stat(safePath);
+  return { ok: true, mtimeMs: stat.mtimeMs };
+});
+
+ipcMain.handle('potion:create-note', async (_event, { folderPath, title, initialContent = '' }) => {
+  const { vaultPath } = readConfigSync();
+  const targetDir = folderPath ? assertInsideVault(vaultPath, folderPath) : assertInsideVault(vaultPath, vaultPath);
+  await fsp.mkdir(targetDir, { recursive: true });
+
+  const baseName = sanitizeName(title) || 'Untitled';
+  let candidate = path.join(targetDir, `${baseName}.md`);
+  let counter = 1;
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(targetDir, `${baseName} ${counter}.md`);
+    counter += 1;
+  }
+
+  await fsp.writeFile(candidate, initialContent, 'utf8');
+  const name = path.basename(candidate, '.md');
+  const relPath = path.relative(vaultPath, candidate).replace(/\\/g, '/');
+  return {
+    type: 'file',
+    name,
+    fileName: path.basename(candidate),
+    path: candidate,
+    relPath,
+    mtimeMs: Date.now(),
+  };
+});
+
+ipcMain.handle('potion:create-folder', async (_event, { parentPath, name }) => {
+  const { vaultPath } = readConfigSync();
+  const targetDir = parentPath ? assertInsideVault(vaultPath, parentPath) : assertInsideVault(vaultPath, vaultPath);
+  const baseName = sanitizeName(name) || 'New Folder';
+  let candidate = path.join(targetDir, baseName);
+  let counter = 1;
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(targetDir, `${baseName} ${counter}`);
+    counter += 1;
+  }
+  await fsp.mkdir(candidate, { recursive: true });
+  return {
+    type: 'folder',
+    name: path.basename(candidate),
+    path: candidate,
+    relPath: path.relative(vaultPath, candidate).replace(/\\/g, '/'),
+    children: [],
+  };
+});
+
+ipcMain.handle('potion:rename-entry', async (_event, { targetPath, newName }) => {
+  const { vaultPath } = readConfigSync();
+  const safeOld = assertInsideVault(vaultPath, targetPath);
+  const stat = await fsp.stat(safeOld);
+  const clean = sanitizeName(newName);
+  if (!clean) throw new Error('Invalid name');
+
+  const ext = stat.isDirectory() ? '' : path.extname(safeOld) || '.md';
+  const finalName = stat.isDirectory() ? clean : clean.endsWith(ext) ? clean : `${clean}${ext}`;
+  const safeNew = assertInsideVault(vaultPath, path.join(path.dirname(safeOld), finalName));
+
+  if (safeOld.toLowerCase() !== safeNew.toLowerCase() && fs.existsSync(safeNew)) {
+    throw new Error('An item with that name already exists');
+  }
+  await fsp.rename(safeOld, safeNew);
+  return {
+    oldPath: safeOld,
+    newPath: safeNew,
+    name: stat.isDirectory() ? path.basename(safeNew) : path.basename(safeNew, ext),
+    relPath: path.relative(vaultPath, safeNew).replace(/\\/g, '/'),
+  };
+});
+
+ipcMain.handle('potion:delete-entry', async (_event, targetPath) => {
+  const { vaultPath } = readConfigSync();
+  const safePath = assertInsideVault(vaultPath, targetPath);
+  if (safePath === path.resolve(vaultPath)) {
+    throw new Error('Cannot delete vault root');
+  }
+  try {
+    await shell.trashItem(safePath);
+  } catch {
+    await fsp.rm(safePath, { recursive: true, force: true });
+  }
+  return { ok: true };
+});
+
+ipcMain.handle('potion:search-vault', async (_event, { query, caseSensitive = false }) => {
+  const { vaultPath } = readConfigSync();
+  if (!vaultPath || !query || !query.trim()) return [];
+  const needle = caseSensitive ? query.trim() : query.trim().toLowerCase();
+  const results = [];
+
+  async function walk(dir) {
+    if (results.length >= 60) return;
+    const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (results.length >= 60) return;
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(full);
+      } else if (entry.isFile() && /\.(md|markdown|txt)$/i.test(entry.name)) {
+        const title = entry.name.replace(/\.(md|markdown|txt)$/i, '');
+        const raw = await fsp.readFile(full, 'utf8').catch(() => '');
+        // Strip hidden potion block trailer before searching
+        const cleanText = raw.replace(/<!--\s*potion-blocks:[\s\S]*?-->\s*$/m, '');
+        const hayTitle = caseSensitive ? title : title.toLowerCase();
+        const hayBody = caseSensitive ? cleanText : cleanText.toLowerCase();
+
+        const titleIdx = hayTitle.indexOf(needle);
+        const bodyIdx = hayBody.indexOf(needle);
+        if (titleIdx !== -1 || bodyIdx !== -1) {
+          let snippet = '';
+          if (bodyIdx !== -1) {
+            const start = Math.max(0, bodyIdx - 38);
+            const end = Math.min(cleanText.length, bodyIdx + needle.length + 68);
+            snippet = cleanText.slice(start, end).replace(/\s+/g, ' ').trim();
+            if (start > 0) snippet = '…' + snippet;
+            if (end < cleanText.length) snippet = snippet + '…';
+          }
+          results.push({
+            path: full,
+            name: title,
+            relPath: path.relative(vaultPath, full).replace(/\\/g, '/'),
+            snippet,
+          });
+        }
+      }
+    }
+  }
+
+  await walk(vaultPath);
+  return results;
+});
+
+ipcMain.handle('potion:reveal-in-explorer', (_event, targetPath) => {
+  if (targetPath && fs.existsSync(targetPath)) {
+    shell.showItemInFolder(targetPath);
+  }
+});
+
+ipcMain.handle('potion:window-control', (_event, action) => {
+  if (!mainWindow) return { maximized: false };
+  if (action === 'minimize') mainWindow.minimize();
+  else if (action === 'maximize') {
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  } else if (action === 'close') {
+    mainWindow.close();
+  }
+  return { maximized: mainWindow?.isMaximized() || false };
+});

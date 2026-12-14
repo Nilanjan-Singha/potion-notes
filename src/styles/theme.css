@@ -1,0 +1,1245 @@
+/* ═══════════════════════════════════════════════════════════════
+   POTION — Liquid Glass Design System for Windows
+   Inspired by Obsidian's calm minimalism + Apple/Fluent Liquid Glass
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', -apple-system, sans-serif;
+  --font-serif: 'Georgia', 'Cambria', 'Times New Roman', serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace;
+
+  --editor-font: var(--font-sans);
+  --measure-width: 720px;
+  --sidebar-width: 262px;
+  --right-sidebar-width: 248px;
+  --topbar-height: 40px;
+  --statusbar-height: 27px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --blur-chrome: 22px;
+  --blur-modal: 28px;
+}
+
+/* ─── Cloud Glass (Default Light — matches reference image) ──── */
+[data-potion-theme='cloud'] {
+  --bg-ambient: radial-gradient(120% 90% at 12% 0%, rgba(186, 214, 255, 0.42) 0%, rgba(235, 241, 249, 0.72) 48%, rgba(244, 246, 250, 0.88) 100%);
+  --bg-chrome: rgba(240, 242, 246, 0.78);
+  --bg-sidebar: rgba(244, 246, 249, 0.72);
+  --bg-canvas: rgba(255, 255, 255, 0.94);
+  --bg-tab-active: rgba(255, 255, 255, 0.96);
+  --bg-tab-hover: rgba(255, 255, 255, 0.54);
+  --bg-input: rgba(255, 255, 255, 0.74);
+  --bg-hover: rgba(15, 23, 42, 0.055);
+  --bg-active: rgba(99, 102, 241, 0.11);
+  --bg-pill: rgba(235, 238, 245, 0.75);
+  --bg-pill-active: rgba(255, 255, 255, 0.96);
+  --bg-modal: rgba(250, 251, 254, 0.86);
+  --bg-popover: rgba(255, 255, 255, 0.92);
+
+  --border-subtle: rgba(15, 23, 42, 0.085);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --specular-top: rgba(255, 255, 255, 0.82);
+
+  --text-primary: #171923;
+  --text-secondary: #4a5568;
+  --text-muted: #8492a6;
+  --text-faint: #a0aec0;
+
+  --accent: #5b5ce6;
+  --accent-soft: rgba(91, 92, 230, 0.12);
+  --accent-hover: #4c4dd9;
+  --success: #10b981;
+  --danger: #e5484d;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 12px 36px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ─── Obsidian Glass (Dark) ──────────────────────────────────── */
+[data-potion-theme='obsidian'] {
+  --bg-ambient: radial-gradient(120% 95% at 15% 0%, rgba(79, 70, 229, 0.16) 0%, rgba(16, 19, 27, 0.86) 48%, rgba(11, 13, 18, 0.96) 100%);
+  --bg-chrome: rgba(20, 23, 31, 0.78);
+  --bg-sidebar: rgba(18, 21, 29, 0.74);
+  --bg-canvas: rgba(22, 25, 34, 0.92);
+  --bg-tab-active: rgba(26, 30, 41, 0.96);
+  --bg-tab-hover: rgba(255, 255, 255, 0.05);
+  --bg-input: rgba(10, 12, 18, 0.54);
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(129, 140, 248, 0.16);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-pill-active: rgba(38, 43, 58, 0.95);
+  --bg-modal: rgba(22, 25, 34, 0.88);
+  --bg-popover: rgba(26, 30, 41, 0.95);
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --specular-top: rgba(255, 255, 255, 0.08);
+
+  --text-primary: #eef1f7;
+  --text-secondary: #a8b2c7;
+  --text-muted: #6c778e;
+  --text-faint: #4b5568;
+
+  --accent: #818cf8;
+  --accent-soft: rgba(129, 140, 248, 0.16);
+  --accent-hover: #9ba5ff;
+  --success: #34d399;
+  --danger: #f87171;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* ─── Parchment Glass (Warm Editorial) ───────────────────────── */
+[data-potion-theme='parchment'] {
+  --bg-ambient: radial-gradient(120% 90% at 14% 0%, rgba(245, 222, 188, 0.45) 0%, rgba(246, 240, 230, 0.78) 50%, rgba(249, 245, 238, 0.92) 100%);
+  --bg-chrome: rgba(241, 235, 225, 0.8);
+  --bg-sidebar: rgba(245, 240, 232, 0.74);
+  --bg-canvas: rgba(253, 251, 247, 0.95);
+  --bg-tab-active: rgba(253, 251, 247, 0.97);
+  --bg-tab-hover: rgba(255, 253, 248, 0.55);
+  --bg-input: rgba(255, 253, 249, 0.78);
+  --bg-hover: rgba(68, 49, 25, 0.055);
+  --bg-active: rgba(180, 108, 46, 0.12);
+  --bg-pill: rgba(232, 223, 209, 0.72);
+  --bg-pill-active: rgba(255, 253, 249, 0.96);
+  --bg-modal: rgba(251, 248, 242, 0.9);
+  --bg-popover: rgba(253, 251, 247, 0.96);
+
+  --border-subtle: rgba(68, 49, 25, 0.09);
+  --border-strong: rgba(68, 49, 25, 0.16);
+  --specular-top: rgba(255, 255, 255, 0.84);
+
+  --text-primary: #261e16;
+  --text-secondary: #5c4e3e;
+  --text-muted: #8f7e6a;
+  --text-faint: #b3a490;
+
+  --accent: #b46c2e;
+  --accent-soft: rgba(180, 108, 46, 0.13);
+  --accent-hover: #9c5a22;
+  --success: #0d9488;
+  --danger: #dc2626;
+
+  --shadow-sm: 0 1px 2px rgba(68, 49, 25, 0.06), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 14px 36px rgba(68, 49, 25, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-potion-font='sans'] {
+  --editor-font: var(--font-sans);
+}
+[data-potion-font='serif'] {
+  --editor-font: var(--font-serif);
+}
+[data-potion-font='mono'] {
+  --editor-font: var(--font-mono);
+}
+
+[data-potion-measure='narrow'] {
+  --measure-width: 620px;
+}
+[data-potion-measure='standard'] {
+  --measure-width: 730px;
+}
+[data-potion-measure='wide'] {
+  --measure-width: 920px;
+}
+
+[data-potion-glass='off'] {
+  --blur-chrome: 0px;
+  --blur-modal: 0px;
+}
+[data-potion-glass='low'] {
+  --blur-chrome: 10px;
+  --blur-modal: 14px;
+}
+[data-potion-glass='high'] {
+  --blur-chrome: 32px;
+  --blur-modal: 38px;
+}
+
+/* ─── Base Reset ─────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+/* ─── App Shell & Liquid Glass Texture ───────────────────────── */
+.potion-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg-ambient);
+  overflow: hidden;
+}
+
+/* Micro-grain tactile paper/glass texture */
+.potion-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.026;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ─── Top Chrome / Tab Bar (Frameless Windows) ───────────────── */
+.potion-topbar {
+  height: var(--topbar-height);
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-chrome);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  -webkit-app-region: drag;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.potion-topbar-left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 12px;
+  border-right: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  transition: width 180ms ease;
+}
+
+.potion-topbar-left.is-collapsed {
+  width: auto !important;
+  border-right: none;
+  padding-right: 4px;
+}
+
+.potion-ribbon-icons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.potion-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 130ms ease, color 130ms ease, transform 110ms ease;
+  -webkit-app-region: no-drag;
+}
+
+.potion-icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-icon-btn.is-active {
+  background: var(--bg-pill-active);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.potion-icon-btn:active {
+  transform: scale(0.95);
+}
+
+/* ─── Multi-Tab Strip ────────────────────────────────────────── */
+.potion-tabbar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 4px 6px 0 6px;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.potion-tabbar::-webkit-scrollbar {
+  display: none;
+}
+
+.potion-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  max-width: 210px;
+  min-width: 96px;
+  padding: 0 10px 0 12px;
+  border-radius: 8px 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background 140ms ease, color 140ms ease;
+  flex-shrink: 0;
+}
+
+.potion-tab::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--border-subtle);
+}
+
+.potion-tab:hover {
+  background: var(--bg-tab-hover);
+  color: var(--text-primary);
+}
+
+.potion-tab.is-active {
+  background: var(--bg-tab-active);
+  color: var(--text-primary);
+  font-weight: 550;
+  box-shadow: 0 -1px 0 var(--border-subtle), -1px 0 0 var(--border-subtle), 1px 0 0 var(--border-subtle);
+  z-index: 2;
+}
+
+.potion-tab.is-active::after {
+  opacity: 0;
+}
+
+.potion-tab-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-tab-pin {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.potion-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.potion-tab:hover .potion-tab-close,
+.potion-tab.is-active .potion-tab-close {
+  opacity: 1;
+}
+
+.potion-tab-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-tab-add {
+  align-self: center;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+/* ─── Right Topbar + Windows Controls ────────────────────────── */
+.potion-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+}
+
+.potion-win-controls {
+  display: flex;
+  align-items: stretch;
+  height: var(--topbar-height);
+  margin-left: 4px;
+}
+
+.potion-win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-win-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-win-btn.is-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+/* ─── Main Body (3-Pane Obsidian Layout) ─────────────────────── */
+.potion-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ─── Left Sidebar ───────────────────────────────────────────── */
+.potion-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  border-right: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.potion-sidebar-resizer {
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 140ms ease;
+  flex-shrink: 0;
+  margin-left: -2px;
+  z-index: 10;
+}
+
+.potion-sidebar-resizer:hover,
+.potion-sidebar-resizer.is-dragging {
+  background: var(--accent);
+}
+
+/* Top Search / Bookmarks Panel inside Sidebar */
+.potion-search-pane {
+  padding: 10px 10px 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.potion-search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.potion-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-family: var(--font-sans);
+}
+
+.potion-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.potion-case-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.potion-case-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.potion-search-results {
+  margin-top: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-search-empty {
+  padding: 10px 6px 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.potion-search-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: background 120ms ease;
+}
+
+.potion-search-item:hover {
+  background: var(--bg-hover);
+}
+
+.potion-search-item-title {
+  font-size: 12.5px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-search-item-snippet {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Explorer Header & Action Row */
+.potion-explorer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 4px;
+}
+
+.potion-explorer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 12px 6px;
+}
+
+.potion-tree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 8px 12px;
+}
+
+.potion-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.potion-tree-row:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-tree-row.is-active {
+  background: var(--bg-active);
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.potion-tree-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.potion-tree-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-tree-rename-input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--accent);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+/* Bottom Vault Footer */
+.potion-sidebar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-chrome);
+}
+
+.potion-vault-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 165px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.potion-vault-btn:hover {
+  background: var(--bg-hover);
+}
+
+.potion-vault-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ─── Main Editor Workspace ──────────────────────────────────── */
+.potion-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  position: relative;
+}
+
+/* Note Header Bar with Edit / Preview Mode Icons */
+.potion-note-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 42px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.potion-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-breadcrumb-current {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.potion-note-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Tactile Liquid Glass Edit / Preview Mode Segmented Switch */
+.potion-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.potion-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.potion-mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.potion-mode-btn.is-active {
+  background: var(--bg-pill-active);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+
+/* Scrollable Note Canvas */
+.potion-canvas-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 36px 40px 80px;
+  user-select: text;
+}
+
+.potion-canvas-inner {
+  width: 100%;
+  max-width: var(--measure-width);
+  margin: 0 auto;
+}
+
+.potion-note-title-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  margin: 0 0 18px 0;
+  padding: 0;
+}
+
+.potion-note-title-input::placeholder {
+  color: var(--text-faint);
+}
+
+/* ─── Seamless nextgen-block-editor Overrides ────────────────── */
+.potion-editor-host {
+  font-family: var(--editor-font);
+  color: var(--text-primary);
+}
+
+.potion-editor-host .nextgen-editor-shell,
+.potion-editor-host .nextgen-editor-article {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  color: var(--text-primary) !important;
+  font-family: var(--editor-font) !important;
+}
+
+.potion-editor-host .ce-block__content,
+.potion-editor-host .ce-toolbar__content {
+  max-width: 100% !important;
+}
+
+.potion-editor-host .codex-editor__redactor {
+  padding-bottom: 140px !important;
+}
+
+.potion-editor-host .ce-paragraph,
+.potion-editor-host .nextgen-editor-article p {
+  font-size: 15.5px;
+  line-height: 1.74;
+  color: var(--text-primary);
+}
+
+.potion-editor-host .ce-header,
+.potion-editor-host .nextgen-editor-article h1,
+.potion-editor-host .nextgen-editor-article h2,
+.potion-editor-host .nextgen-editor-article h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.018em;
+  color: var(--text-primary);
+}
+
+.potion-editor-host .ng-reading-progress {
+  display: none !important;
+}
+
+/* Empty State */
+.potion-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.potion-empty-state h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.potion-empty-state p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  max-width: 340px;
+  line-height: 1.55;
+}
+
+/* ─── Right Inspector Sidebar ────────────────────────────────── */
+.potion-right-sidebar {
+  width: var(--right-sidebar-width);
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  border-left: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px;
+  gap: 18px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.potion-inspector-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.potion-outline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-outline-item {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-outline-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 10px;
+  font-size: 12px;
+}
+
+.potion-meta-label {
+  color: var(--text-muted);
+}
+
+.potion-meta-val {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-align: right;
+}
+
+/* ─── Bottom Status Bar ──────────────────────────────────────── */
+.potion-statusbar {
+  height: var(--statusbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-chrome);
+  backdrop-filter: blur(var(--blur-chrome));
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.potion-status-left,
+.potion-status-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.potion-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--success);
+  display: inline-block;
+}
+
+.potion-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.potion-status-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* ─── Context Menu & Popovers ────────────────────────────────── */
+.potion-context-menu {
+  position: fixed;
+  min-width: 176px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--bg-popover);
+  backdrop-filter: blur(var(--blur-modal)) saturate(170%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.potion-menu-item:hover {
+  background: var(--bg-hover);
+}
+
+.potion-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.potion-menu-sep {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 3px 4px;
+}
+
+/* ─── Glass Modals (Onboarding & Settings) ───────────────────── */
+.potion-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 24, 0.36);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 24px;
+  animation: potionFadeIn 180ms ease;
+}
+
+.potion-modal {
+  width: 100%;
+  max-width: 620px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-modal);
+  backdrop-filter: blur(var(--blur-modal)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(180%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+  animation: potionSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.potion-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-modal-body {
+  padding: 22px 24px;
+}
+
+.potion-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Buttons */
+.potion-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: background 140ms ease, transform 110ms ease;
+}
+
+.potion-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.potion-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.potion-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 130ms ease;
+}
+
+.potion-btn-secondary:hover {
+  background: var(--bg-pill-active);
+}
+
+/* Onboarding Cards */
+.potion-tour-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.potion-tour-card {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.potion-tour-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 5px;
+}
+
+.potion-tour-card-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.potion-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.potion-theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-input);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, transform 120ms ease;
+}
+
+.potion-theme-card:hover {
+  transform: translateY(-1px);
+}
+
+.potion-theme-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.potion-theme-swatch {
+  height: 48px;
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.potion-step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.potion-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.potion-step-dot.is-active {
+  width: 20px;
+  background: var(--accent);
+}
+
+/* Custom Slim Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 138, 155, 0.28);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 138, 155, 0.45);
+}
+
+@keyframes potionFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes potionSlideUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

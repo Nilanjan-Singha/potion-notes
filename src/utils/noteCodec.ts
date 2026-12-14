@@ -1,0 +1,157 @@
+import {
+  blocksToMarkdown,
+  markdownToBlocks,
+  type EditorJSData,
+} from 'nextgen-block-editor';
+import type { OutlineItem } from '../types';
+
+const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+
+function toBase64Utf8(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function fromBase64Utf8(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Decodes a local .md file into EditorJSData.
+ * If the file contains a lossless Potion block trailer, it restores exact rich blocks.
+ * Otherwise, it parses standard Markdown via nextgen-block-editor's markdownToBlocks.
+ */
+export function decodeNoteContent(raw: string): EditorJSData {
+  if (!raw || !raw.trim()) {
+    return { blocks: [] };
+  }
+
+  const match = raw.match(TRAILER_RE);
+  if (match && match[1]) {
+    try {
+      const json = fromBase64Utf8(match[1]);
+      const parsed = JSON.parse(json) as EditorJSData;
+      if (parsed && Array.isArray(parsed.blocks)) {
+        return parsed;
+      }
+    } catch {
+      // Fall back to markdown parsing if trailer is malformed
+    }
+  }
+
+  const cleanMd = raw.replace(TRAILER_RE, '').trim();
+  if (!cleanMd) return { blocks: [] };
+
+  try {
+    const parsed = markdownToBlocks(cleanMd);
+    if (Array.isArray(parsed)) {
+      return { blocks: parsed };
+    }
+  } catch {
+    // Fallback single paragraph
+  }
+
+  return {
+    blocks: [
+      {
+        type: 'paragraph',
+        data: { text: cleanMd },
+      },
+    ],
+  };
+}
+
+/**
+ * Encodes EditorJSData as clean, human-readable Markdown with a tiny hidden trailer
+ * when rich non-markdown blocks are present, guaranteeing 100% lossless round-trips.
+ */
+export function encodeNoteContent(data: EditorJSData): string {
+  const safeData: EditorJSData = {
+    time: Date.now(),
+    version: data.version || '2.31.7',
+    blocks: Array.isArray(data.blocks) ? data.blocks : [],
+  };
+
+  let md = '';
+  try {
+    md = blocksToMarkdown(safeData).trimEnd();
+  } catch {
+    md = '';
+  }
+
+  const basicTypes = new Set(['paragraph', 'header', 'list', 'checklist', 'quote', 'code', 'delimiter']);
+  const hasRichBlocks = safeData.blocks.some((b) => !basicTypes.has(b.type));
+
+  if (!hasRichBlocks && md.length > 0) {
+    return `${md}\n`;
+  }
+
+  const payload = toBase64Utf8(JSON.stringify({ blocks: safeData.blocks }));
+  return `${md}\n\n<!-- potion-blocks:${payload} -->\n`;
+}
+
+function stripHtml(value: string): string {
+  return value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function extractNoteStats(data: EditorJSData | null | undefined): {
+  words: number;
+  chars: number;
+  blocks: number;
+  readMins: number;
+} {
+  const blocks = data?.blocks || [];
+  let textParts: string[] = [];
+
+  for (const block of blocks) {
+    const d = block.data || {};
+    if (typeof d.text === 'string') textParts.push(stripHtml(d.text));
+    if (typeof d.caption === 'string') textParts.push(stripHtml(d.caption));
+    if (typeof d.code === 'string') textParts.push(d.code);
+    if (Array.isArray(d.items)) {
+      for (const item of d.items) {
+        if (typeof item === 'string') textParts.push(stripHtml(item));
+        else if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>;
+          if (typeof obj.content === 'string') textParts.push(stripHtml(obj.content));
+          if (typeof obj.text === 'string') textParts.push(stripHtml(obj.text));
+        }
+      }
+    }
+  }
+
+  const combined = textParts.join(' ').trim();
+  const words = combined ? combined.split(/\s+/).filter(Boolean).length : 0;
+  const chars = combined.length;
+  const readMins = Math.max(1, Math.ceil(words / 220));
+
+  return { words, chars, blocks: blocks.length, readMins };
+}
+
+export function extractOutline(data: EditorJSData | null | undefined): OutlineItem[] {
+  const blocks = data?.blocks || [];
+  const items: OutlineItem[] = [];
+  blocks.forEach((b, index) => {
+    if (b.type === 'header' && b.data && typeof b.data.text === 'string') {
+      const text = stripHtml(b.data.text);
+      if (!text) return;
+      const level = typeof b.data.level === 'number' ? b.data.level : 2;
+      items.push({
+        id: b.id || `h-${index}`,
+        level: Math.min(6, Math.max(1, level)),
+        text,
+        index,
+      });
+    }
+  });
+  return items;
+}

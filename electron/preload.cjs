@@ -1,0 +1,24 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('potion', {
+  getConfig: () => ipcRenderer.invoke('potion:get-config'),
+  updateConfig: (patch) => ipcRenderer.invoke('potion:update-config', patch),
+  selectVault: (options) => ipcRenderer.invoke('potion:select-vault', options),
+  useDefaultVault: (options) => ipcRenderer.invoke('potion:use-default-vault', options),
+  switchVault: (vaultPath) => ipcRenderer.invoke('potion:switch-vault', vaultPath),
+  listTree: () => ipcRenderer.invoke('potion:list-tree'),
+  readNote: (filePath) => ipcRenderer.invoke('potion:read-note', filePath),
+  writeNote: (filePath, content) => ipcRenderer.invoke('potion:write-note', { filePath, content }),
+  createNote: (opts) => ipcRenderer.invoke('potion:create-note', opts),
+  createFolder: (opts) => ipcRenderer.invoke('potion:create-folder', opts),
+  renameEntry: (targetPath, newName) => ipcRenderer.invoke('potion:rename-entry', { targetPath, newName }),
+  deleteEntry: (targetPath) => ipcRenderer.invoke('potion:delete-entry', targetPath),
+  searchVault: (query, caseSensitive) => ipcRenderer.invoke('potion:search-vault', { query, caseSensitive }),
+  revealInExplorer: (targetPath) => ipcRenderer.invoke('potion:reveal-in-explorer', targetPath),
+  windowControl: (action) => ipcRenderer.invoke('potion:window-control', action),
+  onWindowState: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on('potion:window-state', handler);
+    return () => ipcRenderer.removeListener('potion:window-state', handler);
+  },
+});
