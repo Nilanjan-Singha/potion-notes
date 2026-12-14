@@ -51,6 +51,7 @@ export interface NoteTab {
   relPath: string;
   pinned: boolean;
   mode: NoteViewMode;
+  tags: string[];
   data: EditorJSData;
   mtimeMs: number;
   birthtimeMs?: number;

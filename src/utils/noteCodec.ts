@@ -5,6 +5,7 @@ import {
 } from 'nextgen-block-editor';
 import type { OutlineItem } from '../types';
 
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
@@ -25,61 +26,88 @@ function fromBase64Utf8(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+export interface DecodedNote {
+  tags: string[];
+  data: EditorJSData;
+}
+
+function parseFrontmatterTags(raw: string): { tags: string[]; body: string } {
+  const fmMatch = raw.match(FRONTMATTER_RE);
+  if (!fmMatch) return { tags: [], body: raw };
+
+  const fmBlock = fmMatch[1];
+  const body = raw.slice(fmMatch[0].length);
+  const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
+  if (!tagsMatch) return { tags: [], body };
+
+  const tags = tagsMatch[1]
+    .split(',')
+    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean);
+
+  return { tags, body };
+}
+
 /**
- * Decodes a local .md file into EditorJSData.
- * If the file contains a lossless Potion block trailer, it restores exact rich blocks.
- * Otherwise, it parses standard Markdown via nextgen-block-editor's markdownToBlocks.
+ * Decodes a local .md file into { tags, data }.
+ * Parses YAML frontmatter tags + lossless Potion block trailer or standard Markdown.
  */
-export function decodeNoteContent(raw: string): EditorJSData {
+export function decodeNoteDocument(raw: string): DecodedNote {
   if (!raw || !raw.trim()) {
-    return { blocks: [] };
+    return { tags: [], data: { blocks: [] } };
   }
 
-  const match = raw.match(TRAILER_RE);
+  const { tags, body } = parseFrontmatterTags(raw);
+  const match = body.match(TRAILER_RE);
   if (match && match[1]) {
     try {
       const json = fromBase64Utf8(match[1]);
       const parsed = JSON.parse(json) as EditorJSData;
       if (parsed && Array.isArray(parsed.blocks)) {
-        return parsed;
+        return { tags, data: parsed };
       }
     } catch {
-      // Fall back to markdown parsing if trailer is malformed
+      // Fall back to markdown parsing
     }
   }
 
-  const cleanMd = raw.replace(TRAILER_RE, '').trim();
-  if (!cleanMd) return { blocks: [] };
+  const cleanMd = body.replace(TRAILER_RE, '').trim();
+  if (!cleanMd) return { tags, data: { blocks: [] } };
 
   try {
     const parsed = markdownToBlocks(cleanMd);
     if (Array.isArray(parsed)) {
-      return { blocks: parsed };
+      return { tags, data: { blocks: parsed } };
     }
   } catch {
     // Fallback single paragraph
   }
 
   return {
-    blocks: [
-      {
-        type: 'paragraph',
-        data: { text: cleanMd },
-      },
-    ],
+    tags,
+    data: {
+      blocks: [{ type: 'paragraph', data: { text: cleanMd } }],
+    },
   };
 }
 
+export function decodeNoteContent(raw: string): EditorJSData {
+  return decodeNoteDocument(raw).data;
+}
+
 /**
- * Encodes EditorJSData as clean, human-readable Markdown with a tiny hidden trailer
- * when rich non-markdown blocks are present, guaranteeing 100% lossless round-trips.
+ * Encodes { tags, data } as clean Markdown with optional YAML frontmatter and
+ * lossless Potion block trailer for rich non-markdown blocks.
  */
-export function encodeNoteContent(data: EditorJSData): string {
+export function encodeNoteContent(data: EditorJSData, tags: string[] = []): string {
   const safeData: EditorJSData = {
     time: Date.now(),
     version: data.version || '2.31.7',
     blocks: Array.isArray(data.blocks) ? data.blocks : [],
   };
+
+  const frontmatter =
+    tags.length > 0 ? `---\ntags: [${tags.join(', ')}]\n---\n\n` : '';
 
   let md = '';
   try {
@@ -92,11 +120,24 @@ export function encodeNoteContent(data: EditorJSData): string {
   const hasRichBlocks = safeData.blocks.some((b) => !basicTypes.has(b.type));
 
   if (!hasRichBlocks && md.length > 0) {
-    return `${md}\n`;
+    return `${frontmatter}${md}\n`;
   }
 
   const payload = toBase64Utf8(JSON.stringify({ blocks: safeData.blocks }));
-  return `${md}\n\n<!-- potion-blocks:${payload} -->\n`;
+  return `${frontmatter}${md}\n\n<!-- potion-blocks:${payload} -->\n`;
+}
+
+export function formatRelativeTime(ms?: number): string {
+  if (!ms) return 'just now';
+  const diff = Math.max(0, Date.now() - ms);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min${mins === 1 ? '' : 's'} ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function stripHtml(value: string): string {
@@ -110,7 +151,7 @@ export function extractNoteStats(data: EditorJSData | null | undefined): {
   readMins: number;
 } {
   const blocks = data?.blocks || [];
-  let textParts: string[] = [];
+  const textParts: string[] = [];
 
   for (const block of blocks) {
     const d = block.data || {};

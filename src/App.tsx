@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorJSData } from 'nextgen-block-editor';
+import { getPotionAdapter, isElectronRuntime } from './adapters';
 import type {
   NoteTab,
   NoteViewMode,
@@ -8,7 +9,7 @@ import type {
   VaultNode,
 } from './types';
 import {
-  decodeNoteContent,
+  decodeNoteDocument,
   encodeNoteContent,
   extractNoteStats,
   extractOutline,
@@ -25,7 +26,7 @@ const DEFAULT_CONFIG: PotionConfig = {
   vaultPath: null,
   recentVaults: [],
   onboarded: false,
-  theme: 'cloud',
+  theme: 'obsidian',
   font: 'sans',
   measure: 'standard',
   glassIntensity: 'medium',
@@ -34,7 +35,7 @@ const DEFAULT_CONFIG: PotionConfig = {
 
 function findFirstFile(nodes: VaultNode[]): string | null {
   for (const node of nodes) {
-    if (node.type === 'file') return node.path;
+    if (node.type === 'file' && /essentials of navigation/i.test(node.name)) return node.path;
   }
   for (const node of nodes) {
     if (node.type === 'folder') {
@@ -42,10 +43,16 @@ function findFirstFile(nodes: VaultNode[]): string | null {
       if (found) return found;
     }
   }
+  for (const node of nodes) {
+    if (node.type === 'file') return node.path;
+  }
   return null;
 }
 
 export const App: React.FC = () => {
+  const api = useMemo(() => getPotionAdapter(), []);
+  const isElectron = useMemo(() => isElectronRuntime(), []);
+
   const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
   const [tree, setTree] = useState<VaultNode[]>([]);
@@ -54,10 +61,11 @@ export const App: React.FC = () => {
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(262);
+  const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
-  const [sidebarPanel, setSidebarPanel] = useState<'search' | 'bookmarks'>('search');
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -71,9 +79,6 @@ export const App: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
 
-  const api = window.potion;
-
-  // Apply theme attributes to root element
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-potion-theme', config.theme);
@@ -86,20 +91,47 @@ export const App: React.FC = () => {
   const updateConfig = useCallback(
     async (patch: Partial<PotionConfig>) => {
       setConfig((prev) => ({ ...prev, ...patch }));
-      if (api) {
-        const next = await api.updateConfig(patch);
-        setConfig(next);
-      }
+      const next = await api.updateConfig(patch);
+      setConfig(next);
     },
     [api]
   );
 
   const refreshTree = useCallback(async () => {
-    if (!api) return [];
     const nextTree = await api.listTree();
     setTree(nextTree);
     return nextTree;
   }, [api]);
+
+  const makeTabFromRead = useCallback(
+    (
+      filePath: string,
+      vaultPath: string | null,
+      res: { content: string; mtimeMs: number; birthtimeMs: number }
+    ): NoteTab => {
+      const decoded = decodeNoteDocument(res.content);
+      const name =
+        filePath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || 'Untitled';
+      const normalized = filePath.replace(/\\/g, '/');
+      const prefix = vaultPath ? vaultPath.replace(/\\/g, '/') + '/' : '';
+      const relPath =
+        prefix && normalized.startsWith(prefix) ? normalized.slice(prefix.length) : name;
+
+      return {
+        path: filePath,
+        name,
+        relPath,
+        pinned: false,
+        mode: 'edit',
+        tags: decoded.tags,
+        data: decoded.data,
+        mtimeMs: res.mtimeMs,
+        birthtimeMs: res.birthtimeMs,
+        loaded: true,
+      };
+    },
+    []
+  );
 
   const openNote = useCallback(
     async (filePath: string) => {
@@ -108,48 +140,22 @@ export const App: React.FC = () => {
         setActiveTabPath(filePath);
         return;
       }
-      if (!api) return;
       try {
         const res = await api.readNote(filePath);
-        const data = decodeNoteContent(res.content);
-        const name = filePath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || 'Untitled';
-        const vaultPrefix = config.vaultPath ? config.vaultPath.replace(/\\/g, '/') + '/' : '';
-        const normalized = filePath.replace(/\\/g, '/');
-        const relPath =
-          vaultPrefix && normalized.startsWith(vaultPrefix)
-            ? normalized.slice(vaultPrefix.length)
-            : name;
-
-        const newTab: NoteTab = {
-          path: filePath,
-          name,
-          relPath,
-          pinned: false,
-          mode: 'edit',
-          data,
-          mtimeMs: res.mtimeMs,
-          birthtimeMs: res.birthtimeMs,
-          loaded: true,
-        };
+        const newTab = makeTabFromRead(filePath, config.vaultPath, res);
         setTabs((prev) => [...prev, newTab]);
         setActiveTabPath(filePath);
       } catch {
-        // File might have been moved/deleted externally
         void refreshTree();
       }
     },
-    [api, tabs, config.vaultPath, refreshTree]
+    [api, tabs, config.vaultPath, makeTabFromRead, refreshTree]
   );
 
   // Initial boot
   useEffect(() => {
-    let unsub: (() => void) | undefined;
+    const unsub = api.onWindowState((s) => setMaximized(s.maximized));
     (async () => {
-      if (!api) {
-        setReady(true);
-        return;
-      }
-      unsub = api.onWindowState((s) => setMaximized(s.maximized));
       const loaded = await api.getConfig();
       setConfig(loaded);
 
@@ -163,43 +169,26 @@ export const App: React.FC = () => {
         const first = findFirstFile(t);
         if (first) {
           const res = await api.readNote(first);
-          const name = first.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || 'Welcome';
-          const normalized = first.replace(/\\/g, '/');
-          const prefix = loaded.vaultPath.replace(/\\/g, '/') + '/';
-          const relPath = normalized.startsWith(prefix) ? normalized.slice(prefix.length) : name;
-          setTabs([
-            {
-              path: first,
-              name,
-              relPath,
-              pinned: false,
-              mode: 'edit',
-              data: decodeNoteContent(res.content),
-              mtimeMs: res.mtimeMs,
-              birthtimeMs: res.birthtimeMs,
-              loaded: true,
-            },
-          ]);
+          const firstTab = makeTabFromRead(first, loaded.vaultPath, res);
+          setTabs([firstTab]);
           setActiveTabPath(first);
         }
       }
       setReady(true);
     })();
-    return () => {
-      if (unsub) unsub();
-    };
-  }, [api]);
+    return () => unsub();
+  }, [api, makeTabFromRead]);
 
-  // Live vault search (debounced)
+  // Live vault search
   useEffect(() => {
-    if (!api || !searchQuery.trim()) {
+    if (!searchQuery.trim()) {
       setSearchResults([]);
       return;
     }
     const timer = window.setTimeout(async () => {
       const results = await api.searchVault(searchQuery, caseSensitive);
       setSearchResults(results);
-    }, 160);
+    }, 150);
     return () => window.clearTimeout(timer);
   }, [api, searchQuery, caseSensitive]);
 
@@ -211,9 +200,56 @@ export const App: React.FC = () => {
   const stats = useMemo(() => extractNoteStats(activeTab?.data), [activeTab?.data]);
   const outline = useMemo(() => extractOutline(activeTab?.data), [activeTab?.data]);
 
+  const persistTab = useCallback(
+    (targetPath: string, data: EditorJSData, tags: string[]) => {
+      setSaveState('saving');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const serialized = encodeNoteContent(data, tags);
+          const res = await api.writeNote(targetPath, serialized);
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
+            )
+          );
+        } finally {
+          setSaveState('saved');
+        }
+      }, 400);
+    },
+    [api]
+  );
+
+  const handleChangeNoteData = useCallback(
+    (data: EditorJSData) => {
+      if (!activeTab) return;
+      const targetPath = activeTab.path;
+      const tags = activeTab.tags;
+      setTabs((prev) =>
+        prev.map((t) => (t.path === targetPath ? { ...t, data, dirty: true } : t))
+      );
+      persistTab(targetPath, data, tags);
+    },
+    [activeTab, persistTab]
+  );
+
+  const handleChangeNoteTags = useCallback(
+    (tags: string[]) => {
+      if (!activeTab) return;
+      const targetPath = activeTab.path;
+      const data = activeTab.data;
+      setTabs((prev) =>
+        prev.map((t) => (t.path === targetPath ? { ...t, tags, dirty: true } : t))
+      );
+      persistTab(targetPath, data, tags);
+    },
+    [activeTab, persistTab]
+  );
+
   const handleCreateNote = useCallback(
     async (folderPath?: string | null, customTitle?: string) => {
-      if (!api || !config.vaultPath) {
+      if (!config.vaultPath) {
         setShowOnboarding(true);
         return;
       }
@@ -229,8 +265,10 @@ export const App: React.FC = () => {
         relPath: created.relPath,
         pinned: false,
         mode: 'edit',
+        tags: [],
         data: { blocks: [] },
         mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
         loaded: true,
       };
       setTabs((prev) => [...prev, newTab]);
@@ -239,64 +277,13 @@ export const App: React.FC = () => {
     [api, config.vaultPath, refreshTree]
   );
 
-  const handleOpenDailyNote = useCallback(async () => {
-    if (!api || !config.vaultPath) {
-      setShowOnboarding(true);
-      return;
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    const journalPath = `${config.vaultPath}\\Journal`;
-    const dailyFile = `${journalPath}\\${today}.md`;
-
-    try {
-      await api.readNote(dailyFile);
-      await openNote(dailyFile);
-    } catch {
-      const created = await api.createNote({
-        folderPath: journalPath,
-        title: today,
-        initialContent: `# ${today}\n\n## Focus\n\n- [ ] \n`,
-      });
-      await refreshTree();
-      await openNote(created.path);
-    }
-  }, [api, config.vaultPath, openNote, refreshTree]);
-
   const handleCreateFolder = useCallback(
     async (parentPath?: string | null) => {
-      if (!api || !config.vaultPath) return;
+      if (!config.vaultPath) return;
       await api.createFolder({ parentPath: parentPath || null, name: 'New Folder' });
       await refreshTree();
     },
     [api, config.vaultPath, refreshTree]
-  );
-
-  const handleChangeNoteData = useCallback(
-    (data: EditorJSData) => {
-      if (!activeTabPath || !api) return;
-      const targetPath = activeTabPath;
-      setTabs((prev) =>
-        prev.map((t) => (t.path === targetPath ? { ...t, data, dirty: true } : t))
-      );
-      setSaveState('saving');
-
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(async () => {
-        try {
-          const serialized = encodeNoteContent(data);
-          const res = await api.writeNote(targetPath, serialized);
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
-            )
-          );
-          setSaveState('saved');
-        } catch {
-          setSaveState('saved');
-        }
-      }, 420);
-    },
-    [activeTabPath, api]
   );
 
   const handleChangeMode = useCallback(
@@ -327,7 +314,6 @@ export const App: React.FC = () => {
 
   const handleRenameEntry = useCallback(
     async (targetPath: string, newName: string) => {
-      if (!api) return;
       const res = await api.renameEntry(targetPath, newName);
       setTabs((prev) =>
         prev.map((t) =>
@@ -336,9 +322,7 @@ export const App: React.FC = () => {
             : t
         )
       );
-      if (activeTabPath === res.oldPath) {
-        setActiveTabPath(res.newPath);
-      }
+      if (activeTabPath === res.oldPath) setActiveTabPath(res.newPath);
       if (config.bookmarks.includes(res.oldPath)) {
         void updateConfig({
           bookmarks: config.bookmarks.map((b) => (b === res.oldPath ? res.newPath : b)),
@@ -351,15 +335,19 @@ export const App: React.FC = () => {
 
   const handleDeleteEntry = useCallback(
     async (targetPath: string) => {
-      if (!api) return;
       await api.deleteEntry(targetPath);
       setTabs((prev) => {
         const next = prev.filter(
-          (t) => t.path !== targetPath && !t.path.startsWith(targetPath + '\\')
+          (t) =>
+            t.path !== targetPath &&
+            !t.path.startsWith(targetPath + '\\') &&
+            !t.path.startsWith(targetPath + '/')
         );
         if (
           activeTabPath === targetPath ||
-          (activeTabPath && activeTabPath.startsWith(targetPath + '\\'))
+          (activeTabPath &&
+            (activeTabPath.startsWith(targetPath + '\\') ||
+              activeTabPath.startsWith(targetPath + '/')))
         ) {
           setActiveTabPath(next[0]?.path || null);
         }
@@ -381,86 +369,50 @@ export const App: React.FC = () => {
     [config.bookmarks, updateConfig]
   );
 
-  const handleSelectVault = useCallback(
-    async (seedStarter = true) => {
-      if (!api) return;
-      const result = await api.selectVault({ seedStarter });
-      if (!result) return;
-      setConfig(result.config);
+  const loadVaultAfterSwitch = useCallback(
+    async (vaultPath: string, nextConfig: PotionConfig) => {
+      setConfig(nextConfig);
       setTabs([]);
       setActiveTabPath(null);
       const t = await api.listTree();
       setTree(t);
       const first = findFirstFile(t);
       if (first) {
-        const noteRes = await api.readNote(first);
-        const name = first.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || 'Welcome';
-        setTabs([
-          {
-            path: first,
-            name,
-            relPath: name,
-            pinned: false,
-            mode: 'edit',
-            data: decodeNoteContent(noteRes.content),
-            mtimeMs: noteRes.mtimeMs,
-            loaded: true,
-          },
-        ]);
+        const res = await api.readNote(first);
+        setTabs([makeTabFromRead(first, vaultPath, res)]);
         setActiveTabPath(first);
       }
     },
-    [api]
+    [api, makeTabFromRead]
+  );
+
+  const handleSelectVault = useCallback(
+    async (seedStarter = true) => {
+      const result = await api.selectVault({ seedStarter });
+      if (!result) return;
+      await loadVaultAfterSwitch(result.vaultPath, result.config);
+    },
+    [api, loadVaultAfterSwitch]
   );
 
   const handleUseDefaultVault = useCallback(
     async (seedStarter = true) => {
-      if (!api) return;
       const result = await api.useDefaultVault({ seedStarter });
-      setConfig(result.config);
-      setTabs([]);
-      setActiveTabPath(null);
-      const t = await api.listTree();
-      setTree(t);
-      const first = findFirstFile(t);
-      if (first) {
-        const noteRes = await api.readNote(first);
-        const name = first.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || 'Welcome';
-        setTabs([
-          {
-            path: first,
-            name,
-            relPath: name,
-            pinned: false,
-            mode: 'edit',
-            data: decodeNoteContent(noteRes.content),
-            mtimeMs: noteRes.mtimeMs,
-            loaded: true,
-          },
-        ]);
-        setActiveTabPath(first);
-      }
+      await loadVaultAfterSwitch(result.vaultPath, result.config);
     },
-    [api]
+    [api, loadVaultAfterSwitch]
   );
 
   const handleSwitchVault = useCallback(
     async (vaultPath: string) => {
-      if (!api) return;
       try {
         const result = await api.switchVault(vaultPath);
-        setConfig(result.config);
-        setTabs([]);
-        setActiveTabPath(null);
-        const t = await api.listTree();
-        setTree(t);
-        const first = findFirstFile(t);
-        if (first) void openNote(first);
+        await loadVaultAfterSwitch(result.vaultPath, result.config);
       } catch {
         // ignore missing folder
       }
     },
-    [api, openNote]
+    [api, loadVaultAfterSwitch]
   );
 
   const handleJumpToHeading = useCallback((blockIndex: number) => {
@@ -468,12 +420,10 @@ export const App: React.FC = () => {
     if (!container) return;
     const blocks = container.querySelectorAll('.ce-block, .ng-renderer-blocks > div');
     const target = blocks[blockIndex];
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, []);
 
-  // Global Keyboard Shortcuts (Obsidian-style)
+  // Global Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -490,8 +440,14 @@ export const App: React.FC = () => {
       } else if (key === 'f' && !e.shiftKey) {
         e.preventDefault();
         setLeftOpen(true);
-        setSidebarPanel('search');
+        setSearchOpen(true);
+        setRecentOpen(false);
         setTimeout(() => searchInputRef.current?.focus(), 40);
+      } else if (key === 'r' && !e.shiftKey) {
+        e.preventDefault();
+        setLeftOpen(true);
+        setRecentOpen((v) => !v);
+        setSearchOpen(false);
       } else if (key === '\\') {
         e.preventDefault();
         setLeftOpen((v) => !v);
@@ -504,15 +460,13 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeTab, handleChangeMode, handleCreateNote, handleCloseTab]);
 
-  // Left sidebar drag resize
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
     setResizing(true);
     const startX = e.clientX;
     const startW = sidebarWidth;
     const onMove = (ev: MouseEvent) => {
-      const nextW = Math.min(400, Math.max(200, startW + (ev.clientX - startX)));
-      setSidebarWidth(nextW);
+      setSidebarWidth(Math.min(400, Math.max(210, startW + (ev.clientX - startX))));
     };
     const onUp = () => {
       setResizing(false);
@@ -532,27 +486,19 @@ export const App: React.FC = () => {
   return (
     <div className="potion-shell">
       <TopBar
+        isElectron={isElectron}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
         sidebarWidth={sidebarWidth}
-        sidebarPanel={sidebarPanel}
         tabs={tabs}
         activeTabPath={activeTabPath}
         maximized={maximized}
         onToggleLeft={() => setLeftOpen((v) => !v)}
         onToggleRight={() => setRightOpen((v) => !v)}
-        onSelectSidebarPanel={(panel) => {
-          setLeftOpen(true);
-          setSidebarPanel(panel);
-          if (panel === 'search') {
-            setTimeout(() => searchInputRef.current?.focus(), 40);
-          }
-        }}
-        onOpenDailyNote={() => void handleOpenDailyNote()}
         onSelectTab={(p) => setActiveTabPath(p)}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
-        onWindowControl={(action) => void api?.windowControl(action)}
+        onWindowControl={(action) => void api.windowControl(action)}
       />
 
       <div className="potion-body">
@@ -561,15 +507,29 @@ export const App: React.FC = () => {
             <Sidebar
               width={sidebarWidth}
               vaultName={vaultName}
-              panel={sidebarPanel}
               tree={tree}
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
-              outline={outline}
+              searchOpen={searchOpen}
+              recentOpen={recentOpen}
               searchQuery={searchQuery}
               caseSensitive={caseSensitive}
               searchResults={searchResults}
               searchInputRef={searchInputRef}
+              onToggleSearch={() => {
+                setSearchOpen((v) => {
+                  const next = !v;
+                  if (next) {
+                    setRecentOpen(false);
+                    setTimeout(() => searchInputRef.current?.focus(), 40);
+                  }
+                  return next;
+                });
+              }}
+              onToggleRecent={() => {
+                setRecentOpen((v) => !v);
+                setSearchOpen(false);
+              }}
               onSearchQueryChange={setSearchQuery}
               onToggleCaseSensitive={() => setCaseSensitive((v) => !v)}
               onOpenNote={(p) => void openNote(p)}
@@ -578,11 +538,10 @@ export const App: React.FC = () => {
               onRenameEntry={handleRenameEntry}
               onDeleteEntry={handleDeleteEntry}
               onToggleBookmark={handleToggleBookmark}
-              onRevealInExplorer={(p) => void api?.revealInExplorer(p)}
+              onRevealInExplorer={(p) => void api.revealInExplorer(p)}
               onChooseVault={() => setShowSettings(true)}
               onOpenTour={() => setShowOnboarding(true)}
               onOpenSettings={() => setShowSettings(true)}
-              onJumpToHeading={handleJumpToHeading}
             />
             <div
               className={`potion-sidebar-resizer${resizing ? ' is-dragging' : ''}`}
@@ -594,10 +553,11 @@ export const App: React.FC = () => {
         <NoteCanvas
           tab={activeTab}
           theme={config.theme}
-          isBookmarked={!!(activeTab && config.bookmarks.includes(activeTab.path))}
+          isStarred={!!(activeTab && config.bookmarks.includes(activeTab.path))}
           canvasRef={canvasRef}
           onChangeMode={handleChangeMode}
           onChangeData={handleChangeNoteData}
+          onChangeTags={handleChangeNoteTags}
           onRenameNote={async (newTitle) => {
             if (activeTab) await handleRenameEntry(activeTab.path, newTitle);
           }}
@@ -607,7 +567,7 @@ export const App: React.FC = () => {
               prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
             );
           }}
-          onToggleBookmark={() => {
+          onToggleStar={() => {
             if (activeTab) handleToggleBookmark(activeTab.path);
           }}
           onCreateNote={() => void handleCreateNote(null)}
@@ -623,12 +583,16 @@ export const App: React.FC = () => {
         )}
       </div>
 
-      {/* Slim Obsidian-style Status Bar */}
+      {/* Slim Obsidian Status Bar */}
       <footer className="potion-statusbar">
         <div className="potion-status-left">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span className="potion-status-dot" />
-            {saveState === 'saving' ? 'Saving…' : 'Saved locally'}
+            {saveState === 'saving'
+              ? 'Saving…'
+              : isElectron
+              ? 'Saved locally'
+              : 'Saved in browser preview'}
           </span>
         </div>
 

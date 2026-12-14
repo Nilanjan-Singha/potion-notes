@@ -1,53 +1,97 @@
 /* ═══════════════════════════════════════════════════════════════
-   POTION — Liquid Glass Design System for Windows
-   Inspired by Obsidian's calm minimalism + Apple/Fluent Liquid Glass
+   POTION — Dark Editorial + Obsidian Liquid Glass Design System
+   Combines ultra-clean dark editorial craft with Obsidian tabs,
+   folders, live outline, and Windows Mica/Acrylic translucency.
    ═══════════════════════════════════════════════════════════════ */
 
 :root {
-  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', 'Inter', -apple-system, sans-serif;
+  --font-sans: 'Segoe UI Variable Text', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Inter', 'Segoe UI', -apple-system, sans-serif;
   --font-serif: 'Georgia', 'Cambria', 'Times New Roman', serif;
   --font-mono: 'Cascadia Code', 'JetBrains Mono', 'Consolas', monospace;
 
   --editor-font: var(--font-sans);
   --measure-width: 720px;
-  --sidebar-width: 262px;
+  --sidebar-width: 266px;
   --right-sidebar-width: 248px;
-  --topbar-height: 40px;
-  --statusbar-height: 27px;
+  --topbar-height: 38px;
+  --statusbar-height: 26px;
 
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 9px;
+  --radius-lg: 13px;
   --radius-xl: 18px;
 
   --blur-chrome: 22px;
   --blur-modal: 28px;
 }
 
-/* ─── Cloud Glass (Default Light — matches reference image) ──── */
-[data-potion-theme='cloud'] {
-  --bg-ambient: radial-gradient(120% 90% at 12% 0%, rgba(186, 214, 255, 0.42) 0%, rgba(235, 241, 249, 0.72) 48%, rgba(244, 246, 250, 0.88) 100%);
-  --bg-chrome: rgba(240, 242, 246, 0.78);
-  --bg-sidebar: rgba(244, 246, 249, 0.72);
-  --bg-canvas: rgba(255, 255, 255, 0.94);
-  --bg-tab-active: rgba(255, 255, 255, 0.96);
-  --bg-tab-hover: rgba(255, 255, 255, 0.54);
-  --bg-input: rgba(255, 255, 255, 0.74);
-  --bg-hover: rgba(15, 23, 42, 0.055);
-  --bg-active: rgba(99, 102, 241, 0.11);
-  --bg-pill: rgba(235, 238, 245, 0.75);
-  --bg-pill-active: rgba(255, 255, 255, 0.96);
-  --bg-modal: rgba(250, 251, 254, 0.86);
-  --bg-popover: rgba(255, 255, 255, 0.92);
+/* ─── Obsidian Editorial Dark (Default — matches new reference image) ─── */
+[data-potion-theme='obsidian'] {
+  --bg-ambient: radial-gradient(110% 90% at 10% 0%, rgba(44, 46, 56, 0.55) 0%, rgba(25, 25, 28, 0.94) 48%, rgba(21, 21, 24, 0.98) 100%);
+  --bg-chrome: rgba(30, 30, 34, 0.86);
+  --bg-sidebar: rgba(33, 33, 37, 0.84);
+  --bg-canvas: rgba(27, 27, 30, 0.96);
+  --bg-tab-active: rgba(27, 27, 30, 0.98);
+  --bg-tab-hover: rgba(255, 255, 255, 0.045);
+  --bg-input: rgba(19, 19, 22, 0.65);
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.09);
+  --bg-pill: rgba(255, 255, 255, 0.055);
+  --bg-pill-active: rgba(54, 54, 62, 0.95);
+  --bg-modal: rgba(31, 31, 36, 0.92);
+  --bg-popover: rgba(35, 35, 41, 0.97);
 
-  --border-subtle: rgba(15, 23, 42, 0.085);
+  --callout-bg: rgba(180, 130, 36, 0.14);
+  --callout-border: #d9a441;
+  --callout-text: #d9c8a6;
+
+  --border-subtle: rgba(255, 255, 255, 0.068);
+  --border-strong: rgba(255, 255, 255, 0.125);
+  --specular-top: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #f2f3f5;
+  --text-secondary: #a8abb3;
+  --text-muted: #6c707a;
+  --text-faint: #4b4e57;
+
+  --accent: #d9a441;
+  --accent-soft: rgba(217, 164, 65, 0.16);
+  --accent-hover: #e5b456;
+  --success: #34d399;
+  --danger: #f87171;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 20px 52px rgba(0, 0, 0, 0.56), 0 2px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ─── Cloud Glass (Light) ────────────────────────────────────── */
+[data-potion-theme='cloud'] {
+  --bg-ambient: radial-gradient(120% 90% at 12% 0%, rgba(186, 214, 255, 0.4) 0%, rgba(235, 241, 249, 0.74) 48%, rgba(244, 246, 250, 0.9) 100%);
+  --bg-chrome: rgba(240, 242, 246, 0.82);
+  --bg-sidebar: rgba(244, 246, 249, 0.78);
+  --bg-canvas: rgba(255, 255, 255, 0.96);
+  --bg-tab-active: rgba(255, 255, 255, 0.98);
+  --bg-tab-hover: rgba(255, 255, 255, 0.56);
+  --bg-input: rgba(255, 255, 255, 0.78);
+  --bg-hover: rgba(15, 23, 42, 0.055);
+  --bg-active: rgba(15, 23, 42, 0.085);
+  --bg-pill: rgba(235, 238, 245, 0.78);
+  --bg-pill-active: rgba(255, 255, 255, 0.98);
+  --bg-modal: rgba(250, 251, 254, 0.9);
+  --bg-popover: rgba(255, 255, 255, 0.96);
+
+  --callout-bg: rgba(217, 164, 65, 0.11);
+  --callout-border: #c58b20;
+  --callout-text: #4a3b1f;
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.14);
-  --specular-top: rgba(255, 255, 255, 0.82);
+  --specular-top: rgba(255, 255, 255, 0.84);
 
   --text-primary: #171923;
   --text-secondary: #4a5568;
-  --text-muted: #8492a6;
+  --text-muted: #7f8ca0;
   --text-faint: #a0aec0;
 
   --accent: #5b5ce6;
@@ -57,59 +101,28 @@
   --danger: #e5484d;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 var(--specular-top);
-  --shadow-glass: 0 12px 36px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-/* ─── Obsidian Glass (Dark) ──────────────────────────────────── */
-[data-potion-theme='obsidian'] {
-  --bg-ambient: radial-gradient(120% 95% at 15% 0%, rgba(79, 70, 229, 0.16) 0%, rgba(16, 19, 27, 0.86) 48%, rgba(11, 13, 18, 0.96) 100%);
-  --bg-chrome: rgba(20, 23, 31, 0.78);
-  --bg-sidebar: rgba(18, 21, 29, 0.74);
-  --bg-canvas: rgba(22, 25, 34, 0.92);
-  --bg-tab-active: rgba(26, 30, 41, 0.96);
-  --bg-tab-hover: rgba(255, 255, 255, 0.05);
-  --bg-input: rgba(10, 12, 18, 0.54);
-  --bg-hover: rgba(255, 255, 255, 0.065);
-  --bg-active: rgba(129, 140, 248, 0.16);
-  --bg-pill: rgba(255, 255, 255, 0.06);
-  --bg-pill-active: rgba(38, 43, 58, 0.95);
-  --bg-modal: rgba(22, 25, 34, 0.88);
-  --bg-popover: rgba(26, 30, 41, 0.95);
-
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --specular-top: rgba(255, 255, 255, 0.08);
-
-  --text-primary: #eef1f7;
-  --text-secondary: #a8b2c7;
-  --text-muted: #6c778e;
-  --text-faint: #4b5568;
-
-  --accent: #818cf8;
-  --accent-soft: rgba(129, 140, 248, 0.16);
-  --accent-hover: #9ba5ff;
-  --success: #34d399;
-  --danger: #f87171;
-
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--specular-top);
-  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.52), 0 2px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-glass: 0 14px 36px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 /* ─── Parchment Glass (Warm Editorial) ───────────────────────── */
 [data-potion-theme='parchment'] {
-  --bg-ambient: radial-gradient(120% 90% at 14% 0%, rgba(245, 222, 188, 0.45) 0%, rgba(246, 240, 230, 0.78) 50%, rgba(249, 245, 238, 0.92) 100%);
-  --bg-chrome: rgba(241, 235, 225, 0.8);
-  --bg-sidebar: rgba(245, 240, 232, 0.74);
-  --bg-canvas: rgba(253, 251, 247, 0.95);
-  --bg-tab-active: rgba(253, 251, 247, 0.97);
-  --bg-tab-hover: rgba(255, 253, 248, 0.55);
-  --bg-input: rgba(255, 253, 249, 0.78);
+  --bg-ambient: radial-gradient(120% 90% at 14% 0%, rgba(245, 222, 188, 0.45) 0%, rgba(246, 240, 230, 0.8) 50%, rgba(249, 245, 238, 0.94) 100%);
+  --bg-chrome: rgba(241, 235, 225, 0.84);
+  --bg-sidebar: rgba(245, 240, 232, 0.78);
+  --bg-canvas: rgba(253, 251, 247, 0.96);
+  --bg-tab-active: rgba(253, 251, 247, 0.98);
+  --bg-tab-hover: rgba(255, 253, 248, 0.56);
+  --bg-input: rgba(255, 253, 249, 0.8);
   --bg-hover: rgba(68, 49, 25, 0.055);
   --bg-active: rgba(180, 108, 46, 0.12);
-  --bg-pill: rgba(232, 223, 209, 0.72);
-  --bg-pill-active: rgba(255, 253, 249, 0.96);
-  --bg-modal: rgba(251, 248, 242, 0.9);
-  --bg-popover: rgba(253, 251, 247, 0.96);
+  --bg-pill: rgba(232, 223, 209, 0.76);
+  --bg-pill-active: rgba(255, 253, 249, 0.98);
+  --bg-modal: rgba(251, 248, 242, 0.92);
+  --bg-popover: rgba(253, 251, 247, 0.97);
+
+  --callout-bg: rgba(180, 108, 46, 0.1);
+  --callout-border: #b46c2e;
+  --callout-text: #4b341d;
 
   --border-subtle: rgba(68, 49, 25, 0.09);
   --border-strong: rgba(68, 49, 25, 0.16);
@@ -130,49 +143,21 @@
   --shadow-glass: 0 14px 36px rgba(68, 49, 25, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-[data-potion-font='sans'] {
-  --editor-font: var(--font-sans);
-}
-[data-potion-font='serif'] {
-  --editor-font: var(--font-serif);
-}
-[data-potion-font='mono'] {
-  --editor-font: var(--font-mono);
-}
+[data-potion-font='sans'] { --editor-font: var(--font-sans); }
+[data-potion-font='serif'] { --editor-font: var(--font-serif); }
+[data-potion-font='mono'] { --editor-font: var(--font-mono); }
 
-[data-potion-measure='narrow'] {
-  --measure-width: 620px;
-}
-[data-potion-measure='standard'] {
-  --measure-width: 730px;
-}
-[data-potion-measure='wide'] {
-  --measure-width: 920px;
-}
+[data-potion-measure='narrow'] { --measure-width: 620px; }
+[data-potion-measure='standard'] { --measure-width: 720px; }
+[data-potion-measure='wide'] { --measure-width: 900px; }
 
-[data-potion-glass='off'] {
-  --blur-chrome: 0px;
-  --blur-modal: 0px;
-}
-[data-potion-glass='low'] {
-  --blur-chrome: 10px;
-  --blur-modal: 14px;
-}
-[data-potion-glass='high'] {
-  --blur-chrome: 32px;
-  --blur-modal: 38px;
-}
+[data-potion-glass='off'] { --blur-chrome: 0px; --blur-modal: 0px; }
+[data-potion-glass='low'] { --blur-chrome: 10px; --blur-modal: 14px; }
+[data-potion-glass='high'] { --blur-chrome: 32px; --blur-modal: 38px; }
 
-/* ─── Base Reset ─────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-html,
-body,
-#root {
+html, body, #root {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -186,7 +171,7 @@ body,
   user-select: none;
 }
 
-/* ─── App Shell & Liquid Glass Texture ───────────────────────── */
+/* ─── App Shell & Micro-Grain Glass Texture ──────────────────── */
 .potion-shell {
   position: relative;
   display: flex;
@@ -197,25 +182,24 @@ body,
   overflow: hidden;
 }
 
-/* Micro-grain tactile paper/glass texture */
 .potion-shell::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 999;
-  opacity: 0.026;
+  opacity: 0.022;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ─── Top Chrome / Tab Bar (Frameless Windows) ───────────────── */
+/* ─── Top Chrome / Obsidian Tab Bar ──────────────────────────── */
 .potion-topbar {
   height: var(--topbar-height);
   display: flex;
   align-items: stretch;
   background: var(--bg-chrome);
-  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(150%);
   border-bottom: 1px solid var(--border-subtle);
   box-shadow: inset 0 1px 0 var(--specular-top);
   -webkit-app-region: drag;
@@ -230,7 +214,6 @@ body,
   padding: 0 10px 0 12px;
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
-  transition: width 180ms ease;
 }
 
 .potion-topbar-left.is-collapsed {
@@ -239,25 +222,40 @@ body,
   padding-right: 4px;
 }
 
-.potion-ribbon-icons {
-  display: flex;
+.potion-brand-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
   -webkit-app-region: no-drag;
+}
+
+.potion-web-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  margin-right: 6px;
 }
 
 .potion-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 27px;
+  height: 27px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   cursor: pointer;
-  transition: background 130ms ease, color 130ms ease, transform 110ms ease;
+  transition: background 130ms ease, color 130ms ease;
   -webkit-app-region: no-drag;
 }
 
@@ -267,64 +265,51 @@ body,
 }
 
 .potion-icon-btn.is-active {
-  background: var(--bg-pill-active);
+  background: var(--bg-active);
   color: var(--text-primary);
-  box-shadow: var(--shadow-sm);
 }
 
-.potion-icon-btn:active {
-  transform: scale(0.95);
+.potion-icon-btn.is-starred {
+  color: #e5b456;
 }
 
-/* ─── Multi-Tab Strip ────────────────────────────────────────── */
+/* Multi-Tab Strip (Obsidian Element) */
 .potion-tabbar {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: flex-end;
-  padding: 4px 6px 0 6px;
+  padding: 4px 6px 0 8px;
   gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.potion-tabbar::-webkit-scrollbar {
-  display: none;
-}
+.potion-tabbar::-webkit-scrollbar { display: none; }
 
 .potion-tab {
   position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  max-width: 210px;
+  height: 31px;
+  max-width: 215px;
   min-width: 96px;
-  padding: 0 10px 0 12px;
-  border-radius: 8px 8px 0 0;
-  font-size: 12.5px;
+  padding: 0 9px 0 11px;
+  border-radius: 7px 7px 0 0;
+  font-size: 12px;
   font-weight: 450;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   background: transparent;
   cursor: pointer;
   -webkit-app-region: no-drag;
-  transition: background 140ms ease, color 140ms ease;
+  transition: background 130ms ease, color 130ms ease;
   flex-shrink: 0;
-}
-
-.potion-tab::after {
-  content: '';
-  position: absolute;
-  right: -1px;
-  top: 8px;
-  bottom: 8px;
-  width: 1px;
-  background: var(--border-subtle);
 }
 
 .potion-tab:hover {
   background: var(--bg-tab-hover);
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 
 .potion-tab.is-active {
@@ -335,10 +320,6 @@ body,
   z-index: 2;
 }
 
-.potion-tab.is-active::after {
-  opacity: 0;
-}
-
 .potion-tab-title {
   flex: 1;
   overflow: hidden;
@@ -346,44 +327,28 @@ body,
   white-space: nowrap;
 }
 
-.potion-tab-pin {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
 .potion-tab-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border: none;
-  border-radius: 5px;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-muted);
   opacity: 0;
   cursor: pointer;
   flex-shrink: 0;
-  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .potion-tab:hover .potion-tab-close,
-.potion-tab.is-active .potion-tab-close {
-  opacity: 1;
-}
+.potion-tab.is-active .potion-tab-close { opacity: 1; }
+.potion-tab-close:hover { background: var(--bg-hover); color: var(--text-primary); }
 
-.potion-tab-close:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
+.potion-tab-add { align-self: center; margin-left: 2px; flex-shrink: 0; }
 
-.potion-tab-add {
-  align-self: center;
-  margin-left: 2px;
-  flex-shrink: 0;
-}
-
-/* ─── Right Topbar + Windows Controls ────────────────────────── */
+/* Right Topbar + Windows Controls */
 .potion-topbar-right {
   display: flex;
   align-items: center;
@@ -404,26 +369,18 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
+  width: 40px;
   height: 100%;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
 }
 
-.potion-win-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
+.potion-win-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.potion-win-btn.is-close:hover { background: #e81123; color: #ffffff; }
 
-.potion-win-btn.is-close:hover {
-  background: #e81123;
-  color: #ffffff;
-}
-
-/* ─── Main Body (3-Pane Obsidian Layout) ─────────────────────── */
+/* ─── Main 3-Pane Body ───────────────────────────────────────── */
 .potion-body {
   flex: 1;
   min-height: 0;
@@ -431,13 +388,13 @@ body,
   overflow: hidden;
 }
 
-/* ─── Left Sidebar ───────────────────────────────────────────── */
+/* ─── Left Sidebar (Revamped to Match Reference Image) ───────── */
 .potion-sidebar {
   display: flex;
   flex-direction: column;
   background: var(--bg-sidebar);
-  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(150%);
   border-right: 1px solid var(--border-subtle);
   flex-shrink: 0;
   overflow: hidden;
@@ -447,39 +404,99 @@ body,
   width: 4px;
   cursor: col-resize;
   background: transparent;
-  transition: background 140ms ease;
   flex-shrink: 0;
   margin-left: -2px;
   z-index: 10;
 }
 
 .potion-sidebar-resizer:hover,
-.potion-sidebar-resizer.is-dragging {
-  background: var(--accent);
+.potion-sidebar-resizer.is-dragging { background: var(--accent); }
+
+.potion-nav-block {
+  padding: 10px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-/* Top Search / Bookmarks Panel inside Sidebar */
-.potion-search-pane {
-  padding: 10px 10px 8px 10px;
-  border-bottom: 1px solid var(--border-subtle);
+.potion-nav-action {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 450;
+  cursor: pointer;
+  text-align: left;
+  transition: background 115ms ease, color 115ms ease;
+}
+
+.potion-nav-action:hover,
+.potion-nav-action.is-active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-nav-action-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.potion-kbd {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.potion-count-badge {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.potion-sidebar-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 6px 12px;
+}
+
+.potion-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px 4px;
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+
+.potion-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 10px;
+}
+
+.potion-search-inline {
+  padding: 4px 10px 8px;
 }
 
 .potion-search-box {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 31px;
   padding: 0 8px;
   border-radius: 8px;
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .potion-search-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .potion-search-input {
@@ -490,12 +507,9 @@ body,
   background: transparent;
   color: var(--text-primary);
   font-size: 12.5px;
-  font-family: var(--font-sans);
 }
 
-.potion-search-input::placeholder {
-  color: var(--text-muted);
-}
+.potion-search-input::placeholder { color: var(--text-muted); }
 
 .potion-case-btn {
   border: none;
@@ -514,8 +528,8 @@ body,
 }
 
 .potion-search-results {
-  margin-top: 8px;
-  max-height: 150px;
+  margin-top: 6px;
+  max-height: 160px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -523,7 +537,7 @@ body,
 }
 
 .potion-search-empty {
-  padding: 10px 6px 6px;
+  padding: 6px 8px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -539,59 +553,21 @@ body,
   text-align: left;
   cursor: pointer;
   color: var(--text-primary);
-  transition: background 120ms ease;
 }
 
-.potion-search-item:hover {
-  background: var(--bg-hover);
-}
+.potion-search-item:hover { background: var(--bg-hover); }
+.potion-search-item-title { font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.potion-search-item-snippet { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.potion-search-item-title {
-  font-size: 12.5px;
-  font-weight: 550;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.potion-search-item-snippet {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Explorer Header & Action Row */
-.potion-explorer-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 10px 4px;
-}
-
-.potion-explorer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 12px 6px;
-}
-
-.potion-tree-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 2px 8px 12px;
-}
-
+/* Tree Rows */
 .potion-tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 29px;
   padding: 0 8px;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 12.8px;
   color: var(--text-secondary);
   cursor: pointer;
   transition: background 110ms ease, color 110ms ease;
@@ -604,16 +580,23 @@ body,
 
 .potion-tree-row.is-active {
   background: var(--bg-active);
-  color: var(--accent);
-  font-weight: 550;
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .potion-tree-chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
+  width: 12px;
   color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.potion-folder-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
   flex-shrink: 0;
 }
 
@@ -637,49 +620,34 @@ body,
   outline: none;
 }
 
-/* Bottom Vault Footer */
+/* Bottom Footer (matches image: Settings + Help & Support + Vault) */
 .potion-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.potion-vault-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 10px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-chrome);
-}
-
-.potion-vault-btn {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  max-width: 165px;
-  padding: 4px 8px;
-  border: none;
+  margin-top: 4px;
+  padding: 5px 9px;
   border-radius: 7px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease;
 }
 
-.potion-vault-btn:hover {
-  background: var(--bg-hover);
-}
+.potion-vault-chip:hover { color: var(--text-primary); border-color: var(--border-strong); }
 
-.potion-vault-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.potion-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-/* ─── Main Editor Workspace ──────────────────────────────────── */
+/* ─── Main Editorial Workspace ───────────────────────────────── */
 .potion-workspace {
   flex: 1;
   min-width: 0;
@@ -689,15 +657,14 @@ body,
   position: relative;
 }
 
-/* Note Header Bar with Edit / Preview Mode Icons */
+/* Top Note Breadcrumb & Controls Bar (matches reference image) */
 .potion-note-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 42px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--border-subtle);
+  height: 44px;
+  padding: 0 22px;
   background: var(--bg-canvas);
   flex-shrink: 0;
 }
@@ -705,8 +672,8 @@ body,
 .potion-breadcrumb {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 7px;
+  font-size: 12.5px;
   color: var(--text-muted);
   min-width: 0;
   overflow: hidden;
@@ -714,27 +681,34 @@ body,
   white-space: nowrap;
 }
 
+.potion-breadcrumb-sep {
+  color: var(--text-faint);
+}
+
 .potion-breadcrumb-current {
   color: var(--text-primary);
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .potion-note-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-/* Tactile Liquid Glass Edit / Preview Mode Segmented Switch */
+/* Edit / Preview Mode Switch */
 .potion-mode-switch {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
-  border-radius: 9px;
+  padding: 2px;
+  border-radius: 8px;
   background: var(--bg-pill);
   border: 1px solid var(--border-subtle);
   gap: 2px;
+  margin-right: 4px;
 }
 
 .potion-mode-btn {
@@ -746,30 +720,26 @@ body,
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: 11.8px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  transition: background 130ms ease, color 130ms ease;
 }
 
-.potion-mode-btn:hover {
-  color: var(--text-primary);
-}
-
+.potion-mode-btn:hover { color: var(--text-primary); }
 .potion-mode-btn.is-active {
   background: var(--bg-pill-active);
-  color: var(--accent);
+  color: var(--text-primary);
   box-shadow: var(--shadow-sm);
-  font-weight: 600;
 }
 
-/* Scrollable Note Canvas */
+/* Scrollable Editorial Canvas */
 .potion-canvas-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 36px 40px 80px;
+  padding: 34px 44px 96px;
   user-select: text;
 }
 
@@ -779,6 +749,86 @@ body,
   margin: 0 auto;
 }
 
+/* Colored Tag Pills Row (exact match to reference image!) */
+.potion-tags-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.potion-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+.potion-tag-pill.tone-0 { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+.potion-tag-pill.tone-1 { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+.potion-tag-pill.tone-2 { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.potion-tag-pill.tone-3 { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+.potion-tag-pill.tone-4 { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+
+[data-potion-theme='cloud'] .potion-tag-pill.tone-0,
+[data-potion-theme='parchment'] .potion-tag-pill.tone-0 { background: rgba(22, 163, 74, 0.13); color: #15803d; }
+[data-potion-theme='cloud'] .potion-tag-pill.tone-1,
+[data-potion-theme='parchment'] .potion-tag-pill.tone-1 { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+[data-potion-theme='cloud'] .potion-tag-pill.tone-2,
+[data-potion-theme='parchment'] .potion-tag-pill.tone-2 { background: rgba(147, 51, 234, 0.12); color: #7e22ce; }
+[data-potion-theme='cloud'] .potion-tag-pill.tone-3,
+[data-potion-theme='parchment'] .potion-tag-pill.tone-3 { background: rgba(217, 119, 6, 0.13); color: #b45309; }
+[data-potion-theme='cloud'] .potion-tag-pill.tone-4,
+[data-potion-theme='parchment'] .potion-tag-pill.tone-4 { background: rgba(225, 29, 72, 0.12); color: #be123c; }
+
+.potion-tag-remove {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.potion-tag-remove:hover { opacity: 1; }
+
+.potion-tag-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.potion-tag-add-btn:hover { color: var(--text-primary); border-color: var(--text-muted); }
+
+.potion-tag-input {
+  height: 24px;
+  width: 116px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  outline: none;
+}
+
+/* Title & Relative Metadata Subline */
 .potion-note-title-input {
   width: 100%;
   border: none;
@@ -786,19 +836,28 @@ body,
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.22;
-  margin: 0 0 18px 0;
+  letter-spacing: -0.026em;
+  line-height: 1.2;
+  margin: 0 0 10px 0;
   padding: 0;
 }
 
-.potion-note-title-input::placeholder {
-  color: var(--text-faint);
+.potion-note-title-input::placeholder { color: var(--text-faint); }
+
+.potion-note-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-/* ─── Seamless nextgen-block-editor Overrides ────────────────── */
+/* ─── Seamless nextgen-block-editor Editorial Styling ────────── */
 .potion-editor-host {
   font-family: var(--editor-font);
   color: var(--text-primary);
@@ -817,18 +876,20 @@ body,
 }
 
 .potion-editor-host .ce-block__content,
-.potion-editor-host .ce-toolbar__content {
-  max-width: 100% !important;
-}
-
-.potion-editor-host .codex-editor__redactor {
-  padding-bottom: 140px !important;
-}
+.potion-editor-host .ce-toolbar__content { max-width: 100% !important; }
+.potion-editor-host .codex-editor__redactor { padding-bottom: 140px !important; }
 
 .potion-editor-host .ce-paragraph,
-.potion-editor-host .nextgen-editor-article p {
-  font-size: 15.5px;
-  line-height: 1.74;
+.potion-editor-host .nextgen-editor-article p,
+.potion-editor-host .nextgen-editor-article li {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+
+.potion-editor-host .nextgen-editor-article strong,
+.potion-editor-host .ce-paragraph b,
+.potion-editor-host .ce-paragraph strong {
   color: var(--text-primary);
 }
 
@@ -837,13 +898,31 @@ body,
 .potion-editor-host .nextgen-editor-article h2,
 .potion-editor-host .nextgen-editor-article h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.018em;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
-.potion-editor-host .ng-reading-progress {
-  display: none !important;
+/* Warm Amber Quote / Callout Box (matches reference image!) */
+.potion-editor-host .nextgen-editor-article blockquote,
+.potion-editor-host .cdx-quote {
+  background: var(--callout-bg) !important;
+  border-left: 3px solid var(--callout-border) !important;
+  border-radius: 0 8px 8px 0 !important;
+  padding: 16px 20px !important;
+  margin: 18px 0 !important;
+  color: var(--callout-text) !important;
+  font-style: italic;
 }
+
+.potion-editor-host .cdx-quote__text {
+  border: none !important;
+  background: transparent !important;
+  color: var(--callout-text) !important;
+  box-shadow: none !important;
+  min-height: 44px !important;
+}
+
+.potion-editor-host .ng-reading-progress { display: none !important; }
 
 /* Empty State */
 .potion-empty-state {
@@ -858,32 +937,18 @@ body,
   color: var(--text-secondary);
 }
 
-.potion-empty-state h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
+.potion-empty-state h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--text-primary); }
+.potion-empty-state p { margin: 0; font-size: 13.5px; color: var(--text-muted); max-width: 340px; line-height: 1.55; }
 
-.potion-empty-state p {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--text-muted);
-  max-width: 340px;
-  line-height: 1.55;
-}
-
-/* ─── Right Inspector Sidebar ────────────────────────────────── */
+/* ─── Right Inspector Sidebar (Obsidian Element) ─────────────── */
 .potion-right-sidebar {
   width: var(--right-sidebar-width);
   background: var(--bg-sidebar);
-  backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(165%);
+  backdrop-filter: blur(var(--blur-chrome)) saturate(150%);
   border-left: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  padding: 14px 14px;
+  padding: 16px 14px;
   gap: 18px;
   overflow-y: auto;
   flex-shrink: 0;
@@ -898,11 +963,7 @@ body,
   color: var(--text-muted);
 }
 
-.potion-outline-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.potion-outline-list { display: flex; flex-direction: column; gap: 2px; }
 
 .potion-outline-item {
   border: none;
@@ -916,32 +977,15 @@ body,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease;
 }
 
-.potion-outline-item:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
+.potion-outline-item:hover { background: var(--bg-hover); color: var(--text-primary); }
 
-.potion-meta-grid {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 7px 10px;
-  font-size: 12px;
-}
+.potion-meta-grid { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; font-size: 12px; }
+.potion-meta-label { color: var(--text-muted); }
+.potion-meta-val { color: var(--text-primary); font-weight: 500; text-align: right; }
 
-.potion-meta-label {
-  color: var(--text-muted);
-}
-
-.potion-meta-val {
-  color: var(--text-primary);
-  font-weight: 500;
-  text-align: right;
-}
-
-/* ─── Bottom Status Bar ──────────────────────────────────────── */
+/* ─── Bottom Status Bar (Obsidian Element) ───────────────────── */
 .potion-statusbar {
   height: var(--statusbar-height);
   display: flex;
@@ -951,17 +995,12 @@ body,
   font-size: 11.5px;
   color: var(--text-muted);
   background: var(--bg-chrome);
-  backdrop-filter: blur(var(--blur-chrome));
   border-top: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .potion-status-left,
-.potion-status-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.potion-status-right { display: flex; align-items: center; gap: 12px; }
 
 .potion-status-dot {
   width: 6px;
@@ -984,19 +1023,16 @@ body,
   cursor: pointer;
 }
 
-.potion-status-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
+.potion-status-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
-/* ─── Context Menu & Popovers ────────────────────────────────── */
+/* ─── Context Menu & Modals ──────────────────────────────────── */
 .potion-context-menu {
   position: fixed;
   min-width: 176px;
   padding: 5px;
   border-radius: var(--radius-md);
   background: var(--bg-popover);
-  backdrop-filter: blur(var(--blur-modal)) saturate(170%);
+  backdrop-filter: blur(var(--blur-modal));
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-glass);
   z-index: 1000;
@@ -1020,32 +1056,21 @@ body,
   cursor: pointer;
 }
 
-.potion-menu-item:hover {
-  background: var(--bg-hover);
-}
+.potion-menu-item:hover { background: var(--bg-hover); }
+.potion-menu-item.is-danger { color: var(--danger); }
+.potion-menu-sep { height: 1px; background: var(--border-subtle); margin: 3px 4px; }
 
-.potion-menu-item.is-danger {
-  color: var(--danger);
-}
-
-.potion-menu-sep {
-  height: 1px;
-  background: var(--border-subtle);
-  margin: 3px 4px;
-}
-
-/* ─── Glass Modals (Onboarding & Settings) ───────────────────── */
 .potion-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 14, 24, 0.36);
+  background: rgba(8, 10, 16, 0.54);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2000;
   padding: 24px;
-  animation: potionFadeIn 180ms ease;
+  animation: potionFadeIn 170ms ease;
 }
 
 .potion-modal {
@@ -1053,12 +1078,11 @@ body,
   max-width: 620px;
   border-radius: var(--radius-xl);
   background: var(--bg-modal);
-  backdrop-filter: blur(var(--blur-modal)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--blur-modal)) saturate(180%);
+  backdrop-filter: blur(var(--blur-modal)) saturate(170%);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-glass);
   overflow: hidden;
-  animation: potionSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: potionSlideUp 210ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .potion-modal-header {
@@ -1069,10 +1093,7 @@ body,
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.potion-modal-body {
-  padding: 22px 24px;
-}
-
+.potion-modal-body { padding: 22px 24px; }
 .potion-modal-footer {
   display: flex;
   align-items: center;
@@ -1081,7 +1102,6 @@ body,
   border-top: 1px solid var(--border-subtle);
 }
 
-/* Buttons */
 .potion-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -1092,21 +1112,16 @@ body,
   border: none;
   border-radius: 9px;
   background: var(--accent);
-  color: #ffffff;
+  color: #141418;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 4px 14px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: background 140ms ease, transform 110ms ease;
 }
 
-.potion-btn-primary:hover {
-  background: var(--accent-hover);
-}
+[data-potion-theme='cloud'] .potion-btn-primary,
+[data-potion-theme='parchment'] .potion-btn-primary { color: #ffffff; }
 
-.potion-btn-primary:active {
-  transform: scale(0.98);
-}
+.potion-btn-primary:hover { background: var(--accent-hover); }
 
 .potion-btn-secondary {
   display: inline-flex;
@@ -1122,52 +1137,21 @@ body,
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: background 130ms ease;
 }
 
-.potion-btn-secondary:hover {
-  background: var(--bg-pill-active);
-}
+.potion-btn-secondary:hover { background: var(--bg-hover); }
 
-/* Onboarding Cards */
-.potion-tour-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 16px;
-}
-
+.potion-tour-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
 .potion-tour-card {
   padding: 13px 14px;
   border-radius: var(--radius-md);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
 }
+.potion-tour-card-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
+.potion-tour-card-desc { font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
 
-.potion-tour-card-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 5px;
-}
-
-.potion-tour-card-desc {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.potion-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
+.potion-theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .potion-theme-card {
   display: flex;
   flex-direction: column;
@@ -1178,68 +1162,18 @@ body,
   background: var(--bg-input);
   cursor: pointer;
   text-align: left;
-  transition: border-color 140ms ease, transform 120ms ease;
 }
+.potion-theme-card.is-selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.potion-theme-swatch { height: 48px; border-radius: 7px; border: 1px solid rgba(128, 128, 128, 0.2); }
 
-.potion-theme-card:hover {
-  transform: translateY(-1px);
-}
+.potion-step-dots { display: flex; align-items: center; gap: 6px; }
+.potion-step-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--border-strong); transition: width 180ms ease; }
+.potion-step-dot.is-active { width: 20px; background: var(--accent); }
 
-.potion-theme-card.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(140, 145, 160, 0.24); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(140, 145, 160, 0.42); }
 
-.potion-theme-swatch {
-  height: 48px;
-  border-radius: 7px;
-  border: 1px solid rgba(128, 128, 128, 0.2);
-}
-
-.potion-step-dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.potion-step-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 99px;
-  background: var(--border-strong);
-  transition: width 180ms ease, background 180ms ease;
-}
-
-.potion-step-dot.is-active {
-  width: 20px;
-  background: var(--accent);
-}
-
-/* Custom Slim Scrollbars */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(128, 138, 155, 0.28);
-  border-radius: 99px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 138, 155, 0.45);
-}
-
-@keyframes potionFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes potionSlideUp {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+@keyframes potionFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes potionSlideUp { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }

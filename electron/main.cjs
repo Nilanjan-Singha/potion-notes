@@ -26,7 +26,7 @@ function readConfigSync() {
     vaultPath: null,
     recentVaults: [],
     onboarded: false,
-    theme: 'cloud',
+    theme: 'obsidian',
     font: 'sans',
     measure: 'standard',
     glassIntensity: 'medium',

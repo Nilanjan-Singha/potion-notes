@@ -1,12 +1,10 @@
 import React from 'react';
 import type { NoteTab } from '../types';
 import {
-  BookmarkIcon,
-  CalendarIcon,
   CloseIcon,
   PinIcon,
   PlusIcon,
-  SearchIcon,
+  PotionLogo,
   SidebarLeftIcon,
   SidebarRightIcon,
   WinCloseIcon,
@@ -16,17 +14,15 @@ import {
 } from './Icons';
 
 interface TopBarProps {
+  isElectron: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
   sidebarWidth: number;
-  sidebarPanel: 'search' | 'bookmarks';
   tabs: NoteTab[];
   activeTabPath: string | null;
   maximized: boolean;
   onToggleLeft: () => void;
   onToggleRight: () => void;
-  onSelectSidebarPanel: (panel: 'search' | 'bookmarks') => void;
-  onOpenDailyNote: () => void;
   onSelectTab: (path: string) => void;
   onCloseTab: (path: string, e: React.MouseEvent) => void;
   onNewNote: () => void;
@@ -34,17 +30,15 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
+  isElectron,
   leftOpen,
   rightOpen,
   sidebarWidth,
-  sidebarPanel,
   tabs,
   activeTabPath,
   maximized,
   onToggleLeft,
   onToggleRight,
-  onSelectSidebarPanel,
-  onOpenDailyNote,
   onSelectTab,
   onCloseTab,
   onNewNote,
@@ -56,46 +50,21 @@ export const TopBar: React.FC<TopBarProps> = ({
         className={`potion-topbar-left${leftOpen ? '' : ' is-collapsed'}`}
         style={{ width: leftOpen ? sidebarWidth : undefined }}
       >
-        <div className="potion-ribbon-icons">
-          {leftOpen && (
-            <>
-              <button
-                type="button"
-                className="potion-icon-btn"
-                title="Today's Daily Note"
-                onClick={onOpenDailyNote}
-              >
-                <CalendarIcon size={15} />
-              </button>
-              <button
-                type="button"
-                className={`potion-icon-btn${sidebarPanel === 'bookmarks' ? ' is-active' : ''}`}
-                title="Bookmarks"
-                onClick={() => onSelectSidebarPanel('bookmarks')}
-              >
-                <BookmarkIcon size={15} />
-              </button>
-              <button
-                type="button"
-                className={`potion-icon-btn${sidebarPanel === 'search' ? ' is-active' : ''}`}
-                title="Search Vault (Ctrl+F)"
-                onClick={() => onSelectSidebarPanel('search')}
-              >
-                <SearchIcon size={15} />
-              </button>
-            </>
-          )}
+        <div className="potion-brand-chip">
+          <PotionLogo size={16} />
+          {leftOpen && <span>Potion</span>}
         </div>
         <button
           type="button"
           className="potion-icon-btn"
-          title="Toggle Left Sidebar (Ctrl+\)"
+          title="Toggle Sidebar (Ctrl+\)"
           onClick={onToggleLeft}
         >
           <SidebarLeftIcon size={15} />
         </button>
       </div>
 
+      {/* Obsidian Multi-Tab Strip */}
       <div className="potion-tabbar" role="tablist" aria-label="Open notes">
         {tabs.map((tab) => {
           const isActive = tab.path === activeTabPath;
@@ -108,11 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={() => onSelectTab(tab.path)}
               title={tab.relPath}
             >
-              {tab.pinned && (
-                <span className="potion-tab-pin" title="Pinned">
-                  <PinIcon size={11} />
-                </span>
-              )}
+              {tab.pinned && <PinIcon size={11} />}
               <span className="potion-tab-title">{tab.name}</span>
               {!tab.pinned && (
                 <button
@@ -139,41 +104,45 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="potion-topbar-right">
+        {!isElectron && <span className="potion-web-badge">Web Preview</span>}
+
         <button
           type="button"
           className={`potion-icon-btn${rightOpen ? ' is-active' : ''}`}
-          title="Toggle Outline & Info Panel"
+          title="Toggle Outline & Info Inspector"
           onClick={onToggleRight}
         >
           <SidebarRightIcon size={15} />
         </button>
 
-        <div className="potion-win-controls">
-          <button
-            type="button"
-            className="potion-win-btn"
-            aria-label="Minimize"
-            onClick={() => onWindowControl('minimize')}
-          >
-            <WinMinimizeIcon />
-          </button>
-          <button
-            type="button"
-            className="potion-win-btn"
-            aria-label={maximized ? 'Restore' : 'Maximize'}
-            onClick={() => onWindowControl('maximize')}
-          >
-            {maximized ? <WinRestoreIcon /> : <WinMaximizeIcon />}
-          </button>
-          <button
-            type="button"
-            className="potion-win-btn is-close"
-            aria-label="Close"
-            onClick={() => onWindowControl('close')}
-          >
-            <WinCloseIcon />
-          </button>
-        </div>
+        {isElectron && (
+          <div className="potion-win-controls">
+            <button
+              type="button"
+              className="potion-win-btn"
+              aria-label="Minimize"
+              onClick={() => onWindowControl('minimize')}
+            >
+              <WinMinimizeIcon />
+            </button>
+            <button
+              type="button"
+              className="potion-win-btn"
+              aria-label={maximized ? 'Restore' : 'Maximize'}
+              onClick={() => onWindowControl('maximize')}
+            >
+              {maximized ? <WinRestoreIcon /> : <WinMaximizeIcon />}
+            </button>
+            <button
+              type="button"
+              className="potion-win-btn is-close"
+              aria-label="Close"
+              onClick={() => onWindowControl('close')}
+            >
+              <WinCloseIcon />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -1,43 +1,55 @@
 import React, { useEffect, useState } from 'react';
 import { BlockEditor, BlockRenderer, type EditorJSData } from 'nextgen-block-editor';
 import type { NoteTab, NoteViewMode, PotionTheme } from '../types';
+import { encodeNoteContent, formatRelativeTime } from '../utils/noteCodec';
 import {
-  BookmarkIcon,
   EditPencilIcon,
+  FileTextIcon,
+  FolderIcon,
   PinIcon,
+  PlusIcon,
   PotionLogo,
   PreviewEyeIcon,
+  ShareIcon,
+  StarIcon,
 } from './Icons';
 
 interface NoteCanvasProps {
   tab: NoteTab | null;
   theme: PotionTheme;
-  isBookmarked: boolean;
+  isStarred: boolean;
   canvasRef: React.RefObject<HTMLDivElement | null>;
   onChangeMode: (mode: NoteViewMode) => void;
   onChangeData: (data: EditorJSData) => void;
+  onChangeTags: (tags: string[]) => void;
   onRenameNote: (newTitle: string) => Promise<void>;
   onTogglePin: () => void;
-  onToggleBookmark: () => void;
+  onToggleStar: () => void;
   onCreateNote: () => void;
 }
 
 export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   tab,
   theme,
-  isBookmarked,
+  isStarred,
   canvasRef,
   onChangeMode,
   onChangeData,
+  onChangeTags,
   onRenameNote,
   onTogglePin,
-  onToggleBookmark,
+  onToggleStar,
   onCreateNote,
 }) => {
   const [titleDraft, setTitleDraft] = useState(tab?.name || '');
+  const [addingTag, setAddingTag] = useState(false);
+  const [tagDraft, setTagDraft] = useState('');
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setTitleDraft(tab?.name || '');
+    setAddingTag(false);
+    setTagDraft('');
   }, [tab?.path, tab?.name]);
 
   if (!tab) {
@@ -47,8 +59,8 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
           <PotionLogo size={42} />
           <h2>Your calm space for ideas</h2>
           <p>
-            Select a note from the sidebar or create a new one. Every note is saved locally to your
-            folder with instant Edit and Preview modes.
+            Select a note from the sidebar or create a new one. Every note supports instant Edit
+            and Preview modes on top of nextgen-block-editor.
           </p>
           <button type="button" className="potion-btn-primary" onClick={onCreateNote}>
             Create New Note
@@ -58,8 +70,8 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
     );
   }
 
-  const parts = tab.relPath.replace(/\.md$/i, '').split('/');
-  const folderCrumb = parts.length > 1 ? parts.slice(0, -1).join(' / ') : '';
+  const segments = tab.relPath.replace(/\.(md|markdown|txt)$/i, '').split('/').filter(Boolean);
+  const folderSegments = segments.slice(0, -1);
   const editorTheme = theme === 'obsidian' ? 'dark' : 'light';
 
   const commitTitle = () => {
@@ -71,17 +83,38 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
     }
   };
 
+  const commitTag = () => {
+    const clean = tagDraft.trim();
+    setAddingTag(false);
+    setTagDraft('');
+    if (!clean || tab.tags.includes(clean)) return;
+    onChangeTags([...tab.tags, clean]);
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    onChangeTags(tab.tags.filter((t) => t !== tagToRemove));
+  };
+
+  const handleCopyMarkdown = () => {
+    const md = encodeNoteContent(tab.data, tab.tags);
+    void navigator.clipboard?.writeText(md);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
   return (
     <main className="potion-workspace">
-      {/* Note Header Bar with Editing & Preview Mode Icons */}
+      {/* Top Breadcrumb + Edit/Preview Icons + Star/Share Controls */}
       <div className="potion-note-bar">
         <div className="potion-breadcrumb" title={tab.relPath}>
-          {folderCrumb && (
-            <>
-              <span>{folderCrumb}</span>
-              <span>/</span>
-            </>
-          )}
+          {folderSegments.map((seg, i) => (
+            <React.Fragment key={`${seg}-${i}`}>
+              <FolderIcon size={12} />
+              <span>{seg}</span>
+              <span className="potion-breadcrumb-sep">/</span>
+            </React.Fragment>
+          ))}
+          <FileTextIcon size={12} />
           <span className="potion-breadcrumb-current">{tab.name}</span>
         </div>
 
@@ -110,19 +143,29 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
 
           <button
             type="button"
+            className={`potion-icon-btn${isStarred ? ' is-starred' : ''}`}
+            title={isStarred ? 'Remove from Favourites' : 'Add to Favourites'}
+            onClick={onToggleStar}
+          >
+            <StarIcon size={15} filled={isStarred} />
+          </button>
+
+          <button
+            type="button"
             className={`potion-icon-btn${tab.pinned ? ' is-active' : ''}`}
             title={tab.pinned ? 'Unpin Tab' : 'Pin Tab'}
             onClick={onTogglePin}
           >
             <PinIcon size={14} />
           </button>
+
           <button
             type="button"
-            className={`potion-icon-btn${isBookmarked ? ' is-active' : ''}`}
-            title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Note'}
-            onClick={onToggleBookmark}
+            className="potion-icon-btn"
+            title={copied ? 'Copied Markdown!' : 'Copy Markdown'}
+            onClick={handleCopyMarkdown}
           >
-            <BookmarkIcon size={14} filled={isBookmarked} />
+            <ShareIcon size={14} />
           </button>
         </div>
       </div>
@@ -130,6 +173,54 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
       {/* Centered Editorial Canvas */}
       <div className="potion-canvas-scroll" ref={canvasRef}>
         <div className="potion-canvas-inner">
+          {/* Colored Tag Pills Row */}
+          <div className="potion-tags-row">
+            {tab.tags.map((tag, idx) => (
+              <span key={tag} className={`potion-tag-pill tone-${idx % 5}`}>
+                <span>{tag}</span>
+                {tab.mode === 'edit' && (
+                  <button
+                    type="button"
+                    className="potion-tag-remove"
+                    aria-label={`Remove tag ${tag}`}
+                    onClick={() => removeTag(tag)}
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+
+            {tab.mode === 'edit' &&
+              (addingTag ? (
+                <input
+                  type="text"
+                  className="potion-tag-input"
+                  placeholder="Tag name..."
+                  autoFocus
+                  value={tagDraft}
+                  onChange={(e) => setTagDraft(e.target.value)}
+                  onBlur={commitTag}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitTag();
+                    if (e.key === 'Escape') {
+                      setAddingTag(false);
+                      setTagDraft('');
+                    }
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="potion-tag-add-btn"
+                  onClick={() => setAddingTag(true)}
+                >
+                  <PlusIcon size={11} /> Tag
+                </button>
+              ))}
+          </div>
+
+          {/* Editorial Title */}
           {tab.mode === 'edit' ? (
             <input
               type="text"
@@ -139,9 +230,7 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={commitTitle}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.currentTarget.blur();
-                }
+                if (e.key === 'Enter') e.currentTarget.blur();
               }}
             />
           ) : (
@@ -150,6 +239,14 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
             </h1>
           )}
 
+          {/* Relative Timestamp Metadata Subline */}
+          <div className="potion-note-meta-line">
+            <span>Created {formatRelativeTime(tab.birthtimeMs || tab.mtimeMs)}</span>
+            <span>•</span>
+            <span>Last modified {formatRelativeTime(tab.mtimeMs)}</span>
+          </div>
+
+          {/* nextgen-block-editor (Edit or Preview Mode) */}
           <div className="potion-editor-host" data-ng-theme={editorTheme}>
             {tab.mode === 'edit' ? (
               <BlockEditor

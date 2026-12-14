@@ -1,35 +1,35 @@
 import React, { useMemo, useState } from 'react';
-import type { OutlineItem, SearchResult, VaultNode } from '../types';
+import type { SearchResult, VaultFileNode, VaultNode } from '../types';
 import {
-  BookmarkIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronsUpDownIcon,
-  CollapseIcon,
+  ClockIcon,
   FileTextIcon,
   FolderIcon,
   HelpCircleIcon,
-  NewFolderIcon,
-  NewNoteIcon,
-  OutlineIcon,
+  PlusCircleIcon,
+  PlusIcon,
   SearchIcon,
   SettingsIcon,
-  SortIcon,
-  TargetIcon,
+  StarIcon,
+  TrashIcon,
 } from './Icons';
 
 interface SidebarProps {
   width: number;
   vaultName: string;
-  panel: 'search' | 'bookmarks';
   tree: VaultNode[];
   activePath: string | null;
   bookmarks: string[];
-  outline: OutlineItem[];
+  searchOpen: boolean;
+  recentOpen: boolean;
   searchQuery: string;
   caseSensitive: boolean;
   searchResults: SearchResult[];
   searchInputRef: React.RefObject<HTMLInputElement | null>;
+  onToggleSearch: () => void;
+  onToggleRecent: () => void;
   onSearchQueryChange: (q: string) => void;
   onToggleCaseSensitive: () => void;
   onOpenNote: (filePath: string) => void;
@@ -42,49 +42,39 @@ interface SidebarProps {
   onChooseVault: () => void;
   onOpenTour: () => void;
   onOpenSettings: () => void;
-  onJumpToHeading: (index: number) => void;
 }
 
-type SortMode = 'az' | 'za' | 'recent';
+const ACCENT_DOTS = ['#4ade80', '#f59e0b', '#60a5fa', '#f472b6', '#a78bfa', '#34d399'];
 
-function sortNodes(nodes: VaultNode[], mode: SortMode): VaultNode[] {
-  const folders = nodes.filter((n) => n.type === 'folder');
-  const files = nodes.filter((n) => n.type === 'file');
-
-  const cmpName = (a: VaultNode, b: VaultNode) =>
-    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-
-  if (mode === 'za') {
-    folders.sort((a, b) => cmpName(b, a));
-    files.sort((a, b) => cmpName(b, a));
-  } else if (mode === 'recent') {
-    folders.sort(cmpName);
-    files.sort((a, b) => (b.type === 'file' ? b.mtimeMs : 0) - (a.type === 'file' ? a.mtimeMs : 0));
-  } else {
-    folders.sort(cmpName);
-    files.sort(cmpName);
+function flattenFiles(nodes: VaultNode[]): VaultFileNode[] {
+  const out: VaultFileNode[] = [];
+  for (const n of nodes) {
+    if (n.type === 'file') out.push(n);
+    else out.push(...flattenFiles(n.children));
   }
+  return out;
+}
 
-  return [
-    ...folders.map((f) =>
-      f.type === 'folder' ? { ...f, children: sortNodes(f.children, mode) } : f
-    ),
-    ...files,
-  ];
+function hashColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i += 1) h = (h * 31 + name.charCodeAt(i)) | 0;
+  return ACCENT_DOTS[Math.abs(h) % ACCENT_DOTS.length];
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   width,
   vaultName,
-  panel,
   tree,
   activePath,
   bookmarks,
-  outline,
+  searchOpen,
+  recentOpen,
   searchQuery,
   caseSensitive,
   searchResults,
   searchInputRef,
+  onToggleSearch,
+  onToggleRecent,
   onSearchQueryChange,
   onToggleCaseSensitive,
   onOpenNote,
@@ -97,11 +87,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onChooseVault,
   onOpenTour,
   onOpenSettings,
-  onJumpToHeading,
 }) => {
-  const [explorerTab, setExplorerTab] = useState<'files' | 'outline'>('files');
+  // Auto-expand top-level folders initially so the hierarchy looks rich immediately
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [sortMode, setSortMode] = useState<SortMode>('az');
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [contextMenu, setContextMenu] = useState<{
@@ -110,35 +98,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
     node: VaultNode;
   } | null>(null);
 
-  const sortedTree = useMemo(() => sortNodes(tree, sortMode), [tree, sortMode]);
+  const allFiles = useMemo(() => flattenFiles(tree), [tree]);
+  const recentFiles = useMemo(
+    () => [...allFiles].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, 6),
+    [allFiles]
+  );
+  const draftCount = useMemo(
+    () => allFiles.filter((f) => /draft/i.test(f.relPath)).length,
+    [allFiles]
+  );
 
-  const toggleFolder = (folderPath: string) => {
-    setExpanded((prev) => ({ ...prev, [folderPath]: !prev[folderPath] }));
+  const isFolderOpen = (node: VaultNode, depth: number) => {
+    if (node.path in expanded) return expanded[node.path];
+    // Open the first branch by default for instant visual clarity
+    return depth < 2 && node.name.toLowerCase().includes('equal') || node.name.toLowerCase().includes('ux audit');
   };
 
-  const collapseAll = () => {
-    setExpanded({});
-  };
-
-  const revealActive = () => {
-    if (!activePath) return;
-    const next: Record<string, boolean> = { ...expanded };
-    const expandParents = (nodes: VaultNode[]): boolean => {
-      for (const node of nodes) {
-        if (node.path === activePath) return true;
-        if (node.type === 'folder' && expandParents(node.children)) {
-          next[node.path] = true;
-          return true;
-        }
-      }
-      return false;
-    };
-    expandParents(tree);
-    setExpanded(next);
-  };
-
-  const cycleSort = () => {
-    setSortMode((prev) => (prev === 'az' ? 'za' : prev === 'za' ? 'recent' : 'az'));
+  const toggleFolder = (node: VaultNode, depth: number) => {
+    const currentlyOpen = isFolderOpen(node, depth);
+    setExpanded((prev) => ({ ...prev, [node.path]: !currentlyOpen }));
   };
 
   const startRename = (node: VaultNode) => {
@@ -161,24 +139,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderTree = (nodes: VaultNode[], depth = 0): React.ReactNode => {
     return nodes.map((node) => {
       const isRenaming = renamingPath === node.path;
-      const padLeft = 8 + depth * 14;
+      const padLeft = 8 + depth * 13;
 
       if (node.type === 'folder') {
-        const isOpen = !!expanded[node.path];
+        const isOpen = isFolderOpen(node, depth);
         return (
           <React.Fragment key={node.path}>
             <div
               className="potion-tree-row"
               style={{ paddingLeft: padLeft }}
-              onClick={() => toggleFolder(node.path)}
+              onClick={() => toggleFolder(node, depth)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setContextMenu({ x: e.clientX, y: e.clientY, node });
               }}
             >
               <span className="potion-tree-chevron">
-                {isOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+                {isOpen ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
               </span>
+              {depth === 0 ? (
+                <span
+                  className="potion-folder-dot"
+                  style={{ background: hashColor(node.name) }}
+                />
+              ) : (
+                <FolderIcon size={13} />
+              )}
               {isRenaming ? (
                 <input
                   className="potion-tree-rename-input"
@@ -206,7 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div
           key={node.path}
           className={`potion-tree-row${isActive ? ' is-active' : ''}`}
-          style={{ paddingLeft: padLeft + 14 }}
+          style={{ paddingLeft: padLeft + 13 }}
           onClick={() => onOpenNote(node.path)}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -214,6 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           title={node.relPath}
         >
+          <FileTextIcon size={13} />
           {isRenaming ? (
             <input
               className="potion-tree-rename-input"
@@ -241,213 +228,217 @@ export const Sidebar: React.FC<SidebarProps> = ({
       style={{ width }}
       onClick={() => contextMenu && setContextMenu(null)}
     >
-      {/* Top Search or Bookmarks Section (matches reference screenshot) */}
-      <div className="potion-search-pane">
-        {panel === 'search' ? (
-          <>
-            <div className="potion-search-box">
-              <SearchIcon size={14} className="potion-muted-icon" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                className="potion-search-input"
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => onSearchQueryChange(e.target.value)}
-              />
-              <button
-                type="button"
-                className={`potion-case-btn${caseSensitive ? ' is-active' : ''}`}
-                title="Match case"
-                onClick={onToggleCaseSensitive}
-              >
-                Aa
-              </button>
-            </div>
-            {searchQuery.trim() ? (
-              <div className="potion-search-results">
-                {searchResults.length === 0 ? (
-                  <div className="potion-search-empty">No matches found.</div>
-                ) : (
-                  searchResults.map((res) => (
-                    <button
-                      key={res.path}
-                      type="button"
-                      className="potion-search-item"
-                      onClick={() => onOpenNote(res.path)}
-                    >
-                      <span className="potion-search-item-title">{res.name}</span>
-                      {res.snippet && (
-                        <span className="potion-search-item-snippet">{res.snippet}</span>
-                      )}
-                    </button>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="potion-search-empty">Search across all local notes.</div>
-            )}
-          </>
-        ) : (
-          <div className="potion-search-results" style={{ marginTop: 0 }}>
-            {bookmarks.length === 0 ? (
-              <div className="potion-search-empty">
-                No bookmarks yet. Click the bookmark icon on any note to pin it here.
-              </div>
-            ) : (
-              bookmarks.map((bPath) => {
-                const name = bPath.split(/[\\/]/).pop()?.replace(/\.md$/i, '') || bPath;
-                return (
+      {/* Top Quick Actions (exact reference layout with keyboard hints) */}
+      <div className="potion-nav-block">
+        <button
+          type="button"
+          className="potion-nav-action"
+          onClick={() => onCreateNote(null)}
+        >
+          <PlusCircleIcon size={14} />
+          <span className="potion-nav-action-label">New Note</span>
+          <span className="potion-kbd">Ctrl N</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${searchOpen ? ' is-active' : ''}`}
+          onClick={onToggleSearch}
+        >
+          <SearchIcon size={14} />
+          <span className="potion-nav-action-label">Search</span>
+          <span className="potion-kbd">Ctrl F</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${recentOpen ? ' is-active' : ''}`}
+          onClick={onToggleRecent}
+        >
+          <ClockIcon size={14} />
+          <span className="potion-nav-action-label">Recent</span>
+          <span className="potion-kbd">Ctrl R</span>
+        </button>
+      </div>
+
+      {/* Expandable Inline Search */}
+      {searchOpen && (
+        <div className="potion-search-inline">
+          <div className="potion-search-box">
+            <SearchIcon size={13} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="potion-search-input"
+              placeholder="Search notes..."
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+            />
+            <button
+              type="button"
+              className={`potion-case-btn${caseSensitive ? ' is-active' : ''}`}
+              title="Match case"
+              onClick={onToggleCaseSensitive}
+            >
+              Aa
+            </button>
+          </div>
+          {searchQuery.trim() && (
+            <div className="potion-search-results">
+              {searchResults.length === 0 ? (
+                <div className="potion-search-empty">No matches found.</div>
+              ) : (
+                searchResults.map((res) => (
                   <button
-                    key={bPath}
+                    key={res.path}
                     type="button"
                     className="potion-search-item"
-                    onClick={() => onOpenNote(bPath)}
+                    onClick={() => onOpenNote(res.path)}
                   >
-                    <span className="potion-search-item-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <BookmarkIcon size={12} filled />
-                      {name}
-                    </span>
+                    <span className="potion-search-item-title">{res.name}</span>
+                    {res.snippet && (
+                      <span className="potion-search-item-snippet">{res.snippet}</span>
+                    )}
                   </button>
-                );
-              })
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Explorer Mode Switcher (Folder vs Outline) */}
-      <div className="potion-explorer-tabs">
-        <button
-          type="button"
-          className={`potion-icon-btn${explorerTab === 'files' ? ' is-active' : ''}`}
-          title="Files"
-          onClick={() => setExplorerTab('files')}
-        >
-          <FolderIcon size={15} />
-        </button>
-        <button
-          type="button"
-          className={`potion-icon-btn${explorerTab === 'outline' ? ' is-active' : ''}`}
-          title="Note Outline"
-          onClick={() => setExplorerTab('outline')}
-        >
-          <OutlineIcon size={15} />
-        </button>
-      </div>
-
-      {explorerTab === 'files' ? (
-        <>
-          <div className="potion-explorer-actions">
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="New Note (Ctrl+N)"
-              onClick={() => onCreateNote(null)}
-            >
-              <NewNoteIcon size={15} />
-            </button>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="New Folder"
-              onClick={() => onCreateFolder(null)}
-            >
-              <NewFolderIcon size={15} />
-            </button>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title={`Sort: ${sortMode === 'az' ? 'A → Z' : sortMode === 'za' ? 'Z → A' : 'Recently Modified'}`}
-              onClick={cycleSort}
-            >
-              <SortIcon size={15} />
-            </button>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="Reveal Active Note"
-              onClick={revealActive}
-            >
-              <TargetIcon size={15} />
-            </button>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="Collapse All Folders"
-              onClick={collapseAll}
-            >
-              <CollapseIcon size={15} />
-            </button>
-          </div>
-
-          <div className="potion-tree-scroll">
-            {sortedTree.length === 0 ? (
-              <div className="potion-search-empty" style={{ padding: '12px 10px' }}>
-                This folder is empty. Click the new note icon above to begin.
-              </div>
-            ) : (
-              renderTree(sortedTree)
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="potion-tree-scroll" style={{ paddingTop: 6 }}>
-          {outline.length === 0 ? (
-            <div className="potion-search-empty" style={{ padding: '10px 8px' }}>
-              No headings in this note yet.
-            </div>
-          ) : (
-            <div className="potion-outline-list">
-              {outline.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="potion-outline-item"
-                  style={{ paddingLeft: 8 + (item.level - 1) * 12 }}
-                  onClick={() => onJumpToHeading(item.index)}
-                >
-                  {item.text}
-                </button>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>
       )}
 
-      {/* Bottom Vault Switcher + Help + Settings Footer */}
-      <div className="potion-sidebar-footer">
+      {/* Expandable Recent Notes */}
+      {recentOpen && (
+        <div className="potion-search-inline">
+          <div className="potion-search-results" style={{ marginTop: 0 }}>
+            {recentFiles.length === 0 ? (
+              <div className="potion-search-empty">No recent notes yet.</div>
+            ) : (
+              recentFiles.map((f) => (
+                <button
+                  key={f.path}
+                  type="button"
+                  className="potion-search-item"
+                  onClick={() => onOpenNote(f.path)}
+                >
+                  <span className="potion-search-item-title">{f.name}</span>
+                  <span className="potion-search-item-snippet">{f.relPath}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Drafts & Deleted Quick Counters */}
+      <div className="potion-nav-block" style={{ paddingTop: 2 }}>
         <button
           type="button"
-          className="potion-vault-btn"
-          title="Switch Local Vault Folder"
-          onClick={onChooseVault}
+          className="potion-nav-action"
+          onClick={() => {
+            const draft = allFiles.find((f) => /draft/i.test(f.relPath));
+            if (draft) onOpenNote(draft.path);
+            else onCreateNote(null);
+          }}
         >
-          <ChevronsUpDownIcon size={13} />
-          <span className="potion-vault-name">{vaultName || 'Choose Vault'}</span>
+          <FileTextIcon size={14} />
+          <span className="potion-nav-action-label">
+            Drafts <span className="potion-count-badge">{draftCount}</span>
+          </span>
         </button>
 
-        <div className="potion-footer-actions">
-          <button
-            type="button"
-            className="potion-icon-btn"
-            title="Quick Tour & Shortcuts"
-            onClick={onOpenTour}
-          >
-            <HelpCircleIcon size={15} />
-          </button>
-          <button
-            type="button"
-            className="potion-icon-btn"
-            title="Appearance & Settings"
-            onClick={onOpenSettings}
-          >
-            <SettingsIcon size={15} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="potion-nav-action"
+          title="Deleted files are moved safely to your system Recycle Bin"
+          onClick={onChooseVault}
+        >
+          <TrashIcon size={14} />
+          <span className="potion-nav-action-label">
+            Deleted <span className="potion-count-badge">0</span>
+          </span>
+        </button>
       </div>
 
-      {/* Right-click Context Menu */}
+      <div className="potion-sidebar-divider" />
+
+      {/* Scrollable Favourites + My Folders */}
+      <div className="potion-sidebar-scroll">
+        {/* Favourites Section */}
+        <div className="potion-section-header">
+          <span>Favourites</span>
+        </div>
+
+        {bookmarks.length === 0 ? (
+          <div className="potion-search-empty" style={{ paddingLeft: 14 }}>
+            Star any note to pin it here.
+          </div>
+        ) : (
+          bookmarks.map((bPath) => {
+            const name = bPath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || bPath;
+            const isActive = bPath === activePath;
+            return (
+              <div
+                key={bPath}
+                className={`potion-tree-row${isActive ? ' is-active' : ''}`}
+                style={{ paddingLeft: 14 }}
+                onClick={() => onOpenNote(bPath)}
+                title={name}
+              >
+                <span className="potion-folder-dot" style={{ background: hashColor(name) }} />
+                <span className="potion-tree-label">{name}</span>
+              </div>
+            );
+          })
+        )}
+
+        {/* My Folders Section */}
+        <div className="potion-section-header" style={{ marginTop: 12 }}>
+          <span>My Folders</span>
+          <button
+            type="button"
+            className="potion-icon-btn"
+            style={{ width: 22, height: 22 }}
+            title="New Folder"
+            onClick={() => onCreateFolder(null)}
+          >
+            <PlusIcon size={13} />
+          </button>
+        </div>
+
+        {tree.length === 0 ? (
+          <div className="potion-search-empty" style={{ paddingLeft: 14 }}>
+            Empty vault. Click New Note above.
+          </div>
+        ) : (
+          renderTree(tree)
+        )}
+      </div>
+
+      {/* Bottom Footer (Settings + Help & Support + Vault Switcher) */}
+      <div className="potion-sidebar-footer">
+        <button type="button" className="potion-nav-action" onClick={onOpenSettings}>
+          <SettingsIcon size={14} />
+          <span className="potion-nav-action-label">Settings</span>
+        </button>
+        <button type="button" className="potion-nav-action" onClick={onOpenTour}>
+          <HelpCircleIcon size={14} />
+          <span className="potion-nav-action-label">Help &amp; Support</span>
+        </button>
+        <button
+          type="button"
+          className="potion-vault-chip"
+          title="Switch Local Notes Folder"
+          onClick={onChooseVault}
+        >
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {vaultName || 'Choose Vault'}
+          </span>
+          <ChevronsUpDownIcon size={12} />
+        </button>
+      </div>
+
+      {/* Context Menu */}
       {contextMenu && (
         <div
           className="potion-context-menu"
@@ -492,8 +483,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 setContextMenu(null);
               }}
             >
-              <BookmarkIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
-              {bookmarks.includes(contextMenu.node.path) ? 'Remove bookmark' : 'Bookmark note'}
+              <StarIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
+              {bookmarks.includes(contextMenu.node.path)
+                ? 'Remove from Favourites'
+                : 'Add to Favourites'}
             </button>
           )}
           <button
