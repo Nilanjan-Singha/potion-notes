@@ -7,6 +7,9 @@ export default defineConfig({
   server: {
     port: 5179,
     strictPort: true,
+    watch: {
+      ignored: ['**/release/**', '**/dist/**'],
+    },
   },
   build: {
     outDir: 'dist',
