@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { NoteTab } from '../types';
 import {
   CalendarIcon,
@@ -69,19 +70,25 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewFolder,
   onWindowControl,
 }) => {
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
-  const rightRef = useRef<HTMLDivElement>(null);
+  const [createMenuPos, setCreateMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const ghostBtnRef = useRef<HTMLButtonElement>(null);
+  const rightNewBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!createMenuOpen) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (rightRef.current && !rightRef.current.contains(e.target as Node)) {
-        setCreateMenuOpen(false);
-      }
+    if (!createMenuPos) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCreateMenuPos(null);
     };
-    window.addEventListener('mousedown', onDocClick);
-    return () => window.removeEventListener('mousedown', onDocClick);
-  }, [createMenuOpen]);
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [createMenuPos]);
+
+  const openMenuAt = (el: HTMLElement | null) => {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const left = Math.min(rect.left, window.innerWidth - 230);
+    setCreateMenuPos({ top: rect.bottom + 6, left: Math.max(8, left) });
+  };
 
   return (
     <header className="potion-topbar">
@@ -103,7 +110,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
       </div>
 
-      {/* Obsidian Multi-Tab Strip */}
+      {/* Obsidian Multi-Tab Strip + Hover Dotted '+' New Potion Tab */}
       <div className="potion-tabbar" role="tablist" aria-label="Open notes">
         {tabs.map((tab) => {
           const isActive = !showHome && tab.path === activeTabPath;
@@ -131,38 +138,89 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           );
         })}
+
+        {/* Dotted ghost tab right next to the open docs */}
+        <div className="potion-tab-ghost-wrap">
+          <button
+            ref={ghostBtnRef}
+            type="button"
+            className={`potion-tab-ghost${createMenuPos ? ' is-open' : ''}`}
+            title="Create new Document, Whiteboard, Database, or Daily Note"
+            onClick={() =>
+              setCreateMenuPos((prev) => {
+                if (prev) return null;
+                openMenuAt(ghostBtnRef.current);
+                return null;
+              })
+            }
+          >
+            <PlusIcon size={12} />
+            <span>New</span>
+          </button>
+        </div>
       </div>
 
-      {/* Top-Right Quick Noting Tools (+ dropdown, Home Grid, Search, Inspector, More) */}
-      <div className="potion-topbar-right" ref={rightRef}>
-        {!isElectron && <span className="potion-web-badge">Web Preview</span>}
-
+      {/* Enhanced Top-Right Quick Noting Bar with Labels */}
+      <div className="potion-topbar-right">
         <button
+          ref={rightNewBtnRef}
           type="button"
-          className="potion-create-btn"
-          title="Create New (Document, Whiteboard, Database, Folder)"
-          aria-expanded={createMenuOpen}
-          onClick={() => setCreateMenuOpen((v) => !v)}
+          className="potion-quick-tool-btn is-primary"
+          title="Create New Potion Item"
+          onClick={() => openMenuAt(rightNewBtnRef.current)}
         >
-          <PlusIcon size={14} />
+          <PlusIcon size={13} />
+          <span>New</span>
         </button>
 
         <button
           type="button"
-          className={`potion-icon-btn${showHome ? ' is-active' : ''}`}
-          title="Home Grid View"
+          className="potion-quick-tool-btn"
+          title="Open Today's Daily Note"
+          onClick={onNewDailyNote}
+        >
+          <CalendarIcon size={13} />
+          <span>Daily</span>
+        </button>
+
+        <button
+          type="button"
+          className="potion-quick-tool-btn"
+          title="New Full-Canvas Whiteboard"
+          onClick={onNewWhiteboard}
+        >
+          <WhiteboardIcon size={13} />
+          <span>Board</span>
+        </button>
+
+        <button
+          type="button"
+          className="potion-quick-tool-btn"
+          title="New Full-Canvas Database Table"
+          onClick={onNewDatabase}
+        >
+          <TableIcon size={13} />
+          <span>Table</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-quick-tool-btn${showHome ? ' is-active' : ''}`}
+          title="All Docs Grid"
           onClick={onToggleHome}
         >
-          <GridIcon size={15} />
+          <GridIcon size={13} />
+          <span>Docs</span>
         </button>
 
         <button
           type="button"
-          className="potion-icon-btn"
-          title="Quick Search (Ctrl+F)"
+          className="potion-quick-tool-btn"
+          title="Search Workspace (Ctrl+F)"
           onClick={onQuickSearch}
         >
-          <SearchIcon size={15} />
+          <SearchIcon size={13} />
+          <span>Search</span>
         </button>
 
         <button
@@ -182,94 +240,6 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <MoreHorizontalIcon size={15} />
         </button>
-
-        {createMenuOpen && (
-          <div className="potion-create-dropdown" role="menu">
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onNewNote();
-              }}
-            >
-              <span className="potion-create-icon c-doc">
-                <FileTextIcon size={13} />
-              </span>
-              <span>Document</span>
-            </button>
-
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onNewDailyNote();
-              }}
-            >
-              <span className="potion-create-icon c-daily">
-                <CalendarIcon size={13} />
-              </span>
-              <span>Daily Note</span>
-            </button>
-
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onNewDatabase();
-              }}
-            >
-              <span className="potion-create-icon c-db">
-                <TableIcon size={13} />
-              </span>
-              <span>Database Table</span>
-            </button>
-
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onNewWhiteboard();
-              }}
-            >
-              <span className="potion-create-icon c-board">
-                <WhiteboardIcon size={13} />
-              </span>
-              <span>Whiteboard</span>
-            </button>
-
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onNewFolder();
-              }}
-            >
-              <span className="potion-create-icon c-folder">
-                <FolderIcon size={13} />
-              </span>
-              <span>Folder</span>
-            </button>
-
-            <div className="potion-menu-sep" />
-
-            <button
-              type="button"
-              className="potion-create-item"
-              onClick={() => {
-                setCreateMenuOpen(false);
-                onOpenSettings();
-              }}
-            >
-              <SettingsIcon size={14} />
-              <span>Workspace Settings</span>
-            </button>
-          </div>
-        )}
 
         {isElectron && (
           <div className="potion-win-controls">
@@ -300,6 +270,113 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Portaled Create New Dropdown Menu (never clipped!) */}
+      {createMenuPos &&
+        createPortal(
+          <div
+            className="potion-context-backdrop"
+            onClick={() => setCreateMenuPos(null)}
+          >
+            <div
+              className="potion-create-dropdown"
+              style={{
+                position: 'fixed',
+                top: createMenuPos.top,
+                left: createMenuPos.left,
+                right: 'auto',
+                zIndex: 9999,
+              }}
+              role="menu"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewNote();
+                }}
+              >
+                <span className="potion-create-icon c-doc">
+                  <FileTextIcon size={13} />
+                </span>
+                <span>Document</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewDailyNote();
+                }}
+              >
+                <span className="potion-create-icon c-daily">
+                  <CalendarIcon size={13} />
+                </span>
+                <span>Daily Note</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewDatabase();
+                }}
+              >
+                <span className="potion-create-icon c-db">
+                  <TableIcon size={13} />
+                </span>
+                <span>Database Table</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewWhiteboard();
+                }}
+              >
+                <span className="potion-create-icon c-board">
+                  <WhiteboardIcon size={13} />
+                </span>
+                <span>Whiteboard</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewFolder();
+                }}
+              >
+                <span className="potion-create-icon c-folder">
+                  <FolderIcon size={13} />
+                </span>
+                <span>Folder</span>
+              </button>
+
+              <div className="potion-menu-sep" />
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onOpenSettings();
+                }}
+              >
+                <SettingsIcon size={14} />
+                <span>Workspace Settings</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </header>
   );
 };
