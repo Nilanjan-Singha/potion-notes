@@ -11,6 +11,7 @@ import type {
   SearchResult,
   VaultNode,
   WhiteboardSceneData,
+  WorkspaceView,
 } from './types';
 import {
   createDefaultDatabase,
@@ -80,12 +81,11 @@ export const App: React.FC = () => {
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
-  const [showHome, setShowHome] = useState(true);
+  const [activeView, setActiveView] = useState<WorkspaceView>('all-docs');
   const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [recentOpen, setRecentOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
@@ -161,7 +161,7 @@ export const App: React.FC = () => {
       const existing = tabs.find((t) => t.path === filePath);
       if (existing) {
         setActiveTabPath(filePath);
-        setShowHome(false);
+        setActiveView('editor');
         return;
       }
       try {
@@ -169,7 +169,7 @@ export const App: React.FC = () => {
         const newTab = makeTabFromRead(filePath, config.vaultPath, res);
         setTabs((prev) => [...prev, newTab]);
         setActiveTabPath(filePath);
-        setShowHome(false);
+        setActiveView('editor');
       } catch {
         void refreshTree();
       }
@@ -372,7 +372,7 @@ export const App: React.FC = () => {
       };
       setTabs((prev) => [...prev, newTab]);
       setActiveTabPath(created.path);
-      setShowHome(false);
+      setActiveView('editor');
     },
     [api, config.vaultPath, config.defaultMode, activeSpaceRootPath, refreshTree]
   );
@@ -436,7 +436,7 @@ export const App: React.FC = () => {
       };
       setTabs((prev) => [...prev, newTab]);
       setActiveTabPath(created.path);
-      setShowHome(false);
+      setActiveView('editor');
     },
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
@@ -500,7 +500,7 @@ export const App: React.FC = () => {
       };
       setTabs((prev) => [...prev, newTab]);
       setActiveTabPath(created.path);
-      setShowHome(false);
+      setActiveView('editor');
     },
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
@@ -682,13 +682,7 @@ export const App: React.FC = () => {
         e.preventDefault();
         setLeftOpen(true);
         setSearchOpen(true);
-        setRecentOpen(false);
         setTimeout(() => searchInputRef.current?.focus(), 40);
-      } else if (key === 'r' && !e.shiftKey) {
-        e.preventDefault();
-        setLeftOpen(true);
-        setRecentOpen((v) => !v);
-        setSearchOpen(false);
       } else if (key === '\\') {
         e.preventDefault();
         setLeftOpen((v) => !v);
@@ -730,24 +724,25 @@ export const App: React.FC = () => {
         isElectron={isElectron}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
-        showHome={showHome}
+        showHome={activeView === 'all-docs'}
         sidebarWidth={sidebarWidth}
         tabs={tabs}
         activeTabPath={activeTabPath}
         maximized={maximized}
         onToggleLeft={() => setLeftOpen((v) => !v)}
         onToggleRight={() => setRightOpen((v) => !v)}
-        onToggleHome={() => setShowHome((v) => !v)}
+        onToggleHome={() =>
+          setActiveView((v) => (v === 'all-docs' && activeTab ? 'editor' : 'all-docs'))
+        }
         onQuickSearch={() => {
           setLeftOpen(true);
           setSearchOpen(true);
-          setRecentOpen(false);
           setTimeout(() => searchInputRef.current?.focus(), 40);
         }}
         onOpenSettings={() => setShowSettings(true)}
         onSelectTab={(p) => {
           setActiveTabPath(p);
-          setShowHome(false);
+          setActiveView('editor');
         }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
@@ -766,33 +761,25 @@ export const App: React.FC = () => {
               vaultName={vaultName}
               spaces={spaces}
               activeSpace={activeSpace}
+              activeView={activeView}
               tree={spaceTree}
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
+              taskCount={0}
               searchOpen={searchOpen}
-              recentOpen={recentOpen}
               searchQuery={searchQuery}
               caseSensitive={caseSensitive}
               searchResults={searchResults}
               searchInputRef={searchInputRef}
               onSelectSpace={handleSelectSpace}
               onCreateSpace={handleCreateSpace}
-              onToggleSearch={() => {
-                setSearchOpen((v) => {
-                  const next = !v;
-                  if (next) {
-                    setRecentOpen(false);
-                    setTimeout(() => searchInputRef.current?.focus(), 40);
-                  }
-                  return next;
-                });
-              }}
-              onToggleRecent={() => {
-                setRecentOpen((v) => !v);
-                setSearchOpen(false);
-              }}
+              onSelectView={(v) => setActiveView(v)}
               onSearchQueryChange={setSearchQuery}
               onToggleCaseSensitive={() => setCaseSensitive((v) => !v)}
+              onCloseSearch={() => {
+                setSearchQuery('');
+                setSearchOpen(false);
+              }}
               onOpenNote={(p) => void openNote(p)}
               onCreateNote={(folder) => void handleCreateNote(folder)}
               onCreateFolder={(parent) => void handleCreateFolder(parent)}
@@ -811,7 +798,7 @@ export const App: React.FC = () => {
           </>
         )}
 
-        {showHome || !activeTab ? (
+        {activeView === 'all-docs' || (activeView === 'editor' && !activeTab) ? (
           <HomeView
             space={activeSpace}
             tree={spaceTree}
@@ -822,7 +809,14 @@ export const App: React.FC = () => {
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
           />
-        ) : activeTab.kind === 'whiteboard' ? (
+        ) : activeView === 'reminders' || activeView === 'focus' || activeView === 'tasks' || activeView === 'calendar' ? (
+          <main className="potion-workspace">
+            <div className="potion-empty-state">
+              <h2 style={{ textTransform: 'capitalize' }}>{activeView}</h2>
+              <p>Coming right up…</p>
+            </div>
+          </main>
+        ) : activeTab?.kind === 'whiteboard' ? (
           <Suspense
             fallback={
               <main className="potion-workspace">
@@ -849,7 +843,7 @@ export const App: React.FC = () => {
               onToggleStar={() => handleToggleBookmark(activeTab.path)}
             />
           </Suspense>
-        ) : activeTab.kind === 'database' ? (
+        ) : activeTab?.kind === 'database' ? (
           <Suspense
             fallback={
               <main className="potion-workspace">
@@ -875,7 +869,7 @@ export const App: React.FC = () => {
               onToggleStar={() => handleToggleBookmark(activeTab.path)}
             />
           </Suspense>
-        ) : (
+        ) : activeTab ? (
           <NoteCanvas
             tab={activeTab}
             theme={config.theme}
@@ -899,7 +893,7 @@ export const App: React.FC = () => {
             }}
             onCreateNote={() => void handleCreateNote(null)}
           />
-        )}
+        ) : null}
 
         {rightOpen && (
           <RightInspector

@@ -297,6 +297,34 @@ export const HomeIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
+export const CheckCircleIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8.8 12.2 2.2 2.2 4.4-4.6" />
+  </svg>
+);
+
+export const BellIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M6.5 15.5h11l-1.4-2.3V10a4.1 4.1 0 1 0-8.2 0v3.2l-1.4 2.3Z" />
+    <path d="M10 18.5a2 2 0 0 0 4 0" />
+  </svg>
+);
+
+export const FocusTimerIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="13" r="7.5" />
+    <path d="M12 9.5V13l2.5 1.5M9.5 3h5" />
+  </svg>
+);
+
+export const ArchiveIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2" />
+    <path d="M5 9v9a1.8 1.8 0 0 0 1.8 1.8h10.4A1.8 1.8 0 0 0 19 18V9M10 13h4" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

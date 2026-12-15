@@ -6,6 +6,13 @@ export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
 export type NoteKind = 'note' | 'whiteboard' | 'database';
+export type WorkspaceView =
+  | 'all-docs'
+  | 'tasks'
+  | 'calendar'
+  | 'reminders'
+  | 'focus'
+  | 'editor';
 
 export type DatabaseFieldType = 'text' | 'select' | 'number' | 'checkbox' | 'date';
 

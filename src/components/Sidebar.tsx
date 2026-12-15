@@ -1,14 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import type { PotionSpace, SearchResult, VaultFileNode, VaultNode } from '../types';
+import type {
+  PotionSpace,
+  SearchResult,
+  VaultFileNode,
+  VaultNode,
+  WorkspaceView,
+} from '../types';
 import {
+  ArchiveIcon,
+  BellIcon,
+  CalendarIcon,
+  CheckCircleIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronsUpDownIcon,
   ClockIcon,
   FileTextIcon,
+  FocusTimerIcon,
   FolderIcon,
+  GridIcon,
   HelpCircleIcon,
-  PlusCircleIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
@@ -21,21 +32,22 @@ interface SidebarProps {
   vaultName: string;
   spaces: PotionSpace[];
   activeSpace: PotionSpace;
+  activeView: WorkspaceView;
   tree: VaultNode[];
   activePath: string | null;
   bookmarks: string[];
+  taskCount: number;
   searchOpen: boolean;
-  recentOpen: boolean;
   searchQuery: string;
   caseSensitive: boolean;
   searchResults: SearchResult[];
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onSelectSpace: (spaceId: string) => void;
   onCreateSpace: (name: string) => Promise<void>;
-  onToggleSearch: () => void;
-  onToggleRecent: () => void;
+  onSelectView: (view: WorkspaceView) => void;
   onSearchQueryChange: (q: string) => void;
   onToggleCaseSensitive: () => void;
+  onCloseSearch: () => void;
   onOpenNote: (filePath: string) => void;
   onCreateNote: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
@@ -70,21 +82,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   vaultName,
   spaces,
   activeSpace,
+  activeView,
   tree,
   activePath,
   bookmarks,
+  taskCount,
   searchOpen,
-  recentOpen,
   searchQuery,
   caseSensitive,
   searchResults,
   searchInputRef,
   onSelectSpace,
   onCreateSpace,
-  onToggleSearch,
-  onToggleRecent,
+  onSelectView,
   onSearchQueryChange,
   onToggleCaseSensitive,
+  onCloseSearch,
   onOpenNote,
   onCreateNote,
   onCreateFolder,
@@ -96,8 +109,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenTour,
   onOpenSettings,
 }) => {
-  // Auto-expand top-level folders initially so the hierarchy looks rich immediately
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [recentListOpen, setRecentListOpen] = useState(false);
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
   const [creatingSpace, setCreatingSpace] = useState(false);
   const [newSpaceName, setNewSpaceName] = useState('');
@@ -119,10 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     [allFiles]
   );
 
-  const isFolderOpen = (node: VaultNode) => {
-    return !!expanded[node.path];
-  };
-
+  const isFolderOpen = (node: VaultNode) => !!expanded[node.path];
   const toggleFolder = (node: VaultNode) => {
     setExpanded((prev) => ({ ...prev, [node.path]: !prev[node.path] }));
   };
@@ -140,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     try {
       await onRenameEntry(targetPath, trimmed);
     } catch {
-      // ignore invalid rename
+      // ignore
     }
   };
 
@@ -166,10 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {isOpen ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
               </span>
               {depth === 0 ? (
-                <span
-                  className="potion-folder-dot"
-                  style={{ background: hashColor(node.name) }}
-                />
+                <span className="potion-folder-dot" style={{ background: hashColor(node.name) }} />
               ) : (
                 <FolderIcon size={13} />
               )}
@@ -195,7 +203,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         );
       }
 
-      const isActive = node.path === activePath;
+      const isActive = activeView === 'editor' && node.path === activePath;
       return (
         <div
           key={node.path}
@@ -326,40 +334,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Top Quick Actions (exact reference layout with keyboard hints) */}
-      <div className="potion-nav-block">
-        <button
-          type="button"
-          className="potion-nav-action"
-          onClick={() => onCreateNote(null)}
-        >
-          <PlusCircleIcon size={14} />
-          <span className="potion-nav-action-label">New Note</span>
-          <span className="potion-kbd">Ctrl N</span>
-        </button>
-
-        <button
-          type="button"
-          className={`potion-nav-action${searchOpen ? ' is-active' : ''}`}
-          onClick={onToggleSearch}
-        >
-          <SearchIcon size={14} />
-          <span className="potion-nav-action-label">Search</span>
-          <span className="potion-kbd">Ctrl F</span>
-        </button>
-
-        <button
-          type="button"
-          className={`potion-nav-action${recentOpen ? ' is-active' : ''}`}
-          onClick={onToggleRecent}
-        >
-          <ClockIcon size={14} />
-          <span className="potion-nav-action-label">Recent</span>
-          <span className="potion-kbd">Ctrl R</span>
-        </button>
-      </div>
-
-      {/* Expandable Inline Search */}
+      {/* Expandable Inline Search (triggered via top-right Search icon or Ctrl+F) */}
       {searchOpen && (
         <div className="potion-search-inline">
           <div className="potion-search-box">
@@ -371,6 +346,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               placeholder="Search notes..."
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') onCloseSearch();
+              }}
             />
             <button
               type="button"
@@ -405,92 +383,164 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Expandable Recent Notes */}
-      {recentOpen && (
-        <div className="potion-search-inline">
-          <div className="potion-search-results" style={{ marginTop: 0 }}>
-            {recentFiles.length === 0 ? (
-              <div className="potion-search-empty">No recent notes yet.</div>
-            ) : (
-              recentFiles.map((f) => (
-                <button
-                  key={f.path}
-                  type="button"
-                  className="potion-search-item"
-                  onClick={() => onOpenNote(f.path)}
-                >
-                  <span className="potion-search-item-title">{f.name}</span>
-                  <span className="potion-search-item-snippet">{f.relPath}</span>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Drafts & Deleted Quick Counters */}
-      <div className="potion-nav-block" style={{ paddingTop: 2 }}>
+      {/* Primary Workspace Views: All Docs, Tasks, Calendar, Reminders, Focus */}
+      <div className="potion-nav-block">
         <button
           type="button"
-          className="potion-nav-action"
-          onClick={() => {
-            const draft = allFiles.find((f) => /draft/i.test(f.relPath));
-            if (draft) onOpenNote(draft.path);
-            else onCreateNote(null);
-          }}
+          className={`potion-nav-action${activeView === 'all-docs' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('all-docs')}
         >
-          <FileTextIcon size={14} />
-          <span className="potion-nav-action-label">
-            Drafts <span className="potion-count-badge">{draftCount}</span>
-          </span>
+          <GridIcon size={14} />
+          <span className="potion-nav-action-label">All Docs</span>
+          {allFiles.length > 0 && <span className="potion-count-badge">{allFiles.length}</span>}
         </button>
 
         <button
           type="button"
-          className="potion-nav-action"
-          title="Deleted files are moved safely to your system Recycle Bin"
-          onClick={onChooseVault}
+          className={`potion-nav-action${activeView === 'tasks' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('tasks')}
         >
-          <TrashIcon size={14} />
-          <span className="potion-nav-action-label">
-            Deleted <span className="potion-count-badge">0</span>
-          </span>
+          <CheckCircleIcon size={14} />
+          <span className="potion-nav-action-label">Tasks</span>
+          {taskCount > 0 && <span className="potion-count-badge">{taskCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'calendar' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('calendar')}
+        >
+          <CalendarIcon size={14} />
+          <span className="potion-nav-action-label">Calendar</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'reminders' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('reminders')}
+        >
+          <BellIcon size={14} />
+          <span className="potion-nav-action-label">Reminders</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'focus' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('focus')}
+        >
+          <FocusTimerIcon size={14} />
+          <span className="potion-nav-action-label">Focus</span>
         </button>
       </div>
 
       <div className="potion-sidebar-divider" />
 
-      {/* Scrollable Favourites + My Folders */}
+      {/* Scrollable Library Folder + Favourites + My Folders */}
       <div className="potion-sidebar-scroll">
-        {/* Favourites Section */}
-        <div className="potion-section-header">
-          <span>Favourites</span>
+        {/* Collapsible Library Folder (Recent, Drafts, Archived, Deleted) */}
+        <div
+          className="potion-tree-row"
+          style={{ paddingLeft: 8 }}
+          onClick={() => setLibraryOpen((v) => !v)}
+        >
+          <span className="potion-tree-chevron">
+            {libraryOpen ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
+          </span>
+          <FolderIcon size={13} />
+          <span className="potion-tree-label">Library</span>
         </div>
 
-        {bookmarks.length === 0 ? (
-          <div className="potion-search-empty" style={{ paddingLeft: 14 }}>
-            Star any note to pin it here.
-          </div>
-        ) : (
-          bookmarks.map((bPath) => {
-            const name = bPath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || bPath;
-            const isActive = bPath === activePath;
-            return (
-              <div
-                key={bPath}
-                className={`potion-tree-row${isActive ? ' is-active' : ''}`}
-                style={{ paddingLeft: 14 }}
-                onClick={() => onOpenNote(bPath)}
-                title={name}
-              >
-                <span className="potion-folder-dot" style={{ background: hashColor(name) }} />
-                <span className="potion-tree-label">{name}</span>
+        {libraryOpen && (
+          <div style={{ paddingLeft: 14, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <button
+              type="button"
+              className={`potion-nav-action${recentListOpen ? ' is-active' : ''}`}
+              style={{ height: 27, fontSize: 12.4 }}
+              onClick={() => setRecentListOpen((v) => !v)}
+            >
+              <ClockIcon size={13} />
+              <span className="potion-nav-action-label">Recent</span>
+              <span className="potion-count-badge">{recentFiles.length}</span>
+            </button>
+
+            {recentListOpen && recentFiles.length > 0 && (
+              <div style={{ paddingLeft: 14, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {recentFiles.map((f) => (
+                  <button
+                    key={f.path}
+                    type="button"
+                    className="potion-nav-action"
+                    style={{ height: 25, fontSize: 12 }}
+                    onClick={() => onOpenNote(f.path)}
+                  >
+                    <span className="potion-nav-action-label">{f.name}</span>
+                  </button>
+                ))}
               </div>
-            );
-          })
+            )}
+
+            <button
+              type="button"
+              className="potion-nav-action"
+              style={{ height: 27, fontSize: 12.4 }}
+              onClick={() => onSelectView('all-docs')}
+            >
+              <FileTextIcon size={13} />
+              <span className="potion-nav-action-label">Drafts</span>
+              <span className="potion-count-badge">{draftCount}</span>
+            </button>
+
+            <button
+              type="button"
+              className="potion-nav-action"
+              style={{ height: 27, fontSize: 12.4 }}
+              onClick={() => onSelectView('all-docs')}
+            >
+              <ArchiveIcon size={13} />
+              <span className="potion-nav-action-label">Archived</span>
+              <span className="potion-count-badge">0</span>
+            </button>
+
+            <button
+              type="button"
+              className="potion-nav-action"
+              style={{ height: 27, fontSize: 12.4 }}
+              title="Deleted items move safely to your system Recycle Bin"
+              onClick={onChooseVault}
+            >
+              <TrashIcon size={13} />
+              <span className="potion-nav-action-label">Deleted</span>
+              <span className="potion-count-badge">0</span>
+            </button>
+          </div>
         )}
 
-        {/* My Folders Section */}
+        {/* Favourites */}
+        {bookmarks.length > 0 && (
+          <>
+            <div className="potion-section-header" style={{ marginTop: 10 }}>
+              <span>Favourites</span>
+            </div>
+            {bookmarks.map((bPath) => {
+              const name = bPath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || bPath;
+              const isActive = activeView === 'editor' && bPath === activePath;
+              return (
+                <div
+                  key={bPath}
+                  className={`potion-tree-row${isActive ? ' is-active' : ''}`}
+                  style={{ paddingLeft: 14 }}
+                  onClick={() => onOpenNote(bPath)}
+                  title={name}
+                >
+                  <span className="potion-folder-dot" style={{ background: hashColor(name) }} />
+                  <span className="potion-tree-label">{name}</span>
+                </div>
+              );
+            })}
+          </>
+        )}
+
+        {/* My Folders */}
         <div className="potion-section-header" style={{ marginTop: 12 }}>
           <span>My Folders</span>
           <button
@@ -506,14 +556,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {tree.length === 0 ? (
           <div className="potion-search-empty" style={{ paddingLeft: 14 }}>
-            Empty vault. Click New Note above.
+            No items yet. Use + above to start.
           </div>
         ) : (
           renderTree(tree)
         )}
       </div>
 
-      {/* Bottom Footer (Settings + Help & Support + Vault Switcher) */}
+      {/* Bottom Footer */}
       <div className="potion-sidebar-footer">
         <button type="button" className="potion-nav-action" onClick={onOpenSettings}>
           <SettingsIcon size={14} />
@@ -536,7 +586,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      {/* Context Menu */}
       {contextMenu && (
         <div
           className="potion-context-menu"
