@@ -18,6 +18,9 @@ interface SpeechRecognitionLike {
   interimResults: boolean;
   lang: string;
   onresult: ((ev: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onsoundstart?: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
   onerror: ((ev: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -49,6 +52,8 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const transcriptAccRef = useRef('');
+  const latestFullRef = useRef('');
+  const deliveredRef = useRef(false);
 
   // Render the Nothing OS halftone concentric dot-matrix orb on HiDPI canvas
   useEffect(() => {
@@ -208,13 +213,27 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   };
 
   const startBrowserDictation = async () => {
+    const isElectron =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { potion?: { isElectron?: boolean } }).potion?.isElectron);
+
+    // Electron's open-source Chromium lacks Google's Speech API key — route straight to ElevenLabs if configured
+    if (isElectron && elevenLabsKey?.trim()) {
+      void startElevenLabsDictation();
+      return;
+    }
+
     const win = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionLike;
       webkitSpeechRecognition?: new () => SpeechRecognitionLike;
     };
     const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!SR) {
-      setErrorMsg('Browser speech recognition unavailable. Switch to ElevenLabs in Settings.');
+      setErrorMsg(
+        isElectron
+          ? 'Add an ElevenLabs key in Settings, or press Win+H for Windows Voice Typing.'
+          : 'Browser speech recognition unavailable. Switch to ElevenLabs in Settings.'
+      );
       return;
     }
 
@@ -222,18 +241,36 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
     setLastClip('');
     setInterimText('');
     transcriptAccRef.current = '';
+    latestFullRef.current = '';
+    deliveredRef.current = false;
     setElapsedSec(0);
     setOrbState('listening');
+    audioLevelRef.current = 0.28;
 
-    void startAudioMeter();
-    timerRef.current = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    // Note: Do NOT call getUserMedia simultaneously with SpeechRecognition on Windows
+    // (causes mic lock / audio-capture abort). Pulse orb organically on speech events instead.
+    timerRef.current = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+      audioLevelRef.current = Math.max(0.18, audioLevelRef.current * 0.72);
+    }, 1000);
 
     const rec = new SR();
     rec.continuous = true;
     rec.interimResults = true;
     rec.lang = language;
 
+    rec.onsoundstart = () => {
+      audioLevelRef.current = 0.55;
+    };
+    rec.onspeechstart = () => {
+      audioLevelRef.current = 0.85;
+    };
+    rec.onspeechend = () => {
+      audioLevelRef.current = 0.25;
+    };
+
     rec.onresult = (event) => {
+      audioLevelRef.current = 0.92;
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const res = event.results[i];
@@ -244,11 +281,22 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
           interim += text;
         }
       }
-      setInterimText(`${transcriptAccRef.current} ${interim}`.trim());
+      const combined = `${transcriptAccRef.current} ${interim}`.trim();
+      latestFullRef.current = combined;
+      setInterimText(combined);
     };
 
     rec.onerror = (ev) => {
-      if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+      if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+      if (ev.error === 'network') {
+        setErrorMsg(
+          isElectron
+            ? 'Desktop speech needs ElevenLabs API key in Settings (or press Win+H for Windows Voice Typing).'
+            : 'Browser speech service blocked/offline. Use ElevenLabs in Settings or press Win+H.'
+        );
+      } else if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        setErrorMsg('Microphone permission denied. Allow mic access in browser/OS settings.');
+      } else {
         setErrorMsg(`Mic error: ${ev.error}`);
       }
     };
@@ -256,9 +304,12 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
     rec.onend = () => {
       cleanupAudioMeter();
       setOrbState('idle');
-      const finalStr = transcriptAccRef.current.trim();
+      const finalStr = (transcriptAccRef.current || latestFullRef.current).trim();
       setInterimText('');
-      if (finalStr) deliverTranscript(finalStr);
+      if (finalStr && !deliveredRef.current) {
+        deliveredRef.current = true;
+        deliverTranscript(finalStr);
+      }
     };
 
     recognitionRef.current = rec;
@@ -291,10 +342,15 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
     setOrbState('listening');
     timerRef.current = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
 
-    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-      ? 'audio/webm;codecs=opus'
-      : 'audio/webm';
-    const recorder = new MediaRecorder(stream, { mimeType });
+    const mimeType =
+      typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : '';
+    const recorder = mimeType
+      ? new MediaRecorder(stream, { mimeType })
+      : new MediaRecorder(stream);
     mediaRecorderRef.current = recorder;
 
     recorder.ondataavailable = (e) => {
@@ -302,7 +358,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
     };
 
     recorder.onstop = async () => {
-      const blob = new Blob(chunksRef.current, { type: mimeType });
+      const blob = new Blob(chunksRef.current, { type: mimeType || 'audio/webm' });
       cleanupAudioMeter();
       if (blob.size < 200) {
         setOrbState('idle');
@@ -312,6 +368,8 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       try {
         const fd = new FormData();
         fd.append('model_id', 'scribe_v1');
+        const langCode = (language || 'en-US').split('-')[0];
+        if (langCode) fd.append('language_code', langCode);
         fd.append('file', blob, 'dictation.webm');
         const resp = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
           method: 'POST',
