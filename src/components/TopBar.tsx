@@ -193,7 +193,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           className="potion-icon-btn"
-          title="Search Workspace (Ctrl+F)"
+          title="Command Palette (Ctrl+P)"
           onClick={onQuickSearch}
         >
           <SearchIcon size={15} />

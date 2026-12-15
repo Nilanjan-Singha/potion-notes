@@ -42,6 +42,7 @@ import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
+import { CommandPalette } from './components/CommandPalette';
 import {
   CloseIcon,
   EditPencilIcon,
@@ -133,6 +134,7 @@ export const App: React.FC = () => {
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
   const [tasks, setTasks] = useState<PotionTask[]>(() => {
     try {
       const raw = localStorage.getItem('potion_tasks_v1');
@@ -1137,7 +1139,10 @@ export const App: React.FC = () => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
 
-      if (key === 'e') {
+      if (key === 'p') {
+        e.preventDefault();
+        setShowPalette((v) => !v);
+      } else if (key === 'e') {
         e.preventDefault();
         if (activeTab) {
           handleChangeMode(activeTab.mode === 'edit' ? 'preview' : 'edit');
@@ -1206,11 +1211,7 @@ export const App: React.FC = () => {
         onToggleHome={() =>
           setActiveView((v) => (v === 'all-docs' && activeTab ? 'editor' : 'all-docs'))
         }
-        onQuickSearch={() => {
-          setLeftOpen(true);
-          setSearchOpen(true);
-          setTimeout(() => searchInputRef.current?.focus(), 40);
-        }}
+        onQuickSearch={() => setShowPalette(true)}
         onOpenSettings={() => setShowSettings(true)}
         onSelectTab={(p, altKey) => {
           if (altKey) {
@@ -1848,6 +1849,40 @@ export const App: React.FC = () => {
             setShowOnboarding(false);
             void updateConfig({ onboarded: true });
           }}
+        />
+      )}
+
+      {showPalette && (
+        <CommandPalette
+          tree={spaceTree}
+          spaces={spaces}
+          activeSpace={activeSpace}
+          trackerItems={trackerItems}
+          theme={config.theme}
+          focusRunning={focusTimer.status === 'running'}
+          onClose={() => setShowPalette(false)}
+          onOpenNote={(p, inSplit) => {
+            if (inSplit) void openNoteInSplit(p);
+            else void openNote(p);
+          }}
+          onNavigateView={(v) => setActiveView(v)}
+          onSelectSpace={handleSelectSpace}
+          onChangeTheme={(t) => void updateConfig({ theme: t })}
+          onCreateNote={() => void handleCreateNote(null)}
+          onCreateDailyNote={handleCreateDailyNote}
+          onCreateWhiteboard={() => void handleCreateWhiteboard(null)}
+          onCreateDatabase={() => void handleCreateDatabase(null)}
+          onCreateMoodboard={() => void handleCreateMoodboard(null)}
+          onCreateReader={() => void handleCreateReader(null)}
+          onCreateFolder={() => void handleCreateFolder(null)}
+          onToggleSplit={handleToggleSplit}
+          onToggleSidebar={() => setLeftOpen((v) => !v)}
+          onToggleInspector={() => setRightOpen((v) => !v)}
+          onToggleFocus={() => {
+            if (focusTimer.status === 'running') focusTimer.pause();
+            else focusTimer.startOrResume();
+          }}
+          onOpenSettings={() => setShowSettings(true)}
         />
       )}
 
