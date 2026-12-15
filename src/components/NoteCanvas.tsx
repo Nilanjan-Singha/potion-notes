@@ -17,6 +17,7 @@ import {
 interface NoteCanvasProps {
   tab: NoteTab | null;
   theme: PotionTheme;
+  enabledBlocks: string[];
   isStarred: boolean;
   canvasRef: React.RefObject<HTMLDivElement | null>;
   onChangeMode: (mode: NoteViewMode) => void;
@@ -31,6 +32,7 @@ interface NoteCanvasProps {
 export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   tab,
   theme,
+  enabledBlocks,
   isStarred,
   canvasRef,
   onChangeMode,
@@ -250,8 +252,10 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
           <div className="potion-editor-host" data-ng-theme={editorTheme}>
             {tab.mode === 'edit' ? (
               <BlockEditor
-                key={`${tab.path}::edit`}
+                key={`${tab.path}::edit::${enabledBlocks.join(',')}`}
                 initialData={tab.data}
+                enabledTools={enabledBlocks}
+                allowToolConfiguration={false}
                 placeholder="Start writing, or press / for rich blocks…"
                 showStats={false}
                 showAiBar={false}

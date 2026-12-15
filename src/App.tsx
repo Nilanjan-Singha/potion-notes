@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorJSData } from 'nextgen-block-editor';
 import { getPotionAdapter, isElectronRuntime } from './adapters';
+import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
   NoteTab,
   NoteViewMode,
@@ -550,6 +551,7 @@ export const App: React.FC = () => {
         <NoteCanvas
           tab={activeTab}
           theme={config.theme}
+          enabledBlocks={config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS}
           isStarred={!!(activeTab && config.bookmarks.includes(activeTab.path))}
           canvasRef={canvasRef}
           onChangeMode={handleChangeMode}

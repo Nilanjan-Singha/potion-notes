@@ -15,6 +15,11 @@ export interface PotionConfig {
   measure: PotionMeasure;
   glassIntensity: GlassIntensity;
   bookmarks: string[];
+  enabledBlocks?: string[];
+  spellcheck?: boolean;
+  autoSaveMs?: number;
+  defaultMode?: NoteViewMode;
+  showStatusBar?: boolean;
   windowBounds?: { width: number; height: number; x?: number; y?: number };
 }
 
