@@ -8,6 +8,7 @@ import type {
   MoodboardSceneData,
   NoteKind,
   OutlineItem,
+  ReaderSceneData,
   WhiteboardSceneData,
 } from '../types';
 
@@ -16,6 +17,7 @@ const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const WHITEBOARD_RE = /\n?<!--\s*potion-whiteboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const DATABASE_RE = /\n?<!--\s*potion-database:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const MOODBOARD_RE = /\n?<!--\s*potion-moodboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+const READER_RE = /\n?<!--\s*potion-reader:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -42,6 +44,7 @@ export interface DecodedNote {
   whiteboardData?: WhiteboardSceneData;
   databaseData?: DatabaseSceneData;
   moodboardData?: MoodboardSceneData;
+  readerData?: ReaderSceneData;
 }
 
 export function createDefaultDatabase(): DatabaseSceneData {
@@ -76,6 +79,8 @@ function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: 
       ? 'database'
       : kindMatch && kindMatch[1] === 'moodboard'
       ? 'moodboard'
+      : kindMatch && kindMatch[1] === 'reader'
+      ? 'reader'
       : 'note';
 
   const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
@@ -162,6 +167,28 @@ export function decodeNoteDocument(raw: string): DecodedNote {
       tags,
       data: { blocks: [] },
       moodboardData,
+    };
+  }
+
+  // Dedicated PDF / Article Reader file
+  const readerMatch = body.match(READER_RE);
+  if (kind === 'reader' || readerMatch) {
+    let readerData: ReaderSceneData = { sourceType: 'empty', highlights: [] };
+    if (readerMatch && readerMatch[1]) {
+      try {
+        const parsed = JSON.parse(fromBase64Utf8(readerMatch[1])) as ReaderSceneData;
+        if (parsed && Array.isArray(parsed.highlights)) {
+          readerData = parsed;
+        }
+      } catch {
+        // start empty if corrupted
+      }
+    }
+    return {
+      kind: 'reader',
+      tags,
+      data: { blocks: [] },
+      readerData,
     };
   }
 
@@ -258,6 +285,29 @@ export function encodeMoodboardContent(
   const cleanCards = (mb.cards || []).map(({ loading: _l, ...rest }) => rest);
   const payload = toBase64Utf8(JSON.stringify({ cards: cleanCards }));
   return `${fmLines.join('\n')}${summary}\n\n<!-- potion-moodboard:${payload} -->\n`;
+}
+
+export function encodeReaderContent(
+  reader: ReaderSceneData,
+  tags: string[] = ['Reader']
+): string {
+  const fmLines = ['---', 'type: reader'];
+  if (tags.length > 0) fmLines.push(`tags: [${tags.join(', ')}]`);
+  fmLines.push('---', '');
+
+  const lines: string[] = [];
+  if (reader.title) lines.push(`# ${reader.title}`, '');
+  if (reader.url) lines.push(`Source: ${reader.url}`, '');
+  for (const h of reader.highlights || []) {
+    lines.push(`> ${h.text}`);
+    if (h.note) lines.push('', h.note);
+    lines.push('');
+  }
+
+  // Avoid bloating .md files with huge base64 PDF blobs
+  const { pdfDataUrl: _omitPdf, ...persistable } = reader;
+  const payload = toBase64Utf8(JSON.stringify(persistable));
+  return `${fmLines.join('\n')}${lines.join('\n')}\n<!-- potion-reader:${payload} -->\n`;
 }
 
 export function decodeNoteContent(raw: string): EditorJSData {

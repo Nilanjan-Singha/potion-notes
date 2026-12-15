@@ -649,6 +649,11 @@ ipcMain.handle('potion:fetch-metadata', async (_event, rawUrl) => {
   return fetchLinkMetadata(rawUrl);
 });
 
+ipcMain.handle('potion:fetch-article', async (_event, rawUrl) => {
+  const { fetchArticleContent } = await import('../server/metadataEngine.mjs');
+  return fetchArticleContent(rawUrl);
+});
+
 ipcMain.handle('potion:window-control', (_event, action) => {
   if (!mainWindow) return { maximized: false };
   if (action === 'minimize') mainWindow.minimize();

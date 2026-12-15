@@ -5,7 +5,46 @@ export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
-export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard';
+export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard' | 'reader';
+
+export type HighlightColor = 'amber' | 'emerald' | 'sky' | 'rose';
+
+export interface ReaderBlock {
+  id: string;
+  tag: 'heading' | 'quote' | 'p';
+  text: string;
+}
+
+export interface ReaderHighlight {
+  id: string;
+  text: string;
+  note?: string;
+  page?: string;
+  color: HighlightColor;
+  createdAt: number;
+}
+
+export interface ReaderArticleResult {
+  url: string;
+  title: string;
+  author: string;
+  siteName: string;
+  favicon: string;
+  blocks: ReaderBlock[];
+}
+
+export interface ReaderSceneData {
+  sourceType: 'empty' | 'article' | 'pdf';
+  url?: string;
+  title?: string;
+  author?: string;
+  siteName?: string;
+  favicon?: string;
+  blocks?: ReaderBlock[];
+  pdfName?: string;
+  pdfDataUrl?: string;
+  highlights: ReaderHighlight[];
+}
 
 export type StickyColor = 'yellow' | 'peach' | 'mint' | 'sky' | 'lavender' | 'rose';
 
@@ -156,6 +195,7 @@ export interface NoteTab {
   whiteboardData?: WhiteboardSceneData;
   databaseData?: DatabaseSceneData;
   moodboardData?: MoodboardSceneData;
+  readerData?: ReaderSceneData;
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;
@@ -220,6 +260,7 @@ export interface PotionAPI {
   searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
   revealInExplorer: (targetPath: string) => Promise<void>;
   fetchMetadata: (url: string) => Promise<LinkMetadata>;
+  fetchArticle: (url: string) => Promise<ReaderArticleResult>;
   windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;
   onWindowState: (callback: (state: { maximized: boolean }) => void) => () => void;
 }

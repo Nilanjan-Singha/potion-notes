@@ -561,6 +561,12 @@ export function createWebAdapter(): PotionAPI {
       return res.json();
     },
 
+    async fetchArticle(url) {
+      const res = await fetch(`/api/article?url=${encodeURIComponent(url)}`);
+      if (!res.ok) throw new Error('Failed to extract article');
+      return res.json();
+    },
+
     async windowControl() {
       return { maximized: false };
     },

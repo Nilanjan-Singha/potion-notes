@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { fetchLinkMetadata } from './server/metadataEngine.mjs';
+import { fetchArticleContent, fetchLinkMetadata } from './server/metadataEngine.mjs';
 
 function potionMetadataPlugin(): Plugin {
   return {
@@ -24,6 +24,29 @@ function potionMetadataPlugin(): Plugin {
           res.end(
             JSON.stringify({
               error: err instanceof Error ? err.message : 'Metadata fetch failed',
+            })
+          );
+        }
+      });
+
+      server.middlewares.use('/api/article', async (req, res) => {
+        const parsed = new URL(req.url || '/', 'http://localhost');
+        const target = parsed.searchParams.get('url');
+        res.setHeader('Content-Type', 'application/json');
+        if (!target) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: 'Missing url parameter' }));
+          return;
+        }
+        try {
+          const article = await fetchArticleContent(target);
+          res.statusCode = 200;
+          res.end(JSON.stringify(article));
+        } catch (err) {
+          res.statusCode = 400;
+          res.end(
+            JSON.stringify({
+              error: err instanceof Error ? err.message : 'Article extraction failed',
             })
           );
         }

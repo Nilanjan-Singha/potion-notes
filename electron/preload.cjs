@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('potion', {
   searchVault: (query, caseSensitive) => ipcRenderer.invoke('potion:search-vault', { query, caseSensitive }),
   revealInExplorer: (targetPath) => ipcRenderer.invoke('potion:reveal-in-explorer', targetPath),
   fetchMetadata: (url) => ipcRenderer.invoke('potion:fetch-metadata', url),
+  fetchArticle: (url) => ipcRenderer.invoke('potion:fetch-article', url),
   windowControl: (action) => ipcRenderer.invoke('potion:window-control', action),
   onWindowState: (callback) => {
     const handler = (_event, state) => callback(state);

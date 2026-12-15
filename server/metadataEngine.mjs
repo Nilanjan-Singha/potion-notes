@@ -330,3 +330,70 @@ export async function fetchLinkMetadata(rawUrl) {
     };
   }
 }
+
+/**
+ * Extracts a clean, distraction-free reading version of a web article
+ * (title, byline, siteName, and ordered headings/paragraphs).
+ */
+export async function fetchArticleContent(rawUrl) {
+  let urlObj;
+  try {
+    urlObj = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Invalid URL');
+  }
+  if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+    throw new Error('Only http and https URLs are supported');
+  }
+
+  const res = await fetchWithTimeout(urlObj.toString(), {}, 8000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const html = (await res.text()).slice(0, 350000);
+  const meta = extractMetaTags(html, urlObj.toString());
+
+  // Prefer <article> or <main>, fallback to <body>
+  const articleMatch =
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ||
+    html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
+    html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+
+  let bodyHtml = articleMatch ? articleMatch[1] : html;
+  bodyHtml = bodyHtml
+    .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+
+  const blocks = [];
+  const blockRe = /<(h1|h2|h3|p|blockquote|li)[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  while ((m = blockRe.exec(bodyHtml)) !== null && blocks.length < 220) {
+    const tag = m[1].toLowerCase();
+    const text = decodeEntities(m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+    if (!text) continue;
+    if (tag === 'p' && text.length < 24) continue;
+    if (tag === 'li' && text.length < 12) continue;
+    blocks.push({
+      id: `b-${blocks.length}`,
+      tag: tag === 'h1' || tag === 'h2' || tag === 'h3' ? 'heading' : tag === 'blockquote' ? 'quote' : 'p',
+      text,
+    });
+  }
+
+  const hostLabel = urlObj.hostname.replace(/^www\./, '');
+  return {
+    url: urlObj.toString(),
+    title: meta.title || hostLabel,
+    author: meta.author || '',
+    siteName: meta.siteName || hostLabel,
+    favicon: meta.favicon || getFallbackFavicon(urlObj),
+    blocks:
+      blocks.length > 0
+        ? blocks
+        : [
+            {
+              id: 'b-0',
+              tag: 'p',
+              text: meta.description || 'Could not extract readable text from this page.',
+            },
+          ],
+  };
+}
