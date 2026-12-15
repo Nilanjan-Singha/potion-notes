@@ -4,6 +4,7 @@ import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
   DatabaseSceneData,
+  KanbanSceneData,
   LibraryItem,
   MediaTrackerItem,
   MoodboardSceneData,
@@ -20,8 +21,10 @@ import type {
 } from './types';
 import {
   createDefaultDatabase,
+  createDefaultKanban,
   decodeNoteDocument,
   encodeDatabaseContent,
+  encodeKanbanContent,
   encodeMoodboardContent,
   encodeNoteContent,
   encodeReaderContent,
@@ -64,6 +67,7 @@ const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
 const MoodboardCanvas = React.lazy(() => import('./components/MoodboardCanvas'));
 const ReaderCanvas = React.lazy(() => import('./components/ReaderCanvas'));
+const KanbanCanvas = React.lazy(() => import('./components/KanbanCanvas'));
 
 const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
 
@@ -285,6 +289,7 @@ export const App: React.FC = () => {
         databaseData: decoded.databaseData,
         moodboardData: decoded.moodboardData,
         readerData: decoded.readerData,
+        kanbanData: decoded.kanbanData,
         mtimeMs: res.mtimeMs,
         birthtimeMs: res.birthtimeMs,
         loaded: true,
@@ -545,6 +550,18 @@ export const App: React.FC = () => {
     [scheduleWrite]
   );
 
+  const handleChangeKanbanFor = useCallback(
+    (targetPath: string, kanbanData: KanbanSceneData, tags: string[]) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, kanbanData, dirty: true } : t
+        )
+      );
+      scheduleWrite(targetPath, () => encodeKanbanContent(kanbanData, tags), 300);
+    },
+    [scheduleWrite]
+  );
+
   const handleChangeModeFor = useCallback((targetPath: string, mode: NoteViewMode) => {
     setTabs((prev) =>
       prev.map((t) => (t.path === targetPath ? { ...t, mode } : t))
@@ -743,6 +760,46 @@ export const App: React.FC = () => {
         tags: initialTags,
         data: { blocks: [] },
         readerData: initialReader,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      if (openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
+      setActiveView('editor');
+    },
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
+  );
+
+  const handleCreateKanban = useCallback(
+    async (folderPath?: string | null, openInRightSplit = false) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const initialKanban = createDefaultKanban();
+      const initialTags = ['Kanban'];
+      const created = await api.createNote({
+        folderPath: folderPath ?? activeSpaceRootPath,
+        title: 'Untitled Board',
+        initialContent: encodeKanbanContent(initialKanban, initialTags),
+      });
+      await refreshTree();
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'kanban',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: { blocks: [] },
+        kanbanData: initialKanban,
         mtimeMs: created.mtimeMs,
         birthtimeMs: created.mtimeMs,
         loaded: true,
@@ -1315,6 +1372,7 @@ export const App: React.FC = () => {
         onNewDatabase={() => void handleCreateDatabase(null)}
         onNewMoodboard={() => void handleCreateMoodboard(null)}
         onNewReader={() => void handleCreateReader(null)}
+        onNewKanban={() => void handleCreateKanban(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
@@ -1387,6 +1445,7 @@ export const App: React.FC = () => {
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateMoodboard={(folder) => void handleCreateMoodboard(folder)}
             onCreateReader={(folder) => void handleCreateReader(folder)}
+            onCreateKanban={(folder) => void handleCreateKanban(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
             onMoveEntry={handleMoveEntry}
             onDeleteEntry={(p) => void handleDeleteEntry(p)}
@@ -1560,6 +1619,35 @@ export const App: React.FC = () => {
                     onFetchArticle={(url) => api.fetchArticle(url)}
                     onExtractToNote={handleExtractHighlightsToNote}
                     onRenameReader={async (newTitle) => {
+                      await handleRenameEntry(activeTab.path, newTitle);
+                    }}
+                    onTogglePin={() => {
+                      setTabs((prev) =>
+                        prev.map((t) =>
+                          t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                        )
+                      );
+                    }}
+                    onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  />
+                </Suspense>
+              ) : activeTab.kind === 'kanban' ? (
+                <Suspense
+                  fallback={
+                    <main className="potion-workspace">
+                      <div className="potion-empty-state">
+                        <p>Loading Kanban board…</p>
+                      </div>
+                    </main>
+                  }
+                >
+                  <KanbanCanvas
+                    tab={activeTab}
+                    isStarred={config.bookmarks.includes(activeTab.path)}
+                    onChangeKanban={(kb) =>
+                      handleChangeKanbanFor(activeTab.path, kb, activeTab.tags)
+                    }
+                    onRenameKanban={async (newTitle) => {
                       await handleRenameEntry(activeTab.path, newTitle);
                     }}
                     onTogglePin={() => {
@@ -1825,6 +1913,35 @@ export const App: React.FC = () => {
                         onToggleStar={() => handleToggleBookmark(splitTab.path)}
                       />
                     </Suspense>
+                  ) : splitTab.kind === 'kanban' ? (
+                    <Suspense
+                      fallback={
+                        <main className="potion-workspace">
+                          <div className="potion-empty-state">
+                            <p>Loading Kanban board…</p>
+                          </div>
+                        </main>
+                      }
+                    >
+                      <KanbanCanvas
+                        tab={splitTab}
+                        isStarred={config.bookmarks.includes(splitTab.path)}
+                        onChangeKanban={(kb) =>
+                          handleChangeKanbanFor(splitTab.path, kb, splitTab.tags)
+                        }
+                        onRenameKanban={async (newTitle) => {
+                          await handleRenameEntry(splitTab.path, newTitle);
+                        }}
+                        onTogglePin={() => {
+                          setTabs((prev) =>
+                            prev.map((t) =>
+                              t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                            )
+                          );
+                        }}
+                        onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      />
+                    </Suspense>
                   ) : (
                     <NoteCanvas
                       tab={splitTab}
@@ -1954,6 +2071,7 @@ export const App: React.FC = () => {
           onCreateDatabase={() => void handleCreateDatabase(null)}
           onCreateMoodboard={() => void handleCreateMoodboard(null)}
           onCreateReader={() => void handleCreateReader(null)}
+          onCreateKanban={() => void handleCreateKanban(null)}
           onCreateFolder={() => void handleCreateFolder(null)}
           onToggleSplit={handleToggleSplit}
           onToggleSidebar={() => setLeftOpen((v) => !v)}

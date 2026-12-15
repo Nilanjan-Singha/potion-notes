@@ -2,12 +2,13 @@ import React, { useMemo } from 'react';
 import { decodeNoteDocument } from '../utils/noteCodec';
 import type {
   DatabaseSceneData,
+  KanbanSceneData,
   MoodboardSceneData,
   ReaderSceneData,
   WhiteboardSceneData,
 } from '../types';
 import type { EditorJSData } from 'nextgen-block-editor';
-import { BookOpenIcon, MoodboardIcon, WhiteboardIcon } from './Icons';
+import { BookOpenIcon, KanbanIcon, MoodboardIcon, WhiteboardIcon } from './Icons';
 
 interface DocCardSnapshotProps {
   raw: string;
@@ -308,7 +309,44 @@ const ReaderSnapshot: React.FC<{ data?: ReaderSceneData }> = ({ data }) => {
   );
 };
 
-/* ─── 5. Rich Note Miniature Page Snapshot ───────────────────── */
+/* ─── 5. Kanban Live Mini-Board Snapshot ─────────────────────── */
+const KanbanSnapshot: React.FC<{ data?: KanbanSceneData }> = ({ data }) => {
+  const cols = (data?.columns || []).slice(0, 4);
+  const cards = data?.cards || [];
+  if (cols.length === 0) {
+    return (
+      <div className="potion-snap-empty-icon">
+        <KanbanIcon size={20} />
+        <span>Empty Kanban</span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="potion-snap-kb"
+      style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
+    >
+      {cols.map((col) => {
+        const colCards = cards.filter((c) => c.columnId === col.id).slice(0, 3);
+        return (
+          <div key={col.id} className="potion-snap-kb-col">
+            <div className="potion-snap-kb-head">
+              <span className="potion-snap-kb-dot" style={{ background: col.color }} />
+              <span>{col.title}</span>
+            </div>
+            {colCards.map((c) => (
+              <div key={c.id} className="potion-snap-kb-card">
+                {c.title}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ─── 6. Rich Note Miniature Page Snapshot ───────────────────── */
 const NoteSnapshot: React.FC<{ data: EditorJSData }> = ({ data }) => {
   const blocks = (data?.blocks || []).slice(0, 8);
   const meaningful = blocks.filter((b) => {
@@ -408,6 +446,9 @@ export const DocCardSnapshot: React.FC<DocCardSnapshotProps> = ({ raw }) => {
   }
   if (decoded.kind === 'reader') {
     return <ReaderSnapshot data={decoded.readerData} />;
+  }
+  if (decoded.kind === 'kanban') {
+    return <KanbanSnapshot data={decoded.kanbanData} />;
   }
   return <NoteSnapshot data={decoded.data} />;
 };

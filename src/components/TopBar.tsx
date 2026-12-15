@@ -8,6 +8,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GridIcon,
+  KanbanIcon,
   MoodboardIcon,
   MoreHorizontalIcon,
   PinIcon,
@@ -50,6 +51,7 @@ interface TopBarProps {
   onNewDatabase: () => void;
   onNewMoodboard: () => void;
   onNewReader: () => void;
+  onNewKanban: () => void;
   onNewFolder: () => void;
   onWindowControl: (action: 'minimize' | 'maximize' | 'close') => void;
 }
@@ -78,6 +80,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewDatabase,
   onNewMoodboard,
   onNewReader,
+  onNewKanban,
   onNewFolder,
   onWindowControl,
 }) => {
@@ -366,6 +369,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <BookOpenIcon size={13} />
                 </span>
                 <span>PDF / Article Reader</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewKanban();
+                }}
+              >
+                <span className="potion-create-icon c-kanban">
+                  <KanbanIcon size={13} />
+                </span>
+                <span>Kanban Board</span>
               </button>
 
               <button

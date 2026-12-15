@@ -5671,3 +5671,349 @@ html, body, #root {
   border: 1px solid var(--border-subtle);
   margin-right: 4px;
 }
+
+/* ─── Customizable Kanban Board Canvas ───────────────────────── */
+.potion-create-icon.c-kanban {
+  background: rgba(139, 92, 246, 0.16);
+  color: #a78bfa;
+}
+
+.potion-kb-topbar {
+  gap: 10px;
+}
+
+.potion-kb-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.potion-kb-board-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 20px 24px 24px;
+}
+
+.potion-kb-board {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  height: 100%;
+  min-width: max-content;
+}
+
+.potion-kb-col {
+  width: 288px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  padding: 11px;
+  gap: 10px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.potion-kb-col.is-drop-target {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.potion-kb-col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 3px;
+}
+
+.potion-kb-col-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.potion-kb-col-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.potion-kb-col-title:hover {
+  background: var(--bg-hover);
+}
+
+.potion-kb-col-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--accent);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.potion-kb-col-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+}
+
+.potion-kb-col-del {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.potion-kb-col:hover .potion-kb-col-del {
+  opacity: 1;
+}
+
+.potion-kb-col-del:hover {
+  color: var(--danger);
+}
+
+.potion-kb-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-right: 2px;
+}
+
+.potion-kb-card {
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 130ms ease, border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.potion-kb-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-glass);
+}
+
+.potion-kb-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.potion-kb-prio {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+
+.potion-kb-prio.p-high { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+.potion-kb-prio.p-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+.potion-kb-prio.p-low { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+
+.potion-kb-due {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.potion-kb-card-title {
+  font-size: 13.2px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.potion-kb-card-desc {
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.potion-kb-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.potion-kb-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-pill);
+  color: var(--text-secondary);
+}
+
+.potion-kb-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.potion-kb-check-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.potion-kb-check-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 160ms ease;
+}
+
+.potion-kb-add-card-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px dashed var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.potion-kb-add-card-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.potion-kb-add-col-wrap {
+  width: 240px;
+  flex-shrink: 0;
+}
+
+.potion-kb-add-col-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.potion-kb-add-col-btn:hover {
+  background: var(--bg-sidebar);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* Kanban Live Card Snapshot in All Docs */
+.potion-snap-kb {
+  display: grid;
+  gap: 5px;
+  height: 100%;
+  width: 100%;
+}
+
+.potion-snap-kb-col {
+  border-radius: 6px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.potion-snap-kb-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.potion-snap-kb-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.potion-snap-kb-card {
+  font-size: 8px;
+  line-height: 1.25;
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

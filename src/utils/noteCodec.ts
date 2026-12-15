@@ -5,6 +5,7 @@ import {
 } from 'nextgen-block-editor';
 import type {
   DatabaseSceneData,
+  KanbanSceneData,
   MoodboardSceneData,
   NoteKind,
   OutlineItem,
@@ -18,6 +19,7 @@ const WHITEBOARD_RE = /\n?<!--\s*potion-whiteboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const DATABASE_RE = /\n?<!--\s*potion-database:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const MOODBOARD_RE = /\n?<!--\s*potion-moodboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const READER_RE = /\n?<!--\s*potion-reader:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+const KANBAN_RE = /\n?<!--\s*potion-kanban:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -45,6 +47,19 @@ export interface DecodedNote {
   databaseData?: DatabaseSceneData;
   moodboardData?: MoodboardSceneData;
   readerData?: ReaderSceneData;
+  kanbanData?: KanbanSceneData;
+}
+
+export function createDefaultKanban(): KanbanSceneData {
+  return {
+    columns: [
+      { id: 'col-1', title: 'Backlog', color: '#64748b' },
+      { id: 'col-2', title: 'In Progress', color: '#3b82f6' },
+      { id: 'col-3', title: 'Review', color: '#f59e0b' },
+      { id: 'col-4', title: 'Done', color: '#10b981' },
+    ],
+    cards: [],
+  };
 }
 
 export function createDefaultDatabase(): DatabaseSceneData {
@@ -81,6 +96,8 @@ function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: 
       ? 'moodboard'
       : kindMatch && kindMatch[1] === 'reader'
       ? 'reader'
+      : kindMatch && kindMatch[1] === 'kanban'
+      ? 'kanban'
       : 'note';
 
   const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
@@ -189,6 +206,28 @@ export function decodeNoteDocument(raw: string): DecodedNote {
       tags,
       data: { blocks: [] },
       readerData,
+    };
+  }
+
+  // Dedicated customizable Kanban Board file
+  const kbMatch = body.match(KANBAN_RE);
+  if (kind === 'kanban' || kbMatch) {
+    let kanbanData: KanbanSceneData = createDefaultKanban();
+    if (kbMatch && kbMatch[1]) {
+      try {
+        const parsed = JSON.parse(fromBase64Utf8(kbMatch[1])) as KanbanSceneData;
+        if (parsed && Array.isArray(parsed.columns) && Array.isArray(parsed.cards)) {
+          kanbanData = parsed;
+        }
+      } catch {
+        // start default if corrupted
+      }
+    }
+    return {
+      kind: 'kanban',
+      tags,
+      data: { blocks: [] },
+      kanbanData,
     };
   }
 
@@ -339,6 +378,26 @@ export function encodeMoodboardContent(
   const cleanCards = (mb.cards || []).map(({ loading: _l, ...rest }) => rest);
   const payload = toBase64Utf8(JSON.stringify({ cards: cleanCards }));
   return `${fmLines.join('\n')}${summary}\n\n<!-- potion-moodboard:${payload} -->\n`;
+}
+
+export function encodeKanbanContent(
+  kb: KanbanSceneData,
+  tags: string[] = ['Kanban']
+): string {
+  const fmLines = ['---', 'type: kanban'];
+  if (tags.length > 0) fmLines.push(`tags: [${tags.join(', ')}]`);
+  fmLines.push('---', '');
+
+  const summary = (kb.columns || [])
+    .map((col) => {
+      const colCards = (kb.cards || []).filter((c) => c.columnId === col.id);
+      const lines = colCards.map((c) => `- ${c.title}`).join('\n');
+      return `## ${col.title}\n${lines}`;
+    })
+    .join('\n\n');
+
+  const payload = toBase64Utf8(JSON.stringify(kb));
+  return `${fmLines.join('\n')}${summary}\n\n<!-- potion-kanban:${payload} -->\n`;
 }
 
 export function encodeReaderContent(

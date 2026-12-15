@@ -8,6 +8,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GridIcon,
+  KanbanIcon,
   ListViewIcon,
   MoodboardIcon,
   NewFolderIcon,
@@ -30,6 +31,7 @@ interface HomeViewProps {
   onCreateDatabase: (folderPath?: string | null) => void;
   onCreateMoodboard: (folderPath?: string | null) => void;
   onCreateReader: (folderPath?: string | null) => void;
+  onCreateKanban: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
   onDeleteEntry: (path: string) => void;
@@ -52,11 +54,11 @@ function findFolderByPath(nodes: VaultNode[], targetPath: string): VaultFolderNo
 function detectKind(
   name: string,
   rawPreview?: string
-): 'whiteboard' | 'database' | 'moodboard' | 'reader' | 'note' {
+): 'whiteboard' | 'database' | 'moodboard' | 'reader' | 'kanban' | 'note' {
   if (rawPreview?.includes('type: whiteboard') || /whiteboard|sketch/i.test(name)) {
     return 'whiteboard';
   }
-  if (rawPreview?.includes('type: database') || /database|table|tracker/i.test(name)) {
+  if (rawPreview?.includes('type: database') || /database|table/i.test(name)) {
     return 'database';
   }
   if (rawPreview?.includes('type: moodboard') || /moodboard/i.test(name)) {
@@ -64,6 +66,9 @@ function detectKind(
   }
   if (rawPreview?.includes('type: reader') || /reader/i.test(name)) {
     return 'reader';
+  }
+  if (rawPreview?.includes('type: kanban') || /kanban/i.test(name)) {
+    return 'kanban';
   }
   return 'note';
 }
@@ -79,6 +84,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateDatabase,
   onCreateMoodboard,
   onCreateReader,
+  onCreateKanban,
   onCreateFolder,
   onMoveEntry,
   onDeleteEntry,
@@ -320,6 +326,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     className="potion-quick-card"
+                    onClick={() => onCreateKanban(targetFolder)}
+                  >
+                    <KanbanIcon size={17} />
+                    <span>Kanban Board</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-quick-card"
                     onClick={() => onCreateFolder(targetFolder)}
                   >
                     <NewFolderIcon size={17} />
@@ -464,6 +478,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <MoodboardIcon size={11} />
                         ) : kind === 'reader' ? (
                           <BookOpenIcon size={11} />
+                        ) : kind === 'kanban' ? (
+                          <KanbanIcon size={11} />
                         ) : (
                           <FileTextIcon size={11} />
                         )}
@@ -545,6 +561,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <MoodboardIcon size={15} />
                     ) : kind === 'reader' ? (
                       <BookOpenIcon size={15} />
+                    ) : kind === 'kanban' ? (
+                      <KanbanIcon size={15} />
                     ) : (
                       <FileTextIcon size={15} />
                     )}

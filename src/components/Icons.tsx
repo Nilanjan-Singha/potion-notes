@@ -377,6 +377,14 @@ export const TrackerIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
+export const KanbanIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="4" width="4.8" height="16" rx="1.4" />
+    <rect x="9.6" y="4" width="4.8" height="11" rx="1.4" />
+    <rect x="16.2" y="4" width="4.8" height="14" rx="1.4" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

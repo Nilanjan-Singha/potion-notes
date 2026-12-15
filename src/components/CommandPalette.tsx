@@ -17,6 +17,7 @@ import {
   FocusTimerIcon,
   FolderIcon,
   GridIcon,
+  KanbanIcon,
   MoodboardIcon,
   PlusIcon,
   SearchIcon,
@@ -48,6 +49,7 @@ interface CommandPaletteProps {
   onCreateDatabase: () => void;
   onCreateMoodboard: () => void;
   onCreateReader: () => void;
+  onCreateKanban: () => void;
   onCreateFolder: () => void;
   onToggleSplit: () => void;
   onToggleSidebar: () => void;
@@ -110,6 +112,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onCreateDatabase,
   onCreateMoodboard,
   onCreateReader,
+  onCreateKanban,
   onCreateFolder,
   onToggleSplit,
   onToggleSidebar,
@@ -136,6 +139,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         <MoodboardIcon size={14} />
       ) : /reader/.test(lower) ? (
         <BookOpenIcon size={14} />
+      ) : /kanban/.test(lower) ? (
+        <KanbanIcon size={14} />
       ) : (
         <FileTextIcon size={14} />
       );
@@ -218,6 +223,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords: 'create new pdf reader article highlights',
         icon: <BookOpenIcon size={14} />,
         run: onCreateReader,
+      },
+      {
+        id: 'create:kanban',
+        group: 'Create',
+        label: 'New Kanban Board',
+        hint: 'Canvas',
+        keywords: 'create new kanban board project research syllabus track columns',
+        icon: <KanbanIcon size={14} />,
+        run: onCreateKanban,
       },
       {
         id: 'create:folder',
@@ -412,6 +426,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onCreateDatabase,
     onCreateMoodboard,
     onCreateReader,
+    onCreateKanban,
     onCreateFolder,
     onToggleSplit,
     onToggleSidebar,

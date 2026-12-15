@@ -5,7 +5,7 @@ export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
-export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard' | 'reader';
+export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard' | 'reader' | 'kanban';
 
 export type HighlightColor = 'amber' | 'emerald' | 'sky' | 'rose';
 
@@ -178,6 +178,29 @@ export interface WhiteboardSceneData {
   appState?: Record<string, unknown>;
 }
 
+export interface KanbanCard {
+  id: string;
+  columnId: string;
+  title: string;
+  description?: string;
+  priority?: 'low' | 'medium' | 'high';
+  tags?: string[];
+  dueDate?: string;
+  checklist?: { id: string; text: string; done: boolean }[];
+  createdAt: number;
+}
+
+export interface KanbanColumn {
+  id: string;
+  title: string;
+  color: string;
+}
+
+export interface KanbanSceneData {
+  columns: KanbanColumn[];
+  cards: KanbanCard[];
+}
+
 export interface PotionSpace {
   id: string;
   name: string;
@@ -245,6 +268,7 @@ export interface NoteTab {
   databaseData?: DatabaseSceneData;
   moodboardData?: MoodboardSceneData;
   readerData?: ReaderSceneData;
+  kanbanData?: KanbanSceneData;
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;
