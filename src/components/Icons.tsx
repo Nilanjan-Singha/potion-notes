@@ -261,6 +261,42 @@ export const MoreHorizontalIcon: React.FC<IconProps> = ({ size = 15, className }
   </svg>
 );
 
+export const GridIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
+  </svg>
+);
+
+export const ListViewIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </svg>
+);
+
+export const TableIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10" />
+  </svg>
+);
+
+export const WhiteboardIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="4" width="18" height="14" rx="2.2" />
+    <path d="M7.5 13c1.5-3.2 3.2-3.2 4.5 0 1.1 2.4 2.5 2.4 4.5-2" />
+    <path d="M9 21l3-3 3 3" />
+  </svg>
+);
+
+export const HomeIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 10.5 12 4l8 6.5V19a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 19v-8.5Z" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

@@ -19,6 +19,7 @@ import {
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { NoteCanvas } from './components/NoteCanvas';
+import { HomeView } from './components/HomeView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -71,6 +72,7 @@ export const App: React.FC = () => {
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
+  const [showHome, setShowHome] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
 
@@ -148,6 +150,7 @@ export const App: React.FC = () => {
       const existing = tabs.find((t) => t.path === filePath);
       if (existing) {
         setActiveTabPath(filePath);
+        setShowHome(false);
         return;
       }
       try {
@@ -155,6 +158,7 @@ export const App: React.FC = () => {
         const newTab = makeTabFromRead(filePath, config.vaultPath, res);
         setTabs((prev) => [...prev, newTab]);
         setActiveTabPath(filePath);
+        setShowHome(false);
       } catch {
         void refreshTree();
       }
@@ -345,8 +349,9 @@ export const App: React.FC = () => {
       };
       setTabs((prev) => [...prev, newTab]);
       setActiveTabPath(created.path);
+      setShowHome(false);
     },
-    [api, config.vaultPath, refreshTree]
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
   const handleCreateFolder = useCallback(
@@ -567,7 +572,10 @@ export const App: React.FC = () => {
         maximized={maximized}
         onToggleLeft={() => setLeftOpen((v) => !v)}
         onToggleRight={() => setRightOpen((v) => !v)}
-        onSelectTab={(p) => setActiveTabPath(p)}
+        onSelectTab={(p) => {
+          setActiveTabPath(p);
+          setShowHome(false);
+        }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
         onWindowControl={(action) => void api.windowControl(action)}
@@ -626,29 +634,42 @@ export const App: React.FC = () => {
           </>
         )}
 
-        <NoteCanvas
-          tab={activeTab}
-          theme={config.theme}
-          enabledBlocks={config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS}
-          isStarred={!!(activeTab && config.bookmarks.includes(activeTab.path))}
-          canvasRef={canvasRef}
-          onChangeMode={handleChangeMode}
-          onChangeData={handleChangeNoteData}
-          onChangeTags={handleChangeNoteTags}
-          onRenameNote={async (newTitle) => {
-            if (activeTab) await handleRenameEntry(activeTab.path, newTitle);
-          }}
-          onTogglePin={() => {
-            if (!activeTab) return;
-            setTabs((prev) =>
-              prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
-            );
-          }}
-          onToggleStar={() => {
-            if (activeTab) handleToggleBookmark(activeTab.path);
-          }}
-          onCreateNote={() => void handleCreateNote(null)}
-        />
+        {showHome || !activeTab ? (
+          <HomeView
+            space={activeSpace}
+            tree={spaceTree}
+            bookmarks={config.bookmarks}
+            onOpenNote={(p) => void openNote(p)}
+            onCreateNote={(folder) => void handleCreateNote(folder)}
+            onCreateWhiteboard={(folder) => void handleCreateNote(folder, 'Untitled Whiteboard')}
+            onCreateDatabase={(folder) => void handleCreateNote(folder, 'Untitled Database')}
+            onCreateFolder={(folder) => void handleCreateFolder(folder)}
+          />
+        ) : (
+          <NoteCanvas
+            tab={activeTab}
+            theme={config.theme}
+            enabledBlocks={config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS}
+            isStarred={!!(activeTab && config.bookmarks.includes(activeTab.path))}
+            canvasRef={canvasRef}
+            onChangeMode={handleChangeMode}
+            onChangeData={handleChangeNoteData}
+            onChangeTags={handleChangeNoteTags}
+            onRenameNote={async (newTitle) => {
+              if (activeTab) await handleRenameEntry(activeTab.path, newTitle);
+            }}
+            onTogglePin={() => {
+              if (!activeTab) return;
+              setTabs((prev) =>
+                prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
+              );
+            }}
+            onToggleStar={() => {
+              if (activeTab) handleToggleBookmark(activeTab.path);
+            }}
+            onCreateNote={() => void handleCreateNote(null)}
+          />
+        )}
 
         {rightOpen && (
           <RightInspector
