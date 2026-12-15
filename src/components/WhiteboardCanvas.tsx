@@ -126,18 +126,14 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       {/* Full-Canvas Edge-to-Edge Excalidraw Stage */}
       <div className="potion-whiteboard-stage">
         <Excalidraw
-          key={tab.path}
+          key={`${tab.path}::${theme}`}
           theme={excalidrawTheme}
           viewModeEnabled={tab.mode === 'preview'}
           initialData={{
             elements: (tab.whiteboardData?.elements || []) as never[],
             appState: {
               ...(tab.whiteboardData?.appState || {}),
-              viewBackgroundColor:
-                tab.whiteboardData?.appState?.viewBackgroundColor &&
-                tab.whiteboardData.appState.viewBackgroundColor !== '#121215'
-                  ? (tab.whiteboardData.appState.viewBackgroundColor as string)
-                  : defaultBg,
+              viewBackgroundColor: defaultBg,
               theme: excalidrawTheme,
             },
           }}

@@ -1370,11 +1370,21 @@ html, body, #root {
 }
 
 .potion-whiteboard-stage .excalidraw {
+  --color-primary: var(--accent);
+}
+
+.potion-whiteboard-stage .excalidraw.theme--dark {
   --color-surface-lowest: #121215;
   --color-surface-low: #1d1d21;
   --color-surface-mid: #232329;
   --color-surface-high: #2b2b33;
-  --color-primary: var(--accent);
+}
+
+.potion-whiteboard-stage .excalidraw.theme--light {
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #f6f7fa;
+  --color-surface-mid: #eef0f5;
+  --color-surface-high: #e4e7ef;
 }
 
 .potion-whiteboard-stage .excalidraw.theme--dark .App-toolbar-content,
@@ -1382,6 +1392,13 @@ html, body, #root {
   background-color: rgba(30, 30, 35, 0.92) !important;
   backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.potion-whiteboard-stage .excalidraw.theme--light .App-toolbar-content,
+.potion-whiteboard-stage .excalidraw.theme--light .Island {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
 }
 
 .potion-whiteboard-stage .excalidraw .welcome-screen-center__heading {
