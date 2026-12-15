@@ -327,8 +327,8 @@ export const ArchiveIcon: React.FC<IconProps> = ({ size = 14, className }) => (
 
 export const SplitPaneIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   <svg {...base(size)} className={className}>
-    <rect x="3" y="4" width="18" height="16" rx="2.4" />
-    <path d="M12 4v16" />
+    <rect x="2.5" y="4" width="7.5" height="16" rx="2" />
+    <rect x="14" y="4" width="7.5" height="16" rx="2" />
   </svg>
 );
 
@@ -364,8 +364,9 @@ export const StickyNoteIcon: React.FC<IconProps> = ({ size = 15, className }) =>
 
 export const BookOpenIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   <svg {...base(size)} className={className}>
-    <path d="M2.5 5.5A2.5 2.5 0 0 1 5 3h5.5a2 2 0 0 1 1.5.7A2 2 0 0 1 13.5 3H19a2.5 2.5 0 0 1 2.5 2.5v13a1.5 1.5 0 0 1-1.5 1.5h-6.5a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7H4a1.5 1.5 0 0 1-1.5-1.5v-13Z" />
-    <path d="M12 4v16" />
+    <path d="M12 6.5C10.5 5 8 4.2 4.5 4.2A1.5 1.5 0 0 0 3 5.7v11.6a1.5 1.5 0 0 0 1.5 1.5c3.5 0 6 .8 7.5 2.2 1.5-1.4 4-2.2 7.5-2.2a1.5 1.5 0 0 0 1.5-1.5V5.7a1.5 1.5 0 0 0-1.5-1.5C16 4.2 13.5 5 12 6.5Z" />
+    <path d="M12 6.5v14.5" />
+    <path d="M6.2 9.5h2.6M6.2 13h2.6M15.2 9.5h2.6M15.2 13h2.6" />
   </svg>
 );
 
