@@ -567,6 +567,22 @@ export function createWebAdapter(): PotionAPI {
       return res.json();
     },
 
+    async searchMedia({ category, query, apiKeys }) {
+      const res = await fetch(
+        `/api/media-search?category=${encodeURIComponent(category)}&q=${encodeURIComponent(query)}`,
+        {
+          headers: {
+            ...(apiKeys?.tmdbKey ? { 'x-tmdb-key': apiKeys.tmdbKey } : {}),
+            ...(apiKeys?.rawgKey ? { 'x-rawg-key': apiKeys.rawgKey } : {}),
+            ...(apiKeys?.googleBooksKey ? { 'x-gbooks-key': apiKeys.googleBooksKey } : {}),
+          },
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Media search failed');
+      return json.items || [];
+    },
+
     async windowControl() {
       return { maximized: false };
     },

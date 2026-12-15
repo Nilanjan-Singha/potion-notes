@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fetchArticleContent, fetchLinkMetadata } from './server/metadataEngine.mjs';
+import { searchMediaCatalog } from './server/mediaEngine.mjs';
 
 function potionMetadataPlugin(): Plugin {
   return {
@@ -47,6 +48,33 @@ function potionMetadataPlugin(): Plugin {
           res.end(
             JSON.stringify({
               error: err instanceof Error ? err.message : 'Article extraction failed',
+            })
+          );
+        }
+      });
+
+      server.middlewares.use('/api/media-search', async (req, res) => {
+        const parsed = new URL(req.url || '/', 'http://localhost');
+        const category = parsed.searchParams.get('category') || 'anime';
+        const query = parsed.searchParams.get('q') || '';
+        const tmdbKey = req.headers['x-tmdb-key'] ? String(req.headers['x-tmdb-key']) : '';
+        const rawgKey = req.headers['x-rawg-key'] ? String(req.headers['x-rawg-key']) : '';
+        const googleBooksKey = req.headers['x-gbooks-key'] ? String(req.headers['x-gbooks-key']) : '';
+
+        res.setHeader('Content-Type', 'application/json');
+        try {
+          const items = await searchMediaCatalog({
+            category,
+            query,
+            apiKeys: { tmdbKey, rawgKey, googleBooksKey },
+          });
+          res.statusCode = 200;
+          res.end(JSON.stringify({ items }));
+        } catch (err) {
+          res.statusCode = 400;
+          res.end(
+            JSON.stringify({
+              error: err instanceof Error ? err.message : 'Media search failed',
             })
           );
         }

@@ -654,6 +654,11 @@ ipcMain.handle('potion:fetch-article', async (_event, rawUrl) => {
   return fetchArticleContent(rawUrl);
 });
 
+ipcMain.handle('potion:search-media', async (_event, { category, query, apiKeys }) => {
+  const { searchMediaCatalog } = await import('../server/mediaEngine.mjs');
+  return searchMediaCatalog({ category, query, apiKeys });
+});
+
 ipcMain.handle('potion:window-control', (_event, action) => {
   if (!mainWindow) return { maximized: false };
   if (action === 'minimize') mainWindow.minimize();

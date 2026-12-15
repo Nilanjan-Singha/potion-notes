@@ -83,9 +83,52 @@ export type WorkspaceView =
   | 'calendar'
   | 'reminders'
   | 'focus'
+  | 'tracker'
   | 'archived'
   | 'deleted'
   | 'editor';
+
+export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';
+export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';
+
+export interface MediaApiKeys {
+  tmdbKey?: string;
+  rawgKey?: string;
+  googleBooksKey?: string;
+}
+
+export interface MediaSearchResult {
+  externalId: string;
+  category: MediaCategory;
+  title: string;
+  subtitle: string;
+  year: string;
+  coverUrl: string;
+  description: string;
+  totalUnits: number;
+  unitLabel: string;
+  ratingHint?: number;
+  source: string;
+}
+
+export interface MediaTrackerItem {
+  id: string;
+  spaceId: string;
+  category: MediaCategory;
+  status: MediaStatus;
+  title: string;
+  subtitle?: string;
+  year?: string;
+  coverUrl?: string;
+  description?: string;
+  notes?: string;
+  rating: number; // 0..10
+  progress: number;
+  totalUnits: number;
+  unitLabel: string;
+  createdAt: number;
+  updatedAt: number;
+}
 
 export interface LinkMetadata {
   url: string;
@@ -153,6 +196,7 @@ export interface PotionConfig {
   bookmarks: string[];
   spaces?: PotionSpace[];
   activeSpaceId?: string;
+  apiKeys?: MediaApiKeys;
   enabledBlocks?: string[];
   spellcheck?: boolean;
   autoSaveMs?: number;
@@ -266,6 +310,11 @@ export interface PotionAPI {
   revealInExplorer: (targetPath: string) => Promise<void>;
   fetchMetadata: (url: string) => Promise<LinkMetadata>;
   fetchArticle: (url: string) => Promise<ReaderArticleResult>;
+  searchMedia: (params: {
+    category: MediaCategory;
+    query: string;
+    apiKeys?: MediaApiKeys;
+  }) => Promise<MediaSearchResult[]>;
   windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;
   onWindowState: (callback: (state: { maximized: boolean }) => void) => () => void;
 }
