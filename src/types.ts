@@ -5,6 +5,12 @@ export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
+export type NoteKind = 'note' | 'whiteboard';
+
+export interface WhiteboardSceneData {
+  elements: readonly Record<string, unknown>[];
+  appState?: Record<string, unknown>;
+}
 
 export interface PotionSpace {
   id: string;
@@ -63,10 +69,12 @@ export interface NoteTab {
   path: string;
   name: string;
   relPath: string;
+  kind: NoteKind;
   pinned: boolean;
   mode: NoteViewMode;
   tags: string[];
   data: EditorJSData;
+  whiteboardData?: WhiteboardSceneData;
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;

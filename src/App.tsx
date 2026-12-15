@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorJSData } from 'nextgen-block-editor';
 import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
@@ -9,10 +9,12 @@ import type {
   PotionSpace,
   SearchResult,
   VaultNode,
+  WhiteboardSceneData,
 } from './types';
 import {
   decodeNoteDocument,
   encodeNoteContent,
+  encodeWhiteboardContent,
   extractNoteStats,
   extractOutline,
 } from './utils/noteCodec';
@@ -24,6 +26,8 @@ import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditPencilIcon, PreviewEyeIcon } from './components/Icons';
+
+const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 
 const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
 
@@ -133,10 +137,12 @@ export const App: React.FC = () => {
         path: filePath,
         name,
         relPath,
+        kind: decoded.kind,
         pinned: false,
         mode: 'edit',
         tags: decoded.tags,
         data: decoded.data,
+        whiteboardData: decoded.whiteboardData,
         mtimeMs: res.mtimeMs,
         birthtimeMs: res.birthtimeMs,
         loaded: true,
@@ -350,6 +356,7 @@ export const App: React.FC = () => {
         path: created.path,
         name: created.name,
         relPath: created.relPath,
+        kind: 'note',
         pinned: false,
         mode: config.defaultMode || 'edit',
         tags: initialTags,
@@ -365,25 +372,68 @@ export const App: React.FC = () => {
     [api, config.vaultPath, config.defaultMode, activeSpaceRootPath, refreshTree]
   );
 
-  const handleCreateWhiteboard = useCallback(
-    (folderPath?: string | null) => {
-      void handleCreateNote(folderPath, 'Untitled Whiteboard', {
-        tags: ['Whiteboard'],
-        data: {
-          blocks: [
-            {
-              type: 'excalidraw',
-              data: {
-                elements: [],
-                appState: {},
-                caption: 'Whiteboard',
-              },
-            },
-          ],
-        },
-      });
+  const handleChangeWhiteboardScene = useCallback(
+    (scene: WhiteboardSceneData) => {
+      if (!activeTab || activeTab.kind !== 'whiteboard') return;
+      const targetPath = activeTab.path;
+      const tags = activeTab.tags;
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, whiteboardData: scene, dirty: true } : t
+        )
+      );
+      setSaveState('saving');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const serialized = encodeWhiteboardContent(scene, tags);
+          const res = await api.writeNote(targetPath, serialized);
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
+            )
+          );
+        } finally {
+          setSaveState('saved');
+        }
+      }, 450);
     },
-    [handleCreateNote]
+    [activeTab, api]
+  );
+
+  const handleCreateWhiteboard = useCallback(
+    async (folderPath?: string | null) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const initialScene: WhiteboardSceneData = { elements: [], appState: {} };
+      const initialTags = ['Whiteboard'];
+      const created = await api.createNote({
+        folderPath: folderPath ?? activeSpaceRootPath,
+        title: 'Untitled Whiteboard',
+        initialContent: encodeWhiteboardContent(initialScene, initialTags),
+      });
+      await refreshTree();
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'whiteboard',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: { blocks: [] },
+        whiteboardData: initialScene,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabPath(created.path);
+      setShowHome(false);
+    },
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
   const handleCreateDatabase = useCallback(
@@ -657,7 +707,7 @@ export const App: React.FC = () => {
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
         onNewDailyNote={handleCreateDailyNote}
-        onNewWhiteboard={() => handleCreateWhiteboard(null)}
+        onNewWhiteboard={() => void handleCreateWhiteboard(null)}
         onNewDatabase={() => handleCreateDatabase(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
@@ -723,10 +773,37 @@ export const App: React.FC = () => {
             bookmarks={config.bookmarks}
             onOpenNote={(p) => void openNote(p)}
             onCreateNote={(folder) => void handleCreateNote(folder)}
-            onCreateWhiteboard={(folder) => handleCreateWhiteboard(folder)}
+            onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
             onCreateDatabase={(folder) => handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
           />
+        ) : activeTab.kind === 'whiteboard' ? (
+          <Suspense
+            fallback={
+              <main className="potion-workspace">
+                <div className="potion-empty-state">
+                  <p>Loading whiteboard canvas…</p>
+                </div>
+              </main>
+            }
+          >
+            <WhiteboardCanvas
+              tab={activeTab}
+              theme={config.theme}
+              isStarred={config.bookmarks.includes(activeTab.path)}
+              onChangeMode={handleChangeMode}
+              onChangeScene={handleChangeWhiteboardScene}
+              onRenameBoard={async (newTitle) => {
+                await handleRenameEntry(activeTab.path, newTitle);
+              }}
+              onTogglePin={() => {
+                setTabs((prev) =>
+                  prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
+                );
+              }}
+              onToggleStar={() => handleToggleBookmark(activeTab.path)}
+            />
+          </Suspense>
         ) : (
           <NoteCanvas
             tab={activeTab}

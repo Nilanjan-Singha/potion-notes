@@ -3,10 +3,11 @@ import {
   markdownToBlocks,
   type EditorJSData,
 } from 'nextgen-block-editor';
-import type { OutlineItem } from '../types';
+import type { NoteKind, OutlineItem, WhiteboardSceneData } from '../types';
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+const WHITEBOARD_RE = /\n?<!--\s*potion-whiteboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -27,44 +28,71 @@ function fromBase64Utf8(b64: string): string {
 }
 
 export interface DecodedNote {
+  kind: NoteKind;
   tags: string[];
   data: EditorJSData;
+  whiteboardData?: WhiteboardSceneData;
 }
 
-function parseFrontmatterTags(raw: string): { tags: string[]; body: string } {
+function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: string } {
   const fmMatch = raw.match(FRONTMATTER_RE);
-  if (!fmMatch) return { tags: [], body: raw };
+  if (!fmMatch) return { kind: 'note', tags: [], body: raw };
 
   const fmBlock = fmMatch[1];
   const body = raw.slice(fmMatch[0].length);
+  const kindMatch = fmBlock.match(/^type:\s*(\w+)/m);
+  const kind: NoteKind = kindMatch && kindMatch[1] === 'whiteboard' ? 'whiteboard' : 'note';
+
   const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
-  if (!tagsMatch) return { tags: [], body };
+  const tags = tagsMatch
+    ? tagsMatch[1]
+        .split(',')
+        .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean)
+    : [];
 
-  const tags = tagsMatch[1]
-    .split(',')
-    .map((t) => t.trim().replace(/^["']|["']$/g, ''))
-    .filter(Boolean);
-
-  return { tags, body };
+  return { kind, tags, body };
 }
 
 /**
- * Decodes a local .md file into { tags, data }.
- * Parses YAML frontmatter tags + lossless Potion block trailer or standard Markdown.
+ * Decodes a local .md file into { kind, tags, data, whiteboardData }.
  */
 export function decodeNoteDocument(raw: string): DecodedNote {
   if (!raw || !raw.trim()) {
-    return { tags: [], data: { blocks: [] } };
+    return { kind: 'note', tags: [], data: { blocks: [] } };
   }
 
-  const { tags, body } = parseFrontmatterTags(raw);
+  const { kind, tags, body } = parseFrontmatter(raw);
+
+  // Dedicated full-canvas Whiteboard file
+  const wbMatch = body.match(WHITEBOARD_RE);
+  if (kind === 'whiteboard' || wbMatch) {
+    let whiteboardData: WhiteboardSceneData = { elements: [], appState: {} };
+    if (wbMatch && wbMatch[1]) {
+      try {
+        const parsed = JSON.parse(fromBase64Utf8(wbMatch[1])) as WhiteboardSceneData;
+        if (parsed && Array.isArray(parsed.elements)) {
+          whiteboardData = parsed;
+        }
+      } catch {
+        // start empty if corrupted
+      }
+    }
+    return {
+      kind: 'whiteboard',
+      tags,
+      data: { blocks: [] },
+      whiteboardData,
+    };
+  }
+
   const match = body.match(TRAILER_RE);
   if (match && match[1]) {
     try {
       const json = fromBase64Utf8(match[1]);
       const parsed = JSON.parse(json) as EditorJSData;
       if (parsed && Array.isArray(parsed.blocks)) {
-        return { tags, data: parsed };
+        return { kind: 'note', tags, data: parsed };
       }
     } catch {
       // Fall back to markdown parsing
@@ -72,23 +100,41 @@ export function decodeNoteDocument(raw: string): DecodedNote {
   }
 
   const cleanMd = body.replace(TRAILER_RE, '').trim();
-  if (!cleanMd) return { tags, data: { blocks: [] } };
+  if (!cleanMd) return { kind: 'note', tags, data: { blocks: [] } };
 
   try {
     const parsed = markdownToBlocks(cleanMd);
     if (Array.isArray(parsed)) {
-      return { tags, data: { blocks: parsed } };
+      return { kind: 'note', tags, data: { blocks: parsed } };
     }
   } catch {
     // Fallback single paragraph
   }
 
   return {
+    kind: 'note',
     tags,
     data: {
       blocks: [{ type: 'paragraph', data: { text: cleanMd } }],
     },
   };
+}
+
+export function encodeWhiteboardContent(
+  scene: WhiteboardSceneData,
+  tags: string[] = ['Whiteboard']
+): string {
+  const fmLines = ['---', 'type: whiteboard'];
+  if (tags.length > 0) fmLines.push(`tags: [${tags.join(', ')}]`);
+  fmLines.push('---', '');
+
+  const payload = toBase64Utf8(
+    JSON.stringify({
+      elements: scene.elements || [],
+      appState: scene.appState || {},
+    })
+  );
+  return `${fmLines.join('\n')}<!-- potion-whiteboard:${payload} -->\n`;
 }
 
 export function decodeNoteContent(raw: string): EditorJSData {
