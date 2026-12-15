@@ -14,6 +14,10 @@ const CONFIG_PATH = path.join(app.getPath('userData'), 'potion-config.json');
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+/** @type {BrowserWindow | null} */
+let ytAudioWindow = null;
+let ytCurrentUrl = '';
+let ytTargetVolume = 0.65;
 
 function readConfigSync() {
   try {
@@ -250,6 +254,14 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  mainWindow.on('closed', () => {
+    if (ytAudioWindow && !ytAudioWindow.isDestroyed()) {
+      ytAudioWindow.destroy();
+      ytAudioWindow = null;
+    }
+    mainWindow = null;
+  });
+
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) {
     mainWindow.loadURL(devUrl);
@@ -297,6 +309,99 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('potion:get-config', () => {
   return readConfigSync();
+});
+
+// Native hidden top-level Electron BrowserWindow for reliable YouTube audio (bypasses file:// iframe Error 153)
+function ensureYtWindow() {
+  if (ytAudioWindow && !ytAudioWindow.isDestroyed()) return ytAudioWindow;
+  ytAudioWindow = new BrowserWindow({
+    width: 360,
+    height: 220,
+    show: false,
+    skipTaskbar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      backgroundThrottling: false,
+    },
+  });
+  ytAudioWindow.webContents.setAudioMuted(false);
+  ytAudioWindow.webContents.on('did-finish-load', () => {
+    const vol = Math.max(0, Math.min(1, ytTargetVolume));
+    ytAudioWindow?.webContents
+      .executeJavaScript(
+        `(() => {
+          const kick = () => {
+            const v = document.querySelector('video');
+            if (v) {
+              v.muted = false;
+              v.volume = ${vol};
+              v.play().catch(() => {});
+            }
+            const btn = document.querySelector('.ytp-large-play-button, .ytp-play-button');
+            if (v && v.paused && btn) btn.click();
+          };
+          kick();
+          setTimeout(kick, 800);
+          setTimeout(kick, 2000);
+        })();`
+      )
+      .catch(() => {});
+  });
+  ytAudioWindow.on('closed', () => {
+    ytAudioWindow = null;
+    ytCurrentUrl = '';
+  });
+  return ytAudioWindow;
+}
+
+ipcMain.handle('potion:yt-control', async (_e, payload) => {
+  const { action, url, volume } = payload || {};
+  if (typeof volume === 'number') {
+    ytTargetVolume = Math.max(0, Math.min(1, volume));
+  }
+  if (action === 'load' && url) {
+    const win = ensureYtWindow();
+    if (ytCurrentUrl !== url) {
+      ytCurrentUrl = url;
+      await win.loadURL(url, {
+        userAgent:
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      });
+    } else {
+      await win.webContents
+        .executeJavaScript(
+          `(() => { const v = document.querySelector('video'); if (v) { v.muted = false; v.volume = ${ytTargetVolume}; v.play().catch(() => {}); } })();`
+        )
+        .catch(() => {});
+    }
+    return { ok: true };
+  }
+  if (!ytAudioWindow || ytAudioWindow.isDestroyed()) return { ok: true };
+  if (action === 'play') {
+    await ytAudioWindow.webContents
+      .executeJavaScript(
+        `(() => { const v = document.querySelector('video'); if (v) { v.muted = false; v.volume = ${ytTargetVolume}; v.play().catch(() => {}); } })();`
+      )
+      .catch(() => {});
+  } else if (action === 'pause') {
+    await ytAudioWindow.webContents
+      .executeJavaScript(
+        `(() => { const v = document.querySelector('video'); if (v) v.pause(); })();`
+      )
+      .catch(() => {});
+  } else if (action === 'volume') {
+    await ytAudioWindow.webContents
+      .executeJavaScript(
+        `(() => { const v = document.querySelector('video'); if (v) v.volume = ${ytTargetVolume}; })();`
+      )
+      .catch(() => {});
+  } else if (action === 'stop') {
+    ytAudioWindow.destroy();
+    ytAudioWindow = null;
+    ytCurrentUrl = '';
+  }
+  return { ok: true };
 });
 
 ipcMain.handle('potion:update-config', (_event, patch) => {

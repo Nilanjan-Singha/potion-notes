@@ -134,31 +134,58 @@ export const TopBar: React.FC<TopBarProps> = ({
     return () => window.removeEventListener('keydown', onEsc);
   }, [createMenuPos, ambPos]);
 
+  const ytWatchUrl = (src: YouTubeSource) =>
+    src.type === 'playlist'
+      ? `https://www.youtube.com/playlist?list=${encodeURIComponent(src.id)}`
+      : `https://www.youtube.com/watch?v=${encodeURIComponent(src.id)}`;
+
+  const nativeYt = (payload: {
+    action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
+    url?: string;
+    volume?: number;
+  }) => {
+    const fn = (
+      window as unknown as {
+        potion?: { ytControl?: (p: typeof payload) => Promise<unknown> };
+      }
+    ).potion?.ytControl;
+    if (isElectron && fn) {
+      void fn(payload);
+      return true;
+    }
+    return false;
+  };
+
   const toggleAmbPlay = () => {
     if (ambPlaying) {
       ambientEngine.pause();
-      sendYtCmd('pauseVideo');
+      if (!nativeYt({ action: 'pause' })) sendYtCmd('pauseVideo');
       setAmbPlaying(false);
     } else {
-      setYtMounted(true);
       ambientEngine.setMasterVolume(ambVol);
       ambientEngine.applyMix(ambMix);
       ambientEngine.start();
-      sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
-      sendYtCmd('playVideo');
+      if (!nativeYt({ action: 'load', url: ytWatchUrl(ytSource), volume: ambVol })) {
+        setYtMounted(true);
+        sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
+        sendYtCmd('playVideo');
+      }
       setAmbPlaying(true);
     }
   };
 
   const selectAmbScene = (sc: AmbientScene) => {
+    const nextSrc: YouTubeSource = { type: 'video', id: sc.youtubeId, label: sc.name };
     setAmbScene(sc);
-    setYtSource({ type: 'video', id: sc.youtubeId, label: sc.name });
-    setYtMounted(true);
+    setYtSource(nextSrc);
     const nextMix = { ...sc.mix };
     setAmbMix(nextMix);
     ambientEngine.applyMix(nextMix);
     ambientEngine.setMasterVolume(ambVol);
     ambientEngine.start();
+    if (!nativeYt({ action: 'load', url: ytWatchUrl(nextSrc), volume: ambVol })) {
+      setYtMounted(true);
+    }
     setAmbPlaying(true);
   };
 
@@ -171,10 +198,12 @@ export const TopBar: React.FC<TopBarProps> = ({
           : undefined,
     };
     setYtSource(initial);
-    setYtMounted(true);
     ambientEngine.setMasterVolume(ambVol);
     ambientEngine.applyMix(ambMix);
     ambientEngine.start();
+    if (!nativeYt({ action: 'load', url: ytWatchUrl(initial), volume: ambVol })) {
+      setYtMounted(true);
+    }
     setAmbPlaying(true);
 
     void fetchYouTubeMeta(initial).then((meta) => {
@@ -193,7 +222,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   const changeAmbVol = (v: number) => {
     setAmbVol(v);
     ambientEngine.setMasterVolume(v);
-    sendYtCmd('setVolume', [Math.round(v * 100)]);
+    if (!nativeYt({ action: 'volume', volume: v })) {
+      sendYtCmd('setVolume', [Math.round(v * 100)]);
+    }
   };
 
   const changeAmbChannel = (ch: AmbientChannel, val: number) => {
@@ -556,8 +587,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           document.body
         )}
 
-      {/* Persistent Background YouTube Audio Engine (keeps playing across all views & Electron) */}
-      {ytMounted && (
+      {/* Persistent Background YouTube Audio Engine (Browser Webapp fallback; Electron uses native hidden BrowserWindow) */}
+      {!isElectron && ytMounted && (
         <iframe
           ref={ytFrameRef}
           key={`${ytSource.type}:${ytSource.id}`}

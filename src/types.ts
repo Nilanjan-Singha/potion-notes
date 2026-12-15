@@ -384,6 +384,11 @@ export interface PotionAPI {
     query: string;
     apiKeys?: MediaApiKeys;
   }) => Promise<MediaSearchResult[]>;
+  ytControl?: (payload: {
+    action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
+    url?: string;
+    volume?: number;
+  }) => Promise<{ ok: boolean }>;
   windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;
   onWindowState: (callback: (state: { maximized: boolean }) => void) => () => void;
 }
