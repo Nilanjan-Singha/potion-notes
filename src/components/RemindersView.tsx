@@ -66,6 +66,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
   const [dueTime, setDueTime] = useState('');
   const [color, setColor] = useState<ReminderColor>('blue');
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const spaceReminders = useMemo(
     () => reminders.filter((r) => r.spaceId === space.id),
@@ -111,6 +112,7 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
     onChangeReminders([item, ...reminders]);
     setTitle('');
     setDueTime('');
+    setComposerOpen(false);
   };
 
   const toggleDone = (id: string) => {
@@ -131,9 +133,19 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
     <main className="potion-workspace">
       <div className="potion-reminders-scroll">
         <div className="potion-reminders-inner">
-          {/* Header + Filter Pills */}
+          {/* Header + + Icon + Filter Pills */}
           <div className="potion-reminders-header">
-            <h1 className="potion-home-title">Reminders</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <h1 className="potion-home-title">Reminders</h1>
+              <button
+                type="button"
+                className="potion-create-btn"
+                title="Add Reminder"
+                onClick={() => setComposerOpen(true)}
+              >
+                <PlusIcon size={14} />
+              </button>
+            </div>
             <div className="potion-reminders-filters">
               {(
                 [
@@ -155,120 +167,146 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
             </div>
           </div>
 
-          {/* Simple 1-Bar Quick Add */}
-          <form className="potion-rem-composer" onSubmit={handleAdd}>
-            <input
-              type="text"
-              className="potion-rem-input"
-              placeholder="Add a reminder and press Enter…"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-
-            <div className="potion-rem-composer-bottom">
-              <div className="potion-rem-controls-left">
-                <input
-                  type="date"
-                  className="potion-rem-chip-input"
-                  value={dueDate}
-                  aria-label="Due date"
-                  onChange={(e) => setDueDate(e.target.value)}
-                />
-                <input
-                  type="time"
-                  className="potion-rem-chip-input"
-                  value={dueTime}
-                  aria-label="Due time"
-                  onChange={(e) => setDueTime(e.target.value)}
-                />
-                <div className="potion-rem-colors" role="radiogroup" aria-label="Reminder color">
-                  {COLORS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className={`potion-rem-dot${color === c.id ? ' is-selected' : ''}`}
-                      style={{ background: c.hex }}
-                      title={c.label}
-                      onClick={() => setColor(c.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="potion-btn-primary"
-                style={{ height: 32, padding: '0 14px', fontSize: 12.5 }}
-                disabled={!title.trim()}
-              >
-                <PlusIcon size={13} /> Add
-              </button>
-            </div>
-          </form>
-
           {/* Reminder List */}
-          {visible.length === 0 ? (
-            <div className="potion-rem-empty">
-              <BellIcon size={24} />
-              <span>
-                {filter === 'completed'
-                  ? 'No completed reminders yet.'
-                  : 'All clear — add a reminder above.'}
-              </span>
-            </div>
-          ) : (
-            <div className="potion-rem-list">
-              {visible.map((rem) => {
-                const due = formatDue(rem.dueDate, rem.dueTime, todayIso);
-                return (
-                  <div
-                    key={rem.id}
-                    className={`potion-rem-item color-${rem.color}${rem.done ? ' is-done' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className={`potion-rem-check${rem.done ? ' is-checked' : ''}`}
-                      aria-label={rem.done ? 'Mark incomplete' : 'Mark complete'}
-                      onClick={() => toggleDone(rem.id)}
-                    >
-                      {rem.done && '✓'}
-                    </button>
-
-                    <div className="potion-rem-body">
-                      <div className="potion-rem-title">{rem.title}</div>
-                      {due && (
-                        <div className={`potion-rem-due${due.overdue && !rem.done ? ' is-overdue' : ''}`}>
-                          {due.label}
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="potion-rem-del"
-                      title="Delete reminder"
-                      onClick={() => deleteReminder(rem.id)}
-                    >
-                      <CloseIcon size={12} />
-                    </button>
-                  </div>
-                );
-              })}
-
-              {filter === 'completed' && completedCount > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+          <div className="potion-rem-list">
+            {visible.map((rem) => {
+              const due = formatDue(rem.dueDate, rem.dueTime, todayIso);
+              return (
+                <div
+                  key={rem.id}
+                  className={`potion-rem-item color-${rem.color}${rem.done ? ' is-done' : ''}`}
+                >
                   <button
                     type="button"
-                    className="potion-btn-secondary"
-                    style={{ height: 30, fontSize: 12 }}
-                    onClick={clearCompleted}
+                    className={`potion-rem-check${rem.done ? ' is-checked' : ''}`}
+                    aria-label={rem.done ? 'Mark incomplete' : 'Mark complete'}
+                    onClick={() => toggleDone(rem.id)}
                   >
-                    Clear completed
+                    {rem.done && '✓'}
+                  </button>
+
+                  <div className="potion-rem-body">
+                    <div className="potion-rem-title">{rem.title}</div>
+                    {due && (
+                      <div className={`potion-rem-due${due.overdue && !rem.done ? ' is-overdue' : ''}`}>
+                        {due.label}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="potion-rem-del"
+                    title="Delete reminder"
+                    onClick={() => deleteReminder(rem.id)}
+                  >
+                    <CloseIcon size={12} />
                   </button>
                 </div>
-              )}
-            </div>
-          )}
+              );
+            })}
+
+            {visible.length === 0 && !composerOpen && (
+              <div className="potion-rem-empty">
+                <BellIcon size={22} />
+                <span>
+                  {filter === 'completed'
+                    ? 'No completed reminders yet.'
+                    : 'All clear — click + to add a reminder.'}
+                </span>
+              </div>
+            )}
+
+            {/* Collapsible Composer OR Dotted + Card below all reminders */}
+            {filter !== 'completed' &&
+              (composerOpen ? (
+                <form className="potion-rem-composer" onSubmit={handleAdd}>
+                  <input
+                    type="text"
+                    autoFocus
+                    className="potion-rem-input"
+                    placeholder="Add a reminder and press Enter…"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setComposerOpen(false);
+                    }}
+                  />
+
+                  <div className="potion-rem-composer-bottom">
+                    <div className="potion-rem-controls-left">
+                      <input
+                        type="date"
+                        className="potion-rem-chip-input"
+                        value={dueDate}
+                        aria-label="Due date"
+                        onChange={(e) => setDueDate(e.target.value)}
+                      />
+                      <input
+                        type="time"
+                        className="potion-rem-chip-input"
+                        value={dueTime}
+                        aria-label="Due time"
+                        onChange={(e) => setDueTime(e.target.value)}
+                      />
+                      <div className="potion-rem-colors" role="radiogroup" aria-label="Reminder color">
+                        {COLORS.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={`potion-rem-dot${color === c.id ? ' is-selected' : ''}`}
+                            style={{ background: c.hex }}
+                            title={c.label}
+                            onClick={() => setColor(c.id)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="potion-btn-secondary"
+                        style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+                        onClick={() => setComposerOpen(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="potion-btn-primary"
+                        style={{ height: 32, padding: '0 14px', fontSize: 12.5 }}
+                        disabled={!title.trim()}
+                      >
+                        <PlusIcon size={13} /> Add
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="potion-rem-dotted-add"
+                  onClick={() => setComposerOpen(true)}
+                >
+                  <PlusIcon size={15} />
+                  <span>Add reminder</span>
+                </button>
+              ))}
+
+            {filter === 'completed' && completedCount > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="potion-btn-secondary"
+                  style={{ height: 30, fontSize: 12 }}
+                  onClick={clearCompleted}
+                >
+                  Clear completed
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </main>
