@@ -4,6 +4,7 @@ export type PotionTheme = 'cloud' | 'obsidian' | 'parchment';
 export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
+export type PotionLayoutMode = 'classic' | 'dock';
 export type NoteViewMode = 'edit' | 'preview';
 export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard' | 'reader' | 'kanban';
 
@@ -220,6 +221,7 @@ export interface PotionConfig {
   font: PotionFont;
   measure: PotionMeasure;
   glassIntensity: GlassIntensity;
+  layoutMode?: PotionLayoutMode;
   bookmarks: string[];
   spaces?: PotionSpace[];
   activeSpaceId?: string;

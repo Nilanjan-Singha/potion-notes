@@ -227,6 +227,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {section === 'appearance' && (
               <div className="potion-settings-list">
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Potion Layout</div>
+                    <div className="potion-setting-desc">
+                      Choose between the Classic sidebar layout or a macOS-style floating liquid-glass Dock.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    <button
+                      type="button"
+                      className={(config.layoutMode || 'classic') === 'classic' ? 'is-active' : ''}
+                      onClick={() => onUpdate({ layoutMode: 'classic' })}
+                    >
+                      Classic
+                    </button>
+                    <button
+                      type="button"
+                      className={config.layoutMode === 'dock' ? 'is-active' : ''}
+                      onClick={() => onUpdate({ layoutMode: 'dock' })}
+                    >
+                      Dock
+                    </button>
+                  </div>
+                </div>
+
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-info">
                     <div className="potion-setting-name">Color theme</div>

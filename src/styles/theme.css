@@ -6107,3 +6107,236 @@ html, body, #root {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* ─── macOS Liquid-Glass Floating Dock Layout ────────────────── */
+.potion-shell[data-potion-layout='dock'] .potion-home-scroll,
+.potion-shell[data-potion-layout='dock'] .potion-canvas-scroll,
+.potion-shell[data-potion-layout='dock'] .potion-mb-scroll,
+.potion-shell[data-potion-layout='dock'] .potion-kb-board-scroll {
+  padding-bottom: 108px;
+}
+
+.potion-dock-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+}
+
+.potion-dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 995;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.potion-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 22px;
+  background: rgba(24, 25, 31, 0.74);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.14) inset;
+}
+
+[data-potion-theme='cloud'] .potion-dock,
+[data-potion-theme='parchment'] .potion-dock {
+  background: rgba(255, 255, 255, 0.76);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow:
+    0 16px 40px rgba(15, 23, 42, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+}
+
+.potion-dock-item {
+  position: relative;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 9px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+[data-potion-theme='cloud'] .potion-dock-item,
+[data-potion-theme='parchment'] .potion-dock-item {
+  background: rgba(15, 23, 42, 0.045);
+}
+
+.potion-dock-item:hover {
+  transform: translateY(-6px) scale(1.16);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+  z-index: 2;
+}
+
+.potion-dock-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(217, 164, 65, 0.35);
+}
+
+.potion-dock-item.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.potion-dock-item.is-accent {
+  background: var(--accent);
+  color: #141418;
+}
+
+.potion-dock-item.is-accent:hover {
+  background: var(--accent);
+  color: #141418;
+}
+
+/* Floating Tooltip on Dock Icon Hover */
+.potion-dock-item::before {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: var(--shadow-md);
+  transition: opacity 130ms ease, transform 130ms ease;
+}
+
+.potion-dock-item:hover::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.potion-dock-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--border-strong);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.potion-dock-space-orb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.potion-dock-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #141418;
+  font-size: 9.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-dock-item.has-timer {
+  padding: 0 11px;
+}
+
+.potion-dock-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.potion-dock-popover {
+  pointer-events: auto;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  min-width: 210px;
+  max-width: 260px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: potionSlideUp 130ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.potion-dock-pop-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  padding: 5px 9px 3px;
+}
+
+.potion-dock-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.potion-dock-pop-item:hover,
+.potion-dock-pop-item.is-active {
+  background: var(--bg-hover);
+}

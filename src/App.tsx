@@ -46,6 +46,7 @@ import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
+import { FloatingDock } from './components/FloatingDock';
 import {
   CloseIcon,
   EditPencilIcon,
@@ -1335,13 +1336,15 @@ export const App: React.FC = () => {
     ? config.vaultPath.split(/[\\/]/).filter(Boolean).pop() || 'Vault'
     : 'No Vault';
 
+  const isDockLayout = config.layoutMode === 'dock';
+
   if (!ready) return null;
 
   return (
-    <div className="potion-shell">
+    <div className="potion-shell" data-potion-layout={isDockLayout ? 'dock' : 'classic'}>
       <TopBar
         isElectron={isElectron}
-        leftOpen={leftOpen}
+        leftOpen={!isDockLayout && leftOpen}
         rightOpen={rightOpen}
         splitOpen={splitOpen}
         showHome={activeView === 'all-docs'}
@@ -1349,7 +1352,14 @@ export const App: React.FC = () => {
         tabs={tabs}
         activeTabPath={activeTabPath}
         maximized={maximized}
-        onToggleLeft={() => setLeftOpen((v) => !v)}
+        onToggleLeft={() => {
+          if (isDockLayout) {
+            void updateConfig({ layoutMode: 'classic' });
+            setLeftOpen(true);
+          } else {
+            setLeftOpen((v) => !v);
+          }
+        }}
         onToggleRight={() => setRightOpen((v) => !v)}
         onToggleSplit={handleToggleSplit}
         onToggleHome={() =>
@@ -1378,7 +1388,7 @@ export const App: React.FC = () => {
       />
 
       <div className="potion-body">
-        {leftOpen && (
+        {!isDockLayout && leftOpen && (
           <>
             <Sidebar
               width={sidebarWidth}
@@ -2049,6 +2059,39 @@ export const App: React.FC = () => {
         />
       )}
 
+      {isDockLayout && (
+        <FloatingDock
+          spaces={spaces}
+          activeSpace={activeSpace}
+          activeView={activeView}
+          tree={spaceTree}
+          bookmarks={config.bookmarks}
+          taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
+          reminderCount={reminders.filter((r) => r.spaceId === activeSpace.id && !r.done).length}
+          trackerCount={trackerItems.filter((i) => i.spaceId === activeSpace.id).length}
+          archivedCount={archivedItems.length}
+          deletedCount={trashItems.length}
+          focusTimer={focusTimer}
+          onSelectView={(v) => setActiveView(v)}
+          onSelectSpace={handleSelectSpace}
+          onOpenNote={(p) => void openNote(p)}
+          onNewNote={() => void handleCreateNote(null)}
+          onNewDailyNote={() => void handleCreateDailyNote()}
+          onNewWhiteboard={() => void handleCreateWhiteboard(null)}
+          onNewDatabase={() => void handleCreateDatabase(null)}
+          onNewMoodboard={() => void handleCreateMoodboard(null)}
+          onNewReader={() => void handleCreateReader(null)}
+          onNewKanban={() => void handleCreateKanban(null)}
+          onNewFolder={() => void handleCreateFolder(null)}
+          onOpenPalette={() => setShowPalette(true)}
+          onOpenSettings={() => setShowSettings(true)}
+          onSwitchToClassic={() => {
+            void updateConfig({ layoutMode: 'classic' });
+            setLeftOpen(true);
+          }}
+        />
+      )}
+
       {showPalette && (
         <CommandPalette
           tree={spaceTree}
@@ -2056,6 +2099,7 @@ export const App: React.FC = () => {
           activeSpace={activeSpace}
           trackerItems={trackerItems}
           theme={config.theme}
+          layoutMode={config.layoutMode || 'classic'}
           focusRunning={focusTimer.status === 'running'}
           onClose={() => setShowPalette(false)}
           onOpenNote={(p, inSplit) => {
@@ -2065,6 +2109,7 @@ export const App: React.FC = () => {
           onNavigateView={(v) => setActiveView(v)}
           onSelectSpace={handleSelectSpace}
           onChangeTheme={(t) => void updateConfig({ theme: t })}
+          onChangeLayoutMode={(mode) => void updateConfig({ layoutMode: mode })}
           onCreateNote={() => void handleCreateNote(null)}
           onCreateDailyNote={() => void handleCreateDailyNote()}
           onCreateWhiteboard={() => void handleCreateWhiteboard(null)}

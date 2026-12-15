@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   MediaTrackerItem,
+  PotionLayoutMode,
   PotionSpace,
   PotionTheme,
   VaultFileNode,
@@ -37,12 +38,14 @@ interface CommandPaletteProps {
   activeSpace: PotionSpace;
   trackerItems: MediaTrackerItem[];
   theme: PotionTheme;
+  layoutMode: PotionLayoutMode;
   focusRunning: boolean;
   onClose: () => void;
   onOpenNote: (path: string, inSplit?: boolean) => void;
   onNavigateView: (view: WorkspaceView) => void;
   onSelectSpace: (spaceId: string) => void;
   onChangeTheme: (theme: PotionTheme) => void;
+  onChangeLayoutMode: (mode: PotionLayoutMode) => void;
   onCreateNote: () => void;
   onCreateDailyNote: () => void;
   onCreateWhiteboard: () => void;
@@ -100,12 +103,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   activeSpace,
   trackerItems,
   theme,
+  layoutMode,
   focusRunning,
   onClose,
   onOpenNote,
   onNavigateView,
   onSelectSpace,
   onChangeTheme,
+  onChangeLayoutMode,
   onCreateNote,
   onCreateDailyNote,
   onCreateWhiteboard,
@@ -346,6 +351,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     // Actions & Themes
     items.push(
       {
+        id: 'layout:toggle',
+        group: 'Actions & Themes',
+        label:
+          layoutMode === 'dock'
+            ? 'Layout: Switch to Classic Sidebar'
+            : 'Layout: Switch to Floating Dock',
+        hint: layoutMode === 'dock' ? 'Dock Active' : 'Classic Active',
+        keywords: 'layout dock classic sidebar mac floating switch style',
+        icon: <SidebarLeftIcon size={14} />,
+        run: () => onChangeLayoutMode(layoutMode === 'dock' ? 'classic' : 'dock'),
+      },
+      {
         id: 'act:focus',
         group: 'Actions & Themes',
         label: focusRunning ? 'Pause Focus Timer' : 'Start Focus Timer',
@@ -415,11 +432,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     activeSpace,
     trackerItems,
     theme,
+    layoutMode,
     focusRunning,
     onOpenNote,
     onNavigateView,
     onSelectSpace,
     onChangeTheme,
+    onChangeLayoutMode,
     onCreateNote,
     onCreateDailyNote,
     onCreateWhiteboard,
