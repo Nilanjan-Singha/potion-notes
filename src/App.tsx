@@ -10,6 +10,8 @@ import type {
   NoteViewMode,
   PotionConfig,
   PotionSpace,
+  ReaderHighlight,
+  ReaderSceneData,
   SearchResult,
   VaultNode,
   WhiteboardSceneData,
@@ -21,6 +23,7 @@ import {
   encodeDatabaseContent,
   encodeMoodboardContent,
   encodeNoteContent,
+  encodeReaderContent,
   encodeWhiteboardContent,
   extractNoteStats,
   extractOutline,
@@ -52,6 +55,7 @@ import { useFocusTimer } from './hooks/useFocusTimer';
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
 const MoodboardCanvas = React.lazy(() => import('./components/MoodboardCanvas'));
+const ReaderCanvas = React.lazy(() => import('./components/ReaderCanvas'));
 
 const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
 
@@ -248,6 +252,7 @@ export const App: React.FC = () => {
         whiteboardData: decoded.whiteboardData,
         databaseData: decoded.databaseData,
         moodboardData: decoded.moodboardData,
+        readerData: decoded.readerData,
         mtimeMs: res.mtimeMs,
         birthtimeMs: res.birthtimeMs,
         loaded: true,
@@ -496,6 +501,18 @@ export const App: React.FC = () => {
     [scheduleWrite]
   );
 
+  const handleChangeReaderFor = useCallback(
+    (targetPath: string, readerData: ReaderSceneData, tags: string[]) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, readerData, dirty: true } : t
+        )
+      );
+      scheduleWrite(targetPath, () => encodeReaderContent(readerData, tags), 350);
+    },
+    [scheduleWrite]
+  );
+
   const handleChangeModeFor = useCallback((targetPath: string, mode: NoteViewMode) => {
     setTabs((prev) =>
       prev.map((t) => (t.path === targetPath ? { ...t, mode } : t))
@@ -668,6 +685,77 @@ export const App: React.FC = () => {
       setActiveView('editor');
     },
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
+  );
+
+  const handleCreateReader = useCallback(
+    async (folderPath?: string | null, openInRightSplit = false) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const initialReader: ReaderSceneData = { sourceType: 'empty', highlights: [] };
+      const initialTags = ['Reader'];
+      const created = await api.createNote({
+        folderPath: folderPath ?? activeSpaceRootPath,
+        title: 'Untitled Reader',
+        initialContent: encodeReaderContent(initialReader, initialTags),
+      });
+      await refreshTree();
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'reader',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: { blocks: [] },
+        readerData: initialReader,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      if (openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
+      setActiveView('editor');
+    },
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
+  );
+
+  const handleExtractHighlightsToNote = useCallback(
+    async (title: string, sourceUrl: string | undefined, highlights: ReaderHighlight[]) => {
+      const blocks: EditorJSData['blocks'] = [];
+      if (sourceUrl) {
+        blocks.push({
+          type: 'paragraph',
+          data: { text: `Source: <a href="${sourceUrl}">${sourceUrl}</a>` },
+        });
+      }
+      blocks.push({ type: 'header', data: { text: 'Extracted Highlights', level: 2 } });
+      for (const h of highlights) {
+        blocks.push({
+          type: 'quote',
+          data: { text: h.text, caption: h.page || '' },
+        });
+        if (h.note?.trim()) {
+          blocks.push({
+            type: 'paragraph',
+            data: { text: h.note.trim() },
+          });
+        }
+      }
+      await handleCreateNote(null, `Highlights — ${title}`, {
+        tags: ['Highlights', 'Reading'],
+        data: { blocks },
+        openInRightSplit: true,
+      });
+    },
+    [handleCreateNote]
   );
 
   const handleOpenEventNote = useCallback(
@@ -1117,6 +1205,7 @@ export const App: React.FC = () => {
         onNewWhiteboard={() => void handleCreateWhiteboard(null)}
         onNewDatabase={() => void handleCreateDatabase(null)}
         onNewMoodboard={() => void handleCreateMoodboard(null)}
+        onNewReader={() => void handleCreateReader(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
@@ -1187,6 +1276,7 @@ export const App: React.FC = () => {
             onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateMoodboard={(folder) => void handleCreateMoodboard(folder)}
+            onCreateReader={(folder) => void handleCreateReader(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
             onMoveEntry={handleMoveEntry}
           />
@@ -1327,6 +1417,37 @@ export const App: React.FC = () => {
                     }
                     onFetchMetadata={(url) => api.fetchMetadata(url)}
                     onRenameMoodboard={async (newTitle) => {
+                      await handleRenameEntry(activeTab.path, newTitle);
+                    }}
+                    onTogglePin={() => {
+                      setTabs((prev) =>
+                        prev.map((t) =>
+                          t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                        )
+                      );
+                    }}
+                    onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  />
+                </Suspense>
+              ) : activeTab.kind === 'reader' ? (
+                <Suspense
+                  fallback={
+                    <main className="potion-workspace">
+                      <div className="potion-empty-state">
+                        <p>Loading reader…</p>
+                      </div>
+                    </main>
+                  }
+                >
+                  <ReaderCanvas
+                    tab={activeTab}
+                    isStarred={config.bookmarks.includes(activeTab.path)}
+                    onChangeReader={(rd) =>
+                      handleChangeReaderFor(activeTab.path, rd, activeTab.tags)
+                    }
+                    onFetchArticle={(url) => api.fetchArticle(url)}
+                    onExtractToNote={handleExtractHighlightsToNote}
+                    onRenameReader={async (newTitle) => {
                       await handleRenameEntry(activeTab.path, newTitle);
                     }}
                     onTogglePin={() => {
@@ -1549,6 +1670,37 @@ export const App: React.FC = () => {
                         }
                         onFetchMetadata={(url) => api.fetchMetadata(url)}
                         onRenameMoodboard={async (newTitle) => {
+                          await handleRenameEntry(splitTab.path, newTitle);
+                        }}
+                        onTogglePin={() => {
+                          setTabs((prev) =>
+                            prev.map((t) =>
+                              t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                            )
+                          );
+                        }}
+                        onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      />
+                    </Suspense>
+                  ) : splitTab.kind === 'reader' ? (
+                    <Suspense
+                      fallback={
+                        <main className="potion-workspace">
+                          <div className="potion-empty-state">
+                            <p>Loading reader…</p>
+                          </div>
+                        </main>
+                      }
+                    >
+                      <ReaderCanvas
+                        tab={splitTab}
+                        isStarred={config.bookmarks.includes(splitTab.path)}
+                        onChangeReader={(rd) =>
+                          handleChangeReaderFor(splitTab.path, rd, splitTab.tags)
+                        }
+                        onFetchArticle={(url) => api.fetchArticle(url)}
+                        onExtractToNote={handleExtractHighlightsToNote}
+                        onRenameReader={async (newTitle) => {
                           await handleRenameEntry(splitTab.path, newTitle);
                         }}
                         onTogglePin={() => {

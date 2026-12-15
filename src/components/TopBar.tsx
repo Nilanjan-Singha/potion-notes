@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { NoteTab } from '../types';
 import {
+  BookOpenIcon,
   CalendarIcon,
   CloseIcon,
   FileTextIcon,
@@ -48,6 +49,7 @@ interface TopBarProps {
   onNewWhiteboard: () => void;
   onNewDatabase: () => void;
   onNewMoodboard: () => void;
+  onNewReader: () => void;
   onNewFolder: () => void;
   onWindowControl: (action: 'minimize' | 'maximize' | 'close') => void;
 }
@@ -75,6 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewWhiteboard,
   onNewDatabase,
   onNewMoodboard,
+  onNewReader,
   onNewFolder,
   onWindowControl,
 }) => {
@@ -216,6 +219,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <MoodboardIcon size={13} />
           <span>Mood</span>
+        </button>
+
+        <button
+          type="button"
+          className="potion-quick-tool-btn"
+          title="New PDF & Article Reader"
+          onClick={onNewReader}
+        >
+          <BookOpenIcon size={13} />
+          <span>Reader</span>
         </button>
 
         <button
@@ -383,6 +396,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <MoodboardIcon size={13} />
                 </span>
                 <span>Moodboard</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewReader();
+                }}
+              >
+                <span className="potion-create-icon c-reader">
+                  <BookOpenIcon size={13} />
+                </span>
+                <span>PDF / Article Reader</span>
               </button>
 
               <button

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { PotionSpace, VaultFolderNode, VaultNode } from '../types';
 import { formatRelativeTime } from '../utils/noteCodec';
 import {
+  BookOpenIcon,
   FileTextIcon,
   FolderIcon,
   GridIcon,
@@ -25,6 +26,7 @@ interface HomeViewProps {
   onCreateWhiteboard: (folderPath?: string | null) => void;
   onCreateDatabase: (folderPath?: string | null) => void;
   onCreateMoodboard: (folderPath?: string | null) => void;
+  onCreateReader: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
 }
@@ -43,7 +45,10 @@ function findFolderByPath(nodes: VaultNode[], targetPath: string): VaultFolderNo
   return null;
 }
 
-function detectKind(name: string, rawPreview?: string): 'whiteboard' | 'database' | 'moodboard' | 'note' {
+function detectKind(
+  name: string,
+  rawPreview?: string
+): 'whiteboard' | 'database' | 'moodboard' | 'reader' | 'note' {
   if (rawPreview?.includes('type: whiteboard') || /whiteboard|sketch/i.test(name)) {
     return 'whiteboard';
   }
@@ -52,6 +57,9 @@ function detectKind(name: string, rawPreview?: string): 'whiteboard' | 'database
   }
   if (rawPreview?.includes('type: moodboard') || /moodboard/i.test(name)) {
     return 'moodboard';
+  }
+  if (rawPreview?.includes('type: reader') || /reader/i.test(name)) {
+    return 'reader';
   }
   return 'note';
 }
@@ -76,6 +84,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateWhiteboard,
   onCreateDatabase,
   onCreateMoodboard,
+  onCreateReader,
   onCreateFolder,
   onMoveEntry,
 }) => {
@@ -307,6 +316,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     className="potion-quick-card"
+                    onClick={() => onCreateReader(targetFolder)}
+                  >
+                    <BookOpenIcon size={17} />
+                    <span>PDF / Reader</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-quick-card"
                     onClick={() => onCreateFolder(targetFolder)}
                   >
                     <NewFolderIcon size={17} />
@@ -428,6 +445,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <div className="potion-craft-visual is-board">
                           <MoodboardIcon size={24} />
                           <span>Moodboard</span>
+                        </div>
+                      ) : kind === 'reader' ? (
+                        <div className="potion-craft-visual is-board">
+                          <BookOpenIcon size={24} />
+                          <span>Reader</span>
                         </div>
                       ) : kind === 'database' ? (
                         <div className="potion-craft-visual is-db">

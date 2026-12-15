@@ -1961,6 +1961,254 @@ html, body, #root {
   border-color: var(--border-strong);
 }
 
+/* ─── PDF / Article Reader Canvas & Highlights ───────────────── */
+.potion-reader-workspace {
+  overflow: hidden;
+  position: relative;
+}
+
+.potion-reader-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.potion-reader-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.potion-reader-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.potion-reader-empty h2,
+.potion-reader-empty h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+}
+
+.potion-reader-empty p {
+  margin: 0;
+  max-width: 460px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.potion-reader-url-form {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  gap: 8px;
+}
+
+.potion-pdf-frame {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #1a1a1e;
+}
+
+.potion-reader-article-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 40px 48px 100px;
+  user-select: text;
+}
+
+.potion-reader-article {
+  max-width: 680px;
+  margin: 0 auto;
+  color: var(--text-primary);
+  line-height: 1.82;
+}
+
+.potion-reader-source-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.potion-reader-h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.potion-reader-tip {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-reader-h2 {
+  margin: 28px 0 10px;
+  font-size: 1.28em;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.potion-reader-p {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+}
+
+.potion-reader-quote {
+  margin: 20px 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--callout-bg);
+  border-radius: 0 8px 8px 0;
+  color: var(--callout-text);
+  font-style: italic;
+}
+
+.potion-hl {
+  border-radius: 4px;
+  padding: 1px 3px;
+  color: inherit;
+}
+
+.potion-hl.hl-amber { background: rgba(251, 191, 36, 0.32); }
+.potion-hl.hl-emerald { background: rgba(52, 211, 153, 0.28); }
+.potion-hl.hl-sky { background: rgba(56, 189, 248, 0.28); }
+.potion-hl.hl-rose { background: rgba(251, 113, 133, 0.28); }
+
+.potion-hl-popover {
+  position: fixed;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--bg-popover);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  z-index: 9999;
+}
+
+/* Right Margin Annotations Rail */
+.potion-reader-rail {
+  width: 295px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  padding: 14px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.potion-reader-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.potion-reader-manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.potion-reader-note-input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: var(--font-sans);
+  outline: none;
+  resize: vertical;
+}
+
+.potion-reader-hl-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.potion-reader-hl-card {
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-left: 3.5px solid var(--hl-c, #fbbf24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-reader-hl-card.hl-amber { --hl-c: #fbbf24; }
+.potion-reader-hl-card.hl-emerald { --hl-c: #34d399; }
+.potion-reader-hl-card.hl-sky { --hl-c: #38bdf8; }
+.potion-reader-hl-card.hl-rose { --hl-c: #fb7185; }
+
+.potion-reader-hl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.potion-reader-hl-quote {
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.potion-reader-margin-edit {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.8px;
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.potion-create-icon.c-reader { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+
 /* ─── Moodboard Masonry Canvas (Memo / MyMind Inspired) ──────── */
 .potion-mb-workspace {
   overflow: hidden;

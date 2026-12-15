@@ -362,6 +362,13 @@ export const StickyNoteIcon: React.FC<IconProps> = ({ size = 15, className }) =>
   </svg>
 );
 
+export const BookOpenIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M2.5 5.5A2.5 2.5 0 0 1 5 3h5.5a2 2 0 0 1 1.5.7A2 2 0 0 1 13.5 3H19a2.5 2.5 0 0 1 2.5 2.5v13a1.5 1.5 0 0 1-1.5 1.5h-6.5a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7H4a1.5 1.5 0 0 1-1.5-1.5v-13Z" />
+    <path d="M12 4v16" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
