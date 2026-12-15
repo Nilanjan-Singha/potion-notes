@@ -133,19 +133,9 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
     <main className="potion-workspace">
       <div className="potion-reminders-scroll">
         <div className="potion-reminders-inner">
-          {/* Header + + Icon + Filter Pills */}
+          {/* Header + Filter Pills */}
           <div className="potion-reminders-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h1 className="potion-home-title">Reminders</h1>
-              <button
-                type="button"
-                className="potion-create-btn"
-                title="Add Reminder"
-                onClick={() => setComposerOpen(true)}
-              >
-                <PlusIcon size={14} />
-              </button>
-            </div>
+            <h1 className="potion-home-title">Reminders</h1>
             <div className="potion-reminders-filters">
               {(
                 [
