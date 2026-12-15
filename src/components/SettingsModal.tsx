@@ -1,22 +1,96 @@
-import React from 'react';
-import type { GlassIntensity, PotionConfig, PotionFont, PotionMeasure, PotionTheme } from '../types';
-import { CloseIcon, FolderIcon } from './Icons';
+import React, { useMemo, useState } from 'react';
+import {
+  ALL_MANAGED_BLOCKS,
+  BLOCK_CATALOG,
+  ESSENTIAL_BLOCKS,
+} from '../config/editorBlocks';
+import type {
+  GlassIntensity,
+  NoteViewMode,
+  PotionConfig,
+  PotionFont,
+  PotionMeasure,
+  PotionTheme,
+} from '../types';
+import { CloseIcon, FolderIcon, PotionLogo } from './Icons';
 
 interface SettingsModalProps {
   config: PotionConfig;
+  isElectron: boolean;
   onUpdate: (patch: Partial<PotionConfig>) => void;
   onChooseVault: () => void;
   onSwitchVault: (vaultPath: string) => void;
+  onOpenTour: () => void;
   onClose: () => void;
 }
 
+type SettingsSection =
+  | 'general'
+  | 'appearance'
+  | 'blocks'
+  | 'storage'
+  | 'hotkeys'
+  | 'about';
+
+const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }[] }[] = [
+  {
+    group: 'Options',
+    items: [
+      { id: 'general', label: 'General' },
+      { id: 'appearance', label: 'Appearance' },
+      { id: 'blocks', label: 'Editor & Blocks' },
+      { id: 'storage', label: 'Files & Cloud Storage' },
+      { id: 'hotkeys', label: 'Hotkeys' },
+    ],
+  },
+  {
+    group: 'Application',
+    items: [{ id: 'about', label: 'About Potion' }],
+  },
+];
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   config,
+  isElectron,
   onUpdate,
   onChooseVault,
   onSwitchVault,
+  onOpenTour,
   onClose,
 }) => {
+  const [section, setSection] = useState<SettingsSection>('general');
+  const [blockSearch, setBlockSearch] = useState('');
+
+  const enabledSet = useMemo(
+    () => new Set(config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS),
+    [config.enabledBlocks]
+  );
+
+  const toggleBlock = (id: string) => {
+    const next = new Set(enabledSet);
+    if (next.has(id)) {
+      if (id === 'paragraph') return; // always keep paragraph
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    onUpdate({ enabledBlocks: Array.from(next) });
+  };
+
+  const filteredCatalog = useMemo(() => {
+    const q = blockSearch.trim().toLowerCase();
+    if (!q) return BLOCK_CATALOG;
+    return BLOCK_CATALOG.map((cat) => ({
+      ...cat,
+      items: cat.items.filter(
+        (i) =>
+          i.label.toLowerCase().includes(q) ||
+          i.description.toLowerCase().includes(q) ||
+          i.id.toLowerCase().includes(q)
+      ),
+    })).filter((c) => c.items.length > 0);
+  }, [blockSearch]);
+
   return (
     <div
       className="potion-modal-backdrop"
@@ -25,167 +99,412 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       aria-label="Potion Settings"
       onClick={onClose}
     >
-      <div className="potion-modal" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-        <div className="potion-modal-header">
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 700 }}>Appearance & Vault</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              Customize Liquid Glass surfaces, typography, and local storage
-            </div>
-          </div>
-          <button type="button" className="potion-icon-btn" onClick={onClose} aria-label="Close">
-            <CloseIcon size={14} />
-          </button>
-        </div>
-
-        <div className="potion-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--text-muted)', marginBottom: 8 }}>
-              THEME
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {(
-                [
-                  { id: 'cloud' as PotionTheme, label: 'Cloud Glass' },
-                  { id: 'obsidian' as PotionTheme, label: 'Obsidian Dark' },
-                  { id: 'parchment' as PotionTheme, label: 'Parchment' },
-                ]
-              ).map((t) => (
+      <div className="potion-settings-modal" onClick={(e) => e.stopPropagation()}>
+        {/* Left Navigation Rail (Obsidian style) */}
+        <nav className="potion-settings-nav" aria-label="Settings sections">
+          {NAV_GROUPS.map((g) => (
+            <div key={g.group} className="potion-settings-nav-group">
+              <div className="potion-settings-nav-heading">{g.group}</div>
+              {g.items.map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  className={config.theme === t.id ? 'potion-btn-primary' : 'potion-btn-secondary'}
-                  style={{ flex: 1, height: 34, fontSize: 12.5 }}
-                  onClick={() => onUpdate({ theme: t.id })}
+                  className={`potion-settings-nav-item${section === item.id ? ' is-active' : ''}`}
+                  onClick={() => setSection(item.id)}
                 >
-                  {t.label}
+                  {item.label}
                 </button>
               ))}
             </div>
+          ))}
+        </nav>
+
+        {/* Right Scrollable Settings Content */}
+        <div className="potion-settings-content">
+          <div className="potion-settings-topbar">
+            <h2 className="potion-settings-title">
+              {section === 'general' && 'General'}
+              {section === 'appearance' && 'Appearance'}
+              {section === 'blocks' && 'Editor & Blocks'}
+              {section === 'storage' && 'Files & Cloud Storage'}
+              {section === 'hotkeys' && 'Hotkeys'}
+              {section === 'about' && 'About Potion'}
+            </h2>
+            <button type="button" className="potion-icon-btn" onClick={onClose} aria-label="Close settings">
+              <CloseIcon size={14} />
+            </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--text-muted)', marginBottom: 8 }}>
-                TYPOGRAPHY
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {(['sans', 'serif', 'mono'] as PotionFont[]).map((f) => (
+          <div className="potion-settings-scroll">
+            {section === 'general' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Default note view</div>
+                    <div className="potion-setting-desc">
+                      Choose whether newly opened notes start in Editing or Preview mode.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    {(['edit', 'preview'] as NoteViewMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={(config.defaultMode || 'edit') === m ? 'is-active' : ''}
+                        onClick={() => onUpdate({ defaultMode: m })}
+                      >
+                        {m === 'edit' ? 'Edit' : 'Preview'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Auto-save delay</div>
+                    <div className="potion-setting-desc">
+                      How quickly changes write to your local Markdown file after typing pauses.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    {[
+                      { ms: 300, label: 'Fast' },
+                      { ms: 600, label: 'Balanced' },
+                      { ms: 1500, label: 'Relaxed' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.ms}
+                        type="button"
+                        className={(config.autoSaveMs || 400) === opt.ms ? 'is-active' : ''}
+                        onClick={() => onUpdate({ autoSaveMs: opt.ms })}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Show bottom status bar</div>
+                    <div className="potion-setting-desc">
+                      Display save indicator, Edit/Preview toggle, and live word/character counts.
+                    </div>
+                  </div>
                   <button
-                    key={f}
                     type="button"
-                    className={config.font === f ? 'potion-btn-primary' : 'potion-btn-secondary'}
-                    style={{ flex: 1, height: 32, fontSize: 12, textTransform: 'capitalize' }}
-                    onClick={() => onUpdate({ font: f })}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-            </div>
+                    role="switch"
+                    aria-checked={config.showStatusBar !== false}
+                    className={`potion-switch${config.showStatusBar !== false ? ' is-on' : ''}`}
+                    onClick={() => onUpdate({ showStatusBar: config.showStatusBar === false })}
+                  />
+                </div>
 
-            <div>
-              <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--text-muted)', marginBottom: 8 }}>
-                LINE WIDTH
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {(['narrow', 'standard', 'wide'] as PotionMeasure[]).map((m) => (
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Quick onboarding tour</div>
+                    <div className="potion-setting-desc">
+                      Re-open the welcome guide and workspace folder setup wizard.
+                    </div>
+                  </div>
                   <button
-                    key={m}
                     type="button"
-                    className={config.measure === m ? 'potion-btn-primary' : 'potion-btn-secondary'}
-                    style={{ flex: 1, height: 32, fontSize: 12, textTransform: 'capitalize' }}
-                    onClick={() => onUpdate({ measure: m })}
+                    className="potion-btn-secondary"
+                    style={{ height: 32, fontSize: 12.5 }}
+                    onClick={() => {
+                      onClose();
+                      onOpenTour();
+                    }}
                   >
-                    {m}
+                    Open Tour
                   </button>
-                ))}
+                </div>
               </div>
-            </div>
-          </div>
+            )}
 
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--text-muted)', marginBottom: 8 }}>
-              LIQUID GLASS BLUR (WINDOWS MICA / ACRYLIC)
-            </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              {(['off', 'low', 'medium', 'high'] as GlassIntensity[]).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  className={config.glassIntensity === g ? 'potion-btn-primary' : 'potion-btn-secondary'}
-                  style={{ flex: 1, height: 32, fontSize: 12, textTransform: 'capitalize' }}
-                  onClick={() => onUpdate({ glassIntensity: g })}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-          </div>
+            {section === 'appearance' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Color theme</div>
+                    <div className="potion-setting-desc">
+                      Switch between Obsidian Dark editorial, Cloud Glass light, or warm Parchment.
+                    </div>
+                  </div>
+                  <div className="potion-theme-grid" style={{ width: '100%', marginTop: 8 }}>
+                    {(
+                      [
+                        {
+                          id: 'obsidian' as PotionTheme,
+                          label: 'Obsidian Dark',
+                          desc: 'Matte dark editorial',
+                          swatch: 'linear-gradient(135deg, #242429 0%, #17171a 60%, #26221a 100%)',
+                        },
+                        {
+                          id: 'cloud' as PotionTheme,
+                          label: 'Cloud Glass',
+                          desc: 'Luminous light frost',
+                          swatch: 'linear-gradient(135deg, #e7eefb 0%, #ffffff 60%, #edf1f7 100%)',
+                        },
+                        {
+                          id: 'parchment' as PotionTheme,
+                          label: 'Parchment',
+                          desc: 'Warm paper linen',
+                          swatch: 'linear-gradient(135deg, #f3e5cf 0%, #fdfbf7 60%, #f4ede2 100%)',
+                        },
+                      ]
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`potion-theme-card${config.theme === item.id ? ' is-selected' : ''}`}
+                        onClick={() => onUpdate({ theme: item.id })}
+                      >
+                        <div className="potion-theme-swatch" style={{ background: item.swatch }} />
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                          {item.label}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-          <div>
-            <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--text-muted)', marginBottom: 8 }}>
-              LOCAL VAULT FOLDER
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                padding: '10px 12px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 12.5,
-                  color: 'var(--text-primary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={config.vaultPath || ''}
-              >
-                {config.vaultPath || 'No folder selected'}
-              </span>
-              <button
-                type="button"
-                className="potion-btn-secondary"
-                style={{ height: 30, fontSize: 12, flexShrink: 0 }}
-                onClick={onChooseVault}
-              >
-                <FolderIcon size={13} /> Change…
-              </button>
-            </div>
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Liquid Glass blur</div>
+                    <div className="potion-setting-desc">
+                      Controls backdrop frost and Windows 11 Mica / Acrylic material intensity.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    {(['off', 'low', 'medium', 'high'] as GlassIntensity[]).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={config.glassIntensity === g ? 'is-active' : ''}
+                        onClick={() => onUpdate({ glassIntensity: g })}
+                      >
+                        {g[0].toUpperCase() + g.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-            {config.recentVaults.length > 1 && (
-              <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Recent folders</div>
-                {config.recentVaults
-                  .filter((p) => p !== config.vaultPath)
-                  .map((p) => (
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Typography</div>
+                    <div className="potion-setting-desc">
+                      Primary font family used across the writing canvas and preview mode.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    {(['sans', 'serif', 'mono'] as PotionFont[]).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={config.font === f ? 'is-active' : ''}
+                        onClick={() => onUpdate({ font: f })}
+                      >
+                        {f[0].toUpperCase() + f.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Readable line length</div>
+                    <div className="potion-setting-desc">
+                      Maximum width of note text for comfortable long-form reading.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    {(['narrow', 'standard', 'wide'] as PotionMeasure[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        className={config.measure === m ? 'is-active' : ''}
+                        onClick={() => onUpdate({ measure: m })}
+                      >
+                        {m[0].toUpperCase() + m.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {section === 'blocks' && (
+              <div className="potion-settings-list">
+                <div className="potion-blocks-toolbar">
+                  <input
+                    type="text"
+                    className="potion-settings-search"
+                    placeholder="Filter blocks (e.g. mermaid, kanban, code)..."
+                    value={blockSearch}
+                    onChange={(e) => setBlockSearch(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {enabledSet.size} / {ALL_MANAGED_BLOCKS.length} active
+                    </span>
                     <button
-                      key={p}
                       type="button"
-                      className="potion-search-item"
-                      onClick={() => onSwitchVault(p)}
+                      className="potion-btn-secondary"
+                      style={{ height: 30, fontSize: 12, padding: '0 10px' }}
+                      onClick={() => onUpdate({ enabledBlocks: ESSENTIAL_BLOCKS })}
                     >
-                      <span className="potion-search-item-title">{p.split(/[\\/]/).pop()}</span>
-                      <span className="potion-search-item-snippet">{p}</span>
+                      Essentials
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      className="potion-btn-secondary"
+                      style={{ height: 30, fontSize: 12, padding: '0 10px' }}
+                      onClick={() => onUpdate({ enabledBlocks: ALL_MANAGED_BLOCKS })}
+                    >
+                      Enable All
+                    </button>
+                  </div>
+                </div>
+
+                {filteredCatalog.map((cat) => (
+                  <div key={cat.id} className="potion-block-group">
+                    <div className="potion-block-group-title">{cat.label}</div>
+                    {cat.items.map((item) => {
+                      const active = enabledSet.has(item.id);
+                      return (
+                        <div key={item.id} className="potion-setting-row is-compact">
+                          <div className="potion-setting-info">
+                            <div className="potion-setting-name">
+                              {item.label}
+                              {item.essential && <span className="potion-essential-pill">Essential</span>}
+                            </div>
+                            <div className="potion-setting-desc">{item.description}</div>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={active}
+                            disabled={item.id === 'paragraph'}
+                            className={`potion-switch${active ? ' is-on' : ''}`}
+                            onClick={() => toggleBlock(item.id)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {section === 'storage' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Local Vault Folder</div>
+                    <div className="potion-setting-desc">
+                      All notes are stored as plain, future-proof Markdown files directly on disk.
+                    </div>
+                  </div>
+                  <div className="potion-vault-path-box">
+                    <span title={config.vaultPath || ''}>
+                      {config.vaultPath || 'No local folder selected'}
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-btn-secondary"
+                      style={{ height: 30, fontSize: 12, flexShrink: 0 }}
+                      onClick={onChooseVault}
+                    >
+                      <FolderIcon size={13} /> Change Folder…
+                    </button>
+                  </div>
+                </div>
+
+                {config.recentVaults.length > 1 && (
+                  <div className="potion-setting-row is-stacked">
+                    <div className="potion-setting-info">
+                      <div className="potion-setting-name">Recent Folders</div>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+                      {config.recentVaults
+                        .filter((p) => p !== config.vaultPath)
+                        .map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            className="potion-search-item"
+                            onClick={() => onSwitchVault(p)}
+                          >
+                            <span className="potion-search-item-title">{p.split(/[\\/]/).pop()}</span>
+                            <span className="potion-search-item-snippet">{p}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Cloud Sync</div>
+                    <div className="potion-setting-desc">
+                      Because Potion saves plain Markdown files locally, you can point your vault
+                      to any OneDrive, Google Drive, Dropbox, or Git-synced folder for automatic
+                      zero-lock-in cloud sync. Native end-to-end encrypted Potion Cloud is planned
+                      for a future release.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {section === 'hotkeys' && (
+              <div className="potion-settings-list">
+                {[
+                  ['New Note', 'Ctrl + N'],
+                  ['Toggle Edit / Preview Mode', 'Ctrl + E'],
+                  ['Search Workspace', 'Ctrl + F'],
+                  ['Recent Notes', 'Ctrl + R'],
+                  ['Toggle Left Sidebar', 'Ctrl + \\'],
+                  ['Close Active Tab', 'Ctrl + W'],
+                  ['Insert Block (Slash Menu)', '/'],
+                  ['Block Command Palette', 'Ctrl + K'],
+                ].map(([label, keys]) => (
+                  <div key={label} className="potion-setting-row is-compact">
+                    <div className="potion-setting-name">{label}</div>
+                    <kbd className="potion-hotkey-chip">{keys}</kbd>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {section === 'about' && (
+              <div className="potion-settings-list">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingBottom: 14, borderBottom: '1px solid var(--border-subtle)' }}>
+                  <PotionLogo size={38} />
+                  <div>
+                    <div style={{ fontSize: 17, fontWeight: 700 }}>Potion Notes</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                      Version 1.0.0 · Powered by nextgen-block-editor
+                    </div>
+                  </div>
+                </div>
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Runtime Mode</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    {isElectron ? 'Windows Desktop (Electron)' : 'Webapp Preview (Browser)'}
+                  </span>
+                </div>
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Storage Format</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    Local-first Markdown (.md) + YAML Frontmatter
+                  </span>
+                </div>
               </div>
             )}
           </div>
-        </div>
-
-        <div className="potion-modal-footer" style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className="potion-btn-primary" onClick={onClose}>
-            Done
-          </button>
         </div>
       </div>
     </div>

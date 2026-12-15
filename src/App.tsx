@@ -583,7 +583,8 @@ export const App: React.FC = () => {
       </div>
 
       {/* Slim Obsidian Status Bar */}
-      <footer className="potion-statusbar">
+      {config.showStatusBar !== false && (
+        <footer className="potion-statusbar">
         <div className="potion-status-left">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span className="potion-status-dot" />
@@ -623,6 +624,7 @@ export const App: React.FC = () => {
           )}
         </div>
       </footer>
+      )}
 
       {showOnboarding && (
         <OnboardingModal
@@ -644,12 +646,14 @@ export const App: React.FC = () => {
       {showSettings && (
         <SettingsModal
           config={config}
+          isElectron={isElectron}
           onUpdate={(patch) => void updateConfig(patch)}
           onChooseVault={() => void handleSelectVault(false)}
           onSwitchVault={(p) => {
             void handleSwitchVault(p);
             setShowSettings(false);
           }}
+          onOpenTour={() => setShowOnboarding(true)}
           onClose={() => setShowSettings(false)}
         />
       )}
