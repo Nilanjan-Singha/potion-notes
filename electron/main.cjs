@@ -210,6 +210,8 @@ function createWindow() {
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     frame: false,
     titleBarStyle: 'hidden',
+    accentColor: false,
+    roundedCorners: true,
     backgroundColor: isWin ? '#00000000' : bg,
     backgroundMaterial: isWin ? 'mica' : undefined,
     show: false,
