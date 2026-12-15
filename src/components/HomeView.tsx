@@ -14,6 +14,7 @@ import {
   SearchIcon,
   StarIcon,
   TableIcon,
+  TrashIcon,
   WhiteboardIcon,
 } from './Icons';
 
@@ -30,6 +31,7 @@ interface HomeViewProps {
   onCreateReader: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
+  onDeleteEntry: (path: string) => void;
 }
 
 type FilterType = 'all' | 'files' | 'folders' | 'favourites';
@@ -78,6 +80,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateReader,
   onCreateFolder,
   onMoveEntry,
+  onDeleteEntry,
 }) => {
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [filter, setFilter] = useState<FilterType>('all');
@@ -330,9 +333,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 if (node.type === 'folder') {
                   const firstChild = node.children.find((c) => c.type === 'file');
                   return (
-                    <button
+                    <div
                       key={node.path}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       className={`potion-blue-folder${dropTarget === node.path ? ' is-drop-target' : ''}`}
                       draggable
                       onDragStart={(e) => {
@@ -363,7 +367,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         }
                       }}
                       onClick={() => setCurrentFolderPath(node.path)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setCurrentFolderPath(node.path);
+                        }
+                      }}
                     >
+                      <button
+                        type="button"
+                        className="potion-card-del-btn"
+                        title="Move folder to Deleted"
+                        aria-label={`Delete ${node.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteEntry(node.path);
+                        }}
+                      >
+                        <TrashIcon size={13} />
+                      </button>
                       <div className="potion-blue-folder-back" />
                       <div className="potion-blue-folder-sheet">
                         <span>{firstChild ? firstChild.name : 'Empty folder'}</span>
@@ -375,7 +397,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           {node.children.length === 1 ? 'item' : 'items'}
                         </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 }
 
@@ -384,9 +406,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 const starred = bookmarks.includes(node.path);
 
                 return (
-                  <button
+                  <div
                     key={node.path}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     className="potion-craft-card"
                     draggable
                     onDragStart={(e) => {
@@ -399,7 +422,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       setDropTarget(null);
                     }}
                     onClick={() => onOpenNote(node.path)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenNote(node.path);
+                      }
+                    }}
                   >
+                    <button
+                      type="button"
+                      className="potion-card-del-btn"
+                      title="Move to Deleted"
+                      aria-label={`Delete ${node.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteEntry(node.path);
+                      }}
+                    >
+                      <TrashIcon size={13} />
+                    </button>
                     <div className="potion-craft-card-top">
                       <div className="potion-craft-card-title-row">
                         <span className="potion-craft-card-title">{node.name}</span>
@@ -431,7 +472,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <div className={`potion-craft-preview is-${kind}`}>
                       <DocCardSnapshot raw={raw} />
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -440,32 +481,62 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {activeItems.map((node) => {
                 if (node.type === 'folder') {
                   return (
-                    <button
+                    <div
                       key={node.path}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       className="potion-doc-list-row"
                       onClick={() => setCurrentFolderPath(node.path)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setCurrentFolderPath(node.path);
+                        }
+                      }}
                     >
                       <FolderIcon size={15} />
                       <span className="potion-doc-list-title">{node.name}</span>
                       <span className="potion-doc-list-meta">
                         {node.children.length} items
                       </span>
-                    </button>
+                      <button
+                        type="button"
+                        className="potion-list-del-btn"
+                        title="Move folder to Deleted"
+                        aria-label={`Delete ${node.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteEntry(node.path);
+                        }}
+                      >
+                        <TrashIcon size={13} />
+                      </button>
+                    </div>
                   );
                 }
                 const kind = detectKind(node.name, previews[`${node.path}::${node.mtimeMs}`]);
                 return (
-                  <button
+                  <div
                     key={node.path}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     className="potion-doc-list-row"
                     onClick={() => onOpenNote(node.path)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenNote(node.path);
+                      }
+                    }}
                   >
                     {kind === 'whiteboard' ? (
                       <WhiteboardIcon size={15} />
                     ) : kind === 'database' ? (
                       <TableIcon size={15} />
+                    ) : kind === 'moodboard' ? (
+                      <MoodboardIcon size={15} />
+                    ) : kind === 'reader' ? (
+                      <BookOpenIcon size={15} />
                     ) : (
                       <FileTextIcon size={15} />
                     )}
@@ -473,7 +544,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <span className="potion-doc-list-meta">
                       {formatRelativeTime(node.mtimeMs)}
                     </span>
-                  </button>
+                    <button
+                      type="button"
+                      className="potion-list-del-btn"
+                      title="Move to Deleted"
+                      aria-label={`Delete ${node.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteEntry(node.path);
+                      }}
+                    >
+                      <TrashIcon size={13} />
+                    </button>
+                  </div>
                 );
               })}
             </div>

@@ -4326,6 +4326,7 @@ html, body, #root {
 }
 
 .potion-craft-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 226px;
@@ -4345,6 +4346,63 @@ html, body, #root {
   transform: translateY(-3px);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-glass);
+}
+
+.potion-card-del-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 130ms ease, background 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+
+.potion-craft-card:hover .potion-card-del-btn,
+.potion-blue-folder:hover .potion-card-del-btn,
+.potion-card-del-btn:focus-visible {
+  opacity: 1;
+}
+
+.potion-card-del-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: var(--danger);
+}
+
+.potion-list-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.potion-doc-list-row:hover .potion-list-del-btn,
+.potion-list-del-btn:focus-visible {
+  opacity: 1;
+}
+
+.potion-list-del-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
 }
 
 .potion-craft-card-top {

@@ -1302,6 +1302,7 @@ export const App: React.FC = () => {
             onCreateReader={(folder) => void handleCreateReader(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
             onMoveEntry={handleMoveEntry}
+            onDeleteEntry={(p) => void handleDeleteEntry(p)}
           />
         ) : activeView === 'tasks' ? (
           <TasksView
