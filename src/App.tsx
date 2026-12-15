@@ -45,10 +45,11 @@ import { TrackerView } from './components/TrackerView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, type SettingsSection } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { FloatingDock } from './components/FloatingDock';
 import { VoiceOrb } from './components/VoiceOrb';
+import { AiChatDrawer } from './components/AiChatDrawer';
 import { SplashScreen } from './components/SplashScreen';
 import {
   CloseIcon,
@@ -151,6 +152,8 @@ export const App: React.FC = () => {
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('general');
+  const [showAiChat, setShowAiChat] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [tasks, setTasks] = useState<PotionTask[]>(() => {
     try {
@@ -2124,11 +2127,126 @@ export const App: React.FC = () => {
         />
       )}
 
+      <AiChatDrawer
+        open={showAiChat}
+        aiConfig={config.aiAssistant}
+        activeNoteTitle={
+          activeView === 'editor' && activeTab && activeTab.kind === 'note'
+            ? activeTab.name
+            : undefined
+        }
+        activeNoteText={
+          activeView === 'editor' && activeTab && activeTab.kind === 'note'
+            ? (activeTab.data.blocks || [])
+                .map((b) => {
+                  const d = b.data as Record<string, unknown>;
+                  if (typeof d?.text === 'string') return d.text.replace(/<[^>]+>/g, ' ').trim();
+                  if (typeof d?.code === 'string') return d.code;
+                  if (Array.isArray(d?.items)) {
+                    return d.items
+                      .map((it) =>
+                        typeof it === 'string'
+                          ? it
+                          : typeof (it as { content?: string; text?: string })?.content === 'string'
+                          ? (it as { content: string }).content
+                          : typeof (it as { text?: string })?.text === 'string'
+                          ? (it as { text: string }).text
+                          : ''
+                      )
+                      .filter(Boolean)
+                      .join('\n');
+                  }
+                  return '';
+                })
+                .filter(Boolean)
+                .join('\n\n')
+                .slice(0, 8000)
+            : undefined
+        }
+        onSendChat={async (msgs, includeNoteContext) => {
+          const ai = config.aiAssistant || {
+            provider: 'openai' as const,
+            model: 'gpt-4o-mini',
+            keys: {},
+          };
+          const apiKey = ai.keys?.[ai.provider] || '';
+          const noteText =
+            includeNoteContext && activeView === 'editor' && activeTab && activeTab.kind === 'note'
+              ? (activeTab.data.blocks || [])
+                  .map((b) => {
+                    const d = b.data as Record<string, unknown>;
+                    if (typeof d?.text === 'string') return d.text.replace(/<[^>]+>/g, ' ').trim();
+                    if (typeof d?.code === 'string') return d.code;
+                    return '';
+                  })
+                  .filter(Boolean)
+                  .join('\n\n')
+                  .slice(0, 8000)
+              : '';
+          const systemPrompt = [
+            ai.systemPrompt?.trim() ||
+              'You are Potion AI, a concise, helpful writing and thinking assistant inside the Potion workspace.',
+            noteText
+              ? `\n\nThe user currently has this note open ("${activeTab?.name || 'Untitled'}"):\n---\n${noteText}\n---`
+              : '',
+          ].join('');
+          try {
+            const res = await api.aiChat({
+              provider: ai.provider,
+              model: ai.model,
+              apiKey,
+              baseUrl: ai.customBaseUrl,
+              systemPrompt,
+              messages: msgs,
+            });
+            return { ok: true, reply: res.reply, model: res.model };
+          } catch (err) {
+            return {
+              ok: false,
+              error: err instanceof Error ? err.message : 'AI request failed.',
+            };
+          }
+        }}
+        onInsertIntoNote={
+          activeView === 'editor' && activeTab && activeTab.kind === 'note'
+            ? (text) => {
+                const paragraphs = text
+                  .split(/\n{2,}/)
+                  .map((p) => p.trim())
+                  .filter(Boolean);
+                if (!paragraphs.length) return;
+                const nextData: EditorJSData = {
+                  ...activeTab.data,
+                  blocks: [
+                    ...(activeTab.data.blocks || []),
+                    ...paragraphs.map((p) => ({ type: 'paragraph', data: { text: p } })),
+                  ],
+                };
+                setTabs((prev) =>
+                  prev.map((t) =>
+                    t.path === activeTab.path
+                      ? { ...t, data: nextData, dirty: true, dictationRev: (t.dictationRev || 0) + 1 }
+                      : t
+                  )
+                );
+                scheduleWrite(activeTab.path, () => encodeNoteContent(nextData, activeTab.tags));
+              }
+            : undefined
+        }
+        onOpenAiSettings={() => {
+          setSettingsSection('ai');
+          setShowSettings(true);
+        }}
+        onClose={() => setShowAiChat(false)}
+      />
+
       <VoiceOrb
         provider={config.voiceProvider || 'browser'}
         elevenLabsKey={config.apiKeys?.elevenLabsKey}
         language={config.voiceLanguage || 'en-US'}
         hasActiveNote={Boolean(activeView === 'editor' && activeTab && activeTab.kind === 'note')}
+        aiOpen={showAiChat}
+        onToggleAi={() => setShowAiChat((v) => !v)}
         onDictatedText={(text) => {
           if (!activeTab || activeTab.kind !== 'note') return;
           const nextData: EditorJSData = {
@@ -2154,7 +2272,10 @@ export const App: React.FC = () => {
             data: { blocks: [{ type: 'paragraph', data: { text } }] },
           });
         }}
-        onOpenVoiceSettings={() => setShowSettings(true)}
+        onOpenVoiceSettings={() => {
+          setSettingsSection('integrations');
+          setShowSettings(true);
+        }}
       />
 
       {showPalette && (
@@ -2198,6 +2319,7 @@ export const App: React.FC = () => {
         <SettingsModal
           config={config}
           isElectron={isElectron}
+          initialSection={settingsSection}
           onUpdate={(patch) => void updateConfig(patch)}
           onChooseVault={() => void handleSelectVault(false)}
           onSwitchVault={(p) => {
@@ -2244,7 +2366,10 @@ export const App: React.FC = () => {
             return { ok: res.ok, message: res.message };
           }}
           onOpenTour={() => setShowOnboarding(true)}
-          onClose={() => setShowSettings(false)}
+          onClose={() => {
+            setShowSettings(false);
+            setSettingsSection('general');
+          }}
         />
       )}
     </div>

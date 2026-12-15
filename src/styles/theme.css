@@ -6606,11 +6606,11 @@ html, body, #root {
   cursor: pointer;
 }
 
-/* ─── Nothing OS Pixel Dot-Matrix Voice Dictation Orb ────────── */
+/* ─── Compact Dual-Orb Slider (AI Assistant Gradient Orb ↔ Nothing Voice Orb) ─── */
 .potion-voice-wrap {
   position: fixed;
-  right: 38px;
-  bottom: 48px;
+  right: 26px;
+  bottom: 42px;
   z-index: 996;
   display: flex;
   align-items: flex-end;
@@ -6618,16 +6618,151 @@ html, body, #root {
   pointer-events: none;
 }
 
+.potion-orb-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.potion-orb-dock.is-ai-open {
+  transform: translateX(-382px);
+}
+
+.potion-orb-viewport {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.potion-orb-track {
+  display: flex;
+  width: 88px;
+  height: 44px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.potion-orb-track.is-ai {
+  transform: translateX(0);
+}
+
+.potion-orb-track.is-voice {
+  transform: translateX(-44px);
+}
+
+/* Iridescent Gradient AI Assistant Orb */
+.potion-ai-orb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: #141226;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.42),
+    0 6px 18px rgba(124, 58, 237, 0.34);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.potion-ai-orb:hover {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.55),
+    0 8px 24px rgba(56, 189, 248, 0.42);
+}
+
+.potion-ai-orb.is-open {
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.6),
+    0 0 0 2px rgba(168, 85, 247, 0.42),
+    0 8px 24px rgba(168, 85, 247, 0.42);
+}
+
+.potion-ai-orb-mesh {
+  position: absolute;
+  inset: -35%;
+  background:
+    radial-gradient(circle at 28% 26%, #67e8f9 0%, transparent 52%),
+    radial-gradient(circle at 75% 32%, #a855f7 0%, transparent 56%),
+    radial-gradient(circle at 68% 78%, #ec4899 0%, transparent 54%),
+    radial-gradient(circle at 24% 76%, #3b82f6 0%, transparent 56%),
+    conic-gradient(from 0deg, #6366f1, #38bdf8, #c084fc, #f472b6, #6366f1);
+  filter: blur(4px) saturate(135%);
+  animation: potionAiOrbFlow 8s linear infinite;
+}
+
+.potion-ai-orb-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 62%),
+    radial-gradient(circle at 50% 88%, rgba(15, 10, 35, 0.35) 0%, transparent 55%);
+  pointer-events: none;
+}
+
+@keyframes potionAiOrbFlow {
+  0% { transform: rotate(0deg) scale(1.06); }
+  50% { transform: rotate(180deg) scale(1.16); }
+  100% { transform: rotate(360deg) scale(1.06); }
+}
+
+.potion-orb-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  border-radius: 999px;
+}
+
+.potion-orb-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, background 140ms ease;
+}
+
+.potion-orb-dot:hover {
+  opacity: 0.85;
+}
+
+.potion-orb-dot.is-active {
+  width: 14px;
+  opacity: 1;
+  background: var(--text-primary);
+}
+
 .potion-voice-orb {
   pointer-events: auto;
   position: relative;
-  width: 60px;
-  height: 60px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: #050507;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6637,15 +6772,380 @@ html, body, #root {
 }
 
 .potion-voice-canvas {
-  width: 60px;
-  height: 60px;
+  width: 44px;
+  height: 44px;
   display: block;
   border-radius: 50%;
 }
 
 .potion-voice-orb:hover {
-  transform: scale(1.08);
+  transform: scale(1.05);
   border-color: rgba(255, 255, 255, 0.34);
+}
+
+/* ─── Right-Hand AI Assistant Drawer (Nothing OS Pixel Headings + Normal Convo) ─── */
+.potion-ai-drawer {
+  position: fixed;
+  top: 46px;
+  right: 12px;
+  bottom: 34px;
+  width: 368px;
+  max-width: calc(100vw - 24px);
+  z-index: 995;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(28px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  animation: potionAiDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes potionAiDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.potion-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.potion-ai-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.potion-ai-title {
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.potion-ai-sub {
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+
+.potion-ai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.potion-ai-setup-banner {
+  margin: 10px 12px 0;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-ai-setup-head {
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  color: var(--text-primary);
+}
+
+.potion-ai-setup-copy {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.potion-ai-setup-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--accent);
+  color: #111;
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.potion-ai-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.potion-ai-empty {
+  margin: auto 0;
+  padding: 20px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.potion-ai-empty-orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #6366f1, #38bdf8, #c084fc, #f472b6, #6366f1);
+  box-shadow: 0 6px 22px rgba(124, 58, 237, 0.35);
+  margin-bottom: 4px;
+}
+
+.potion-ai-empty-title {
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: var(--text-primary);
+}
+
+.potion-ai-empty-sub {
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  max-width: 280px;
+}
+
+.potion-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.potion-ai-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.potion-ai-chip:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.potion-ai-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 94%;
+}
+
+.potion-ai-msg.is-user {
+  align-self: flex-end;
+}
+
+.potion-ai-msg.is-assistant {
+  align-self: flex-start;
+  width: 100%;
+}
+
+.potion-ai-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  padding: 0 3px;
+}
+
+.potion-ai-msg.is-user .potion-ai-msg-meta {
+  justify-content: flex-end;
+}
+
+.potion-ai-msg-model {
+  opacity: 0.72;
+}
+
+.potion-ai-msg-body {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.56;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.potion-ai-msg.is-user .potion-ai-msg-body {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.potion-ai-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 2px;
+}
+
+.potion-ai-act-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-ai-act-btn:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.potion-ai-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--danger);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.potion-ai-composer {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.potion-ai-context-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.potion-ai-context-toggle input {
+  accent-color: var(--accent);
+}
+
+.potion-ai-context-label strong {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.potion-ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.potion-ai-textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  outline: none;
+}
+
+.potion-ai-textarea:focus {
+  border-color: var(--text-muted);
+}
+
+.potion-ai-send-btn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--accent);
+  color: #111;
+  font-family: 'DotGothic16', var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.potion-ai-send-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.potion-ai-send-btn:not(:disabled):hover {
+  transform: translateY(-1px);
 }
 
 .potion-voice-orb.is-listening {

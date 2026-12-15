@@ -6,12 +6,15 @@ interface VoiceOrbProps {
   elevenLabsKey?: string;
   language?: string;
   hasActiveNote: boolean;
+  aiOpen: boolean;
+  onToggleAi: () => void;
   onDictatedText: (text: string) => void;
   onCreateVoiceNote: (text: string) => void;
   onOpenVoiceSettings: () => void;
 }
 
 type OrbState = 'idle' | 'listening' | 'transcribing';
+type ActiveOrbMode = 'ai' | 'voice';
 
 interface SpeechRecognitionLike {
   continuous: boolean;
@@ -32,16 +35,21 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   elevenLabsKey,
   language = 'en-US',
   hasActiveNote,
+  aiOpen,
+  onToggleAi,
   onDictatedText,
   onCreateVoiceNote,
   onOpenVoiceSettings,
 }) => {
+  const [activeOrb, setActiveOrb] = useState<ActiveOrbMode>('ai');
   const [orbState, setOrbState] = useState<OrbState>('idle');
   const [interimText, setInterimText] = useState('');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [lastClip, setLastClip] = useState('');
 
+  const dragStartXRef = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
   const orbCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioLevelRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -63,7 +71,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
     if (!ctx) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 60;
+    const size = 44;
     canvas.width = size * dpr;
     canvas.height = size * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -78,7 +86,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       ctx.clearRect(0, 0, size, size);
       const cx = size / 2;
       const cy = size / 2;
-      const maxR = size / 2 - 1.5;
+      const maxR = size / 2 - 1.2;
 
       // Pure matte black circular background
       ctx.beginPath();
@@ -87,7 +95,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       ctx.fill();
 
       // Halftone square-grid dots modulated by concentric Gaussian ring wave
-      const step = 3.1;
+      const step = 2.6;
       const baseRingR =
         orbState === 'listening'
           ? 0.42 + level * 0.2 + Math.sin(phase) * 0.05
@@ -123,7 +131,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       }
 
       // Centered core orb dot (soft neutral grey when idle, Nothing Red when recording)
-      const coreR = orbState === 'listening' ? 4.4 + level * 2.2 : 4.2;
+      const coreR = orbState === 'listening' ? 3.4 + level * 1.7 : 3.2;
       ctx.beginPath();
       ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
       ctx.fillStyle =
@@ -498,22 +506,108 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
         </div>
       )}
 
-      {/* Nothing OS Halftone Concentric Dot-Matrix Voice Orb */}
-      <button
-        type="button"
-        className={`potion-voice-orb is-${orbState}`}
-        title={
-          orbState === 'listening'
-            ? 'Click to stop & insert dictation'
-            : orbState === 'transcribing'
-            ? 'Transcribing audio…'
-            : `Voice Dictation (${provider === 'elevenlabs' ? 'ElevenLabs Scribe' : 'Browser / OS'})`
-        }
-        aria-label="Voice Dictation Orb"
-        onClick={handleOrbClick}
+      {/* Compact Dual-Orb Slider (Default: AI Assistant Gradient Orb ↔ Voice Dictation Orb) */}
+      <div
+        className={`potion-orb-dock${aiOpen ? ' is-ai-open' : ''}`}
+        onWheel={(e) => {
+          if (orbState !== 'idle') return;
+          if (Math.abs(e.deltaX) > 4 || Math.abs(e.deltaY) > 4) {
+            const next: ActiveOrbMode = (e.deltaX || e.deltaY) > 0 ? 'voice' : 'ai';
+            setActiveOrb(next);
+          }
+        }}
       >
-        <canvas ref={orbCanvasRef} className="potion-voice-canvas" />
-      </button>
+        <div
+          className="potion-orb-viewport"
+          onPointerDown={(e) => {
+            dragStartXRef.current = e.clientX;
+            didSwipeRef.current = false;
+          }}
+          onPointerMove={(e) => {
+            if (dragStartXRef.current === null || orbState !== 'idle') return;
+            const dx = e.clientX - dragStartXRef.current;
+            if (Math.abs(dx) > 16) {
+              didSwipeRef.current = true;
+              setActiveOrb(dx < 0 ? 'voice' : 'ai');
+              dragStartXRef.current = null;
+            }
+          }}
+          onPointerUp={() => {
+            dragStartXRef.current = null;
+          }}
+          onPointerCancel={() => {
+            dragStartXRef.current = null;
+          }}
+        >
+          <div className={`potion-orb-track is-${orbState !== 'idle' ? 'voice' : activeOrb}`}>
+            {/* Slide 1 (Default): Iridescent Gradient AI Assistant Orb */}
+            <button
+              type="button"
+              className={`potion-ai-orb${aiOpen ? ' is-open' : ''}`}
+              title="Potion AI Assistant (slide or click switcher for Voice)"
+              aria-label="Potion AI Assistant Orb"
+              onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
+                onToggleAi();
+              }}
+            >
+              <span className="potion-ai-orb-mesh" aria-hidden="true" />
+              <span className="potion-ai-orb-gloss" aria-hidden="true" />
+            </button>
+
+            {/* Slide 2: Nothing OS Halftone Voice Dictation Orb */}
+            <button
+              type="button"
+              className={`potion-voice-orb is-${orbState}`}
+              title={
+                orbState === 'listening'
+                  ? 'Click to stop & insert dictation'
+                  : orbState === 'transcribing'
+                  ? 'Transcribing audio…'
+                  : `Voice Dictation (${provider === 'elevenlabs' ? 'ElevenLabs Scribe' : 'Browser / OS'})`
+              }
+              aria-label="Voice Dictation Orb"
+              onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
+                handleOrbClick();
+              }}
+            >
+              <canvas ref={orbCanvasRef} className="potion-voice-canvas" />
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Slide Switcher Pill */}
+        <div
+          className="potion-orb-switch"
+          role="tablist"
+          aria-label="Switch between AI Assistant and Voice Dictation"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={(orbState !== 'idle' ? 'voice' : activeOrb) === 'ai'}
+            className={`potion-orb-dot${(orbState !== 'idle' ? 'voice' : activeOrb) === 'ai' ? ' is-active' : ''}`}
+            title="AI Assistant"
+            disabled={orbState !== 'idle'}
+            onClick={() => setActiveOrb('ai')}
+          />
+          <button
+            type="button"
+            role="tab"
+            aria-selected={(orbState !== 'idle' ? 'voice' : activeOrb) === 'voice'}
+            className={`potion-orb-dot${(orbState !== 'idle' ? 'voice' : activeOrb) === 'voice' ? ' is-active' : ''}`}
+            title="Voice Dictation"
+            onClick={() => setActiveOrb('voice')}
+          />
+        </div>
+      </div>
     </div>
   );
 };
