@@ -2026,14 +2026,13 @@ html, body, #root {
 }
 
 .potion-mb-masonry {
-  column-count: 4;
+  columns: 250px auto;
   column-gap: 16px;
 }
 
-@media (max-width: 1200px) { .potion-mb-masonry { column-count: 3; } }
-@media (max-width: 860px) { .potion-mb-masonry { column-count: 2; } }
-
 .potion-mb-card {
+  display: inline-block;
+  width: 100%;
   position: relative;
   break-inside: avoid;
   margin-bottom: 16px;
@@ -2093,7 +2092,6 @@ html, body, #root {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 240px;
   object-fit: cover;
 }
 
@@ -2283,14 +2281,15 @@ html, body, #root {
   width: 100%;
   border: none;
   outline: none;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
   background: transparent;
   color: inherit;
   font-family: var(--font-sans);
   font-size: 13.8px;
   font-weight: 500;
   line-height: 1.55;
-  min-height: 82px;
+  min-height: 44px;
 }
 
 .potion-sticky-textarea::placeholder {

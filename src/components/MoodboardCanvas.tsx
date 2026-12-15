@@ -83,7 +83,6 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const readOnly = tab.mode === 'preview';
 
   useEffect(() => {
     setTitleDraft(tab.name);
@@ -205,7 +204,6 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
 
   // Global Copy/Paste listener for instant images, URLs, and thoughts
   useEffect(() => {
-    if (readOnly) return;
     const onPaste = async (e: ClipboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -244,13 +242,13 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
 
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [readOnly, addImageCard, addLinkCard, addStickyNote]);
+  }, [addImageCard, addLinkCard, addStickyNote]);
 
   // Drag & Drop files (images) or URLs directly onto canvas
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDragActive(false);
-    if (readOnly || dragCardId) return;
+    if (dragCardId) return;
 
     const files = Array.from(e.dataTransfer.files || []);
     const imgFiles = files.filter((f) => f.type.startsWith('image/'));
@@ -306,7 +304,7 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
     <main
       className={`potion-workspace potion-mb-workspace${dragActive ? ' is-drag-over' : ''}`}
       onDragOver={(e) => {
-        if (!readOnly && !dragCardId) {
+        if (!dragCardId) {
           e.preventDefault();
           setDragActive(true);
         }
@@ -341,28 +339,10 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
         </div>
 
         <div className="potion-note-controls">
-          <div className="potion-mode-switch" role="group" aria-label="Moodboard mode">
-            <button
-              type="button"
-              className={`potion-mode-btn${tab.mode === 'edit' ? ' is-active' : ''}`}
-              onClick={() => onChangeMode('edit')}
-            >
-              <EditPencilIcon size={13} />
-              <span>Collect</span>
-            </button>
-            <button
-              type="button"
-              className={`potion-mode-btn${tab.mode === 'preview' ? ' is-active' : ''}`}
-              onClick={() => onChangeMode('preview')}
-            >
-              <PreviewEyeIcon size={13} />
-              <span>Gallery</span>
-            </button>
-          </div>
-
           <button
             type="button"
             className={`potion-icon-btn${isStarred ? ' is-starred' : ''}`}
+            title={isStarred ? 'Remove from Favourites' : 'Add to Favourites'}
             onClick={onToggleStar}
           >
             <StarIcon size={15} filled={isStarred} />
@@ -371,6 +351,7 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
           <button
             type="button"
             className={`potion-icon-btn${tab.pinned ? ' is-active' : ''}`}
+            title={tab.pinned ? 'Unpin Tab' : 'Pin Tab'}
             onClick={onTogglePin}
           >
             <PinIcon size={14} />
@@ -379,8 +360,7 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
       </div>
 
       {/* Moodboard Quick-Collect Bar */}
-      {!readOnly && (
-        <div className="potion-mb-toolbar">
+      <div className="potion-mb-toolbar">
           <form className="potion-mb-input-form" onSubmit={handleQuickSubmit}>
             <input
               type="text"
@@ -435,7 +415,6 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
             />
           </div>
         </div>
-      )}
 
       {/* Filter Pills */}
       {cards.length > 0 && (
@@ -470,43 +449,39 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
               Press <code>Ctrl + V</code> anywhere or drag &amp; drop images and links from X,
               YouTube, GitHub, Reddit, Instagram, LinkedIn, or the web — or drop a sticky note.
             </p>
-            {!readOnly && (
-              <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-                <button
-                  type="button"
-                  className="potion-btn-primary"
-                  style={{ height: 34, fontSize: 12.5 }}
-                  onClick={() => addStickyNote('')}
-                >
-                  <StickyNoteIcon size={14} /> Add Sticky Note
-                </button>
-                <button
-                  type="button"
-                  className="potion-btn-secondary"
-                  style={{ height: 34, fontSize: 12.5 }}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <ImageIcon size={14} /> Drop Image
-                </button>
-              </div>
-            )}
+            <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+              <button
+                type="button"
+                className="potion-btn-primary"
+                style={{ height: 34, fontSize: 12.5 }}
+                onClick={() => addStickyNote('')}
+              >
+                <StickyNoteIcon size={14} /> Add Sticky Note
+              </button>
+              <button
+                type="button"
+                className="potion-btn-secondary"
+                style={{ height: 34, fontSize: 12.5 }}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImageIcon size={14} /> Drop Image
+              </button>
+            </div>
           </div>
         ) : (
           <div className="potion-mb-masonry">
             {visibleCards.map((card) => {
-              const cardDragProps = readOnly
-                ? {}
-                : {
-                    draggable: true,
-                    onDragStart: () => setDragCardId(card.id),
-                    onDragEnd: () => setDragCardId(null),
-                    onDragOver: (e: React.DragEvent) => e.preventDefault(),
-                    onDrop: (e: React.DragEvent) => {
-                      e.preventDefault();
-                      if (dragCardId) reorderCard(dragCardId, card.id);
-                      setDragCardId(null);
-                    },
-                  };
+              const cardDragProps = {
+                draggable: true,
+                onDragStart: () => setDragCardId(card.id),
+                onDragEnd: () => setDragCardId(null),
+                onDragOver: (e: React.DragEvent) => e.preventDefault(),
+                onDrop: (e: React.DragEvent) => {
+                  e.preventDefault();
+                  if (dragCardId) reorderCard(dragCardId, card.id);
+                  setDragCardId(null);
+                },
+              };
 
               /* ── Fun Sticky Note Card ── */
               if (card.type === 'sticky') {
@@ -517,36 +492,37 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
                     className={`potion-mb-card potion-sticky-card sticky-${card.color || 'yellow'}`}
                     style={{ '--sticky-tilt': `${card.tilt || 0}deg` } as React.CSSProperties}
                   >
-                    {!readOnly && (
-                      <div className="potion-sticky-top">
-                        <div className="potion-sticky-dots">
-                          {STICKY_COLORS.map((sc) => (
-                            <button
-                              key={sc.id}
-                              type="button"
-                              className={`potion-sticky-dot${card.color === sc.id ? ' is-selected' : ''}`}
-                              style={{ background: sc.hex }}
-                              onClick={() => updateCard(card.id, { color: sc.id })}
-                            />
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          className="potion-mb-del"
-                          title="Delete sticky"
-                          onClick={() => deleteCard(card.id)}
-                        >
-                          <CloseIcon size={11} />
-                        </button>
+                    <div className="potion-sticky-top">
+                      <div className="potion-sticky-dots">
+                        {STICKY_COLORS.map((sc) => (
+                          <button
+                            key={sc.id}
+                            type="button"
+                            className={`potion-sticky-dot${card.color === sc.id ? ' is-selected' : ''}`}
+                            style={{ background: sc.hex }}
+                            onClick={() => updateCard(card.id, { color: sc.id })}
+                          />
+                        ))}
                       </div>
-                    )}
+                      <button
+                        type="button"
+                        className="potion-mb-del"
+                        title="Delete sticky"
+                        onClick={() => deleteCard(card.id)}
+                      >
+                        <CloseIcon size={11} />
+                      </button>
+                    </div>
                     <textarea
                       className="potion-sticky-textarea"
                       placeholder="Write a quick thought…"
-                      readOnly={readOnly}
-                      rows={4}
+                      rows={Math.max(2, Math.min(10, (card.text || '').split('\n').length + 1))}
                       value={card.text || ''}
-                      onChange={(e) => updateCard(card.id, { text: e.target.value })}
+                      onChange={(e) => {
+                        e.target.style.height = 'auto';
+                        e.target.style.height = `${e.target.scrollHeight}px`;
+                        updateCard(card.id, { text: e.target.value });
+                      }}
                     />
                   </div>
                 );
@@ -570,16 +546,14 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
                       >
                         <SearchIcon size={14} />
                       </button>
-                      {!readOnly && (
-                        <button
-                          type="button"
-                          className="potion-mb-circle-btn"
-                          title="Remove"
-                          onClick={() => deleteCard(card.id)}
-                        >
-                          <CloseIcon size={12} />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="potion-mb-circle-btn"
+                        title="Remove"
+                        onClick={() => deleteCard(card.id)}
+                      >
+                        <CloseIcon size={12} />
+                      </button>
                     </div>
                   </div>
                 );
@@ -594,16 +568,14 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
                     card.loading ? ' is-loading' : ''
                   }`}
                 >
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      className="potion-mb-card-del"
-                      title="Remove card"
-                      onClick={() => deleteCard(card.id)}
-                    >
-                      <CloseIcon size={11} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="potion-mb-card-del"
+                    title="Remove card"
+                    onClick={() => deleteCard(card.id)}
+                  >
+                    <CloseIcon size={11} />
+                  </button>
 
                   {/* Hero Media Thumbnail (YouTube / Articles / Social Posts with Media) */}
                   {card.image && (
