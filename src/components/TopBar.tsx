@@ -15,6 +15,7 @@ import {
   SettingsIcon,
   SidebarLeftIcon,
   SidebarRightIcon,
+  SplitPaneIcon,
   TableIcon,
   WhiteboardIcon,
   WinCloseIcon,
@@ -27,6 +28,7 @@ interface TopBarProps {
   isElectron: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
+  splitOpen: boolean;
   showHome: boolean;
   sidebarWidth: number;
   tabs: NoteTab[];
@@ -34,10 +36,11 @@ interface TopBarProps {
   maximized: boolean;
   onToggleLeft: () => void;
   onToggleRight: () => void;
+  onToggleSplit: () => void;
   onToggleHome: () => void;
   onQuickSearch: () => void;
   onOpenSettings: () => void;
-  onSelectTab: (path: string) => void;
+  onSelectTab: (path: string, altKey?: boolean) => void;
   onCloseTab: (path: string, e: React.MouseEvent) => void;
   onNewNote: () => void;
   onNewDailyNote: () => void;
@@ -51,6 +54,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   isElectron,
   leftOpen,
   rightOpen,
+  splitOpen,
   showHome,
   sidebarWidth,
   tabs,
@@ -58,6 +62,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   maximized,
   onToggleLeft,
   onToggleRight,
+  onToggleSplit,
   onToggleHome,
   onQuickSearch,
   onOpenSettings,
@@ -120,8 +125,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               role="tab"
               aria-selected={isActive}
               className={`potion-tab${isActive ? ' is-active' : ''}`}
-              onClick={() => onSelectTab(tab.path)}
-              title={tab.relPath}
+              onClick={(e) => onSelectTab(tab.path, e.altKey)}
+              title={`${tab.relPath} (Alt+Click to open in Split Pane)`}
             >
               {tab.pinned && <PinIcon size={11} />}
               <span className="potion-tab-title">{tab.name}</span>
@@ -218,6 +223,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <SearchIcon size={13} />
           <span>Search</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-quick-tool-btn${splitOpen ? ' is-active' : ''}`}
+          title="Toggle Split Pane (Ctrl+Shift+\)"
+          onClick={onToggleSplit}
+        >
+          <SplitPaneIcon size={13} />
+          <span>Split</span>
         </button>
 
         <button

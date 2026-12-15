@@ -33,7 +33,16 @@ import { FocusView } from './components/FocusView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
-import { EditPencilIcon, PreviewEyeIcon } from './components/Icons';
+import {
+  CloseIcon,
+  EditPencilIcon,
+  FileTextIcon,
+  PlusIcon,
+  PreviewEyeIcon,
+  SwapIcon,
+  TableIcon,
+  WhiteboardIcon,
+} from './components/Icons';
 import { useFocusTimer } from './hooks/useFocusTimer';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
@@ -61,6 +70,15 @@ const DEFAULT_CONFIG: PotionConfig = {
   activeSpaceId: 'default',
 };
 
+function flattenSpaceFiles(nodes: VaultNode[]): { path: string; name: string }[] {
+  const out: { path: string; name: string }[] = [];
+  for (const n of nodes) {
+    if (n.type === 'file') out.push({ path: n.path, name: n.name });
+    else out.push(...flattenSpaceFiles(n.children));
+  }
+  return out;
+}
+
 function findFirstFile(nodes: VaultNode[]): string | null {
   for (const node of nodes) {
     if (node.type === 'file') return node.path;
@@ -84,6 +102,10 @@ export const App: React.FC = () => {
   const [tree, setTree] = useState<VaultNode[]>([]);
   const [tabs, setTabs] = useState<NoteTab[]>([]);
   const [activeTabPath, setActiveTabPath] = useState<string | null>(null);
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitTabPath, setSplitTabPath] = useState<string | null>(null);
+  const [splitRatio, setSplitRatio] = useState(50);
+  const [splitResizing, setSplitResizing] = useState(false);
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
@@ -157,9 +179,10 @@ export const App: React.FC = () => {
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [maximized, setMaximized] = useState(false);
 
-  const saveTimerRef = useRef<number | null>(null);
+  const saveTimersRef = useRef<Record<string, number>>({});
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -216,6 +239,29 @@ export const App: React.FC = () => {
       };
     },
     []
+  );
+
+  const openNoteInSplit = useCallback(
+    async (filePath: string) => {
+      const existing = tabs.find((t) => t.path === filePath);
+      if (existing) {
+        setSplitTabPath(filePath);
+        setSplitOpen(true);
+        if (activeView !== 'editor') setActiveView('editor');
+        return;
+      }
+      try {
+        const res = await api.readNote(filePath);
+        const newTab = makeTabFromRead(filePath, config.vaultPath, res);
+        setTabs((prev) => [...prev, newTab]);
+        setSplitTabPath(filePath);
+        setSplitOpen(true);
+        if (activeView !== 'editor') setActiveView('editor');
+      } catch {
+        void refreshTree();
+      }
+    },
+    [api, tabs, config.vaultPath, activeView, makeTabFromRead, refreshTree]
   );
 
   const openNote = useCallback(
@@ -346,17 +392,25 @@ export const App: React.FC = () => {
     [tabs, activeTabPath]
   );
 
+  const splitTab = useMemo(
+    () => tabs.find((t) => t.path === splitTabPath) || null,
+    [tabs, splitTabPath]
+  );
+
+  const spaceFileList = useMemo(() => flattenSpaceFiles(spaceTree), [spaceTree]);
+
   const stats = useMemo(() => extractNoteStats(activeTab?.data), [activeTab?.data]);
   const outline = useMemo(() => extractOutline(activeTab?.data), [activeTab?.data]);
 
-  const persistTab = useCallback(
-    (targetPath: string, data: EditorJSData, tags: string[]) => {
+  const scheduleWrite = useCallback(
+    (targetPath: string, getSerialized: () => string, delay = 400) => {
       setSaveState('saving');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(async () => {
+      if (saveTimersRef.current[targetPath]) {
+        window.clearTimeout(saveTimersRef.current[targetPath]);
+      }
+      saveTimersRef.current[targetPath] = window.setTimeout(async () => {
         try {
-          const serialized = encodeNoteContent(data, tags);
-          const res = await api.writeNote(targetPath, serialized);
+          const res = await api.writeNote(targetPath, getSerialized());
           setTabs((prev) =>
             prev.map((t) =>
               t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
@@ -365,42 +419,66 @@ export const App: React.FC = () => {
         } finally {
           setSaveState('saved');
         }
-      }, 400);
+      }, delay);
     },
     [api]
   );
 
-  const handleChangeNoteData = useCallback(
-    (data: EditorJSData) => {
-      if (!activeTab) return;
-      const targetPath = activeTab.path;
-      const tags = activeTab.tags;
+  const handleChangeNoteDataFor = useCallback(
+    (targetPath: string, data: EditorJSData, tags: string[]) => {
       setTabs((prev) =>
         prev.map((t) => (t.path === targetPath ? { ...t, data, dirty: true } : t))
       );
-      persistTab(targetPath, data, tags);
+      scheduleWrite(targetPath, () => encodeNoteContent(data, tags), config.autoSaveMs || 400);
     },
-    [activeTab, persistTab]
+    [scheduleWrite, config.autoSaveMs]
   );
 
-  const handleChangeNoteTags = useCallback(
-    (tags: string[]) => {
-      if (!activeTab) return;
-      const targetPath = activeTab.path;
-      const data = activeTab.data;
+  const handleChangeNoteTagsFor = useCallback(
+    (targetPath: string, data: EditorJSData, tags: string[]) => {
       setTabs((prev) =>
         prev.map((t) => (t.path === targetPath ? { ...t, tags, dirty: true } : t))
       );
-      persistTab(targetPath, data, tags);
+      scheduleWrite(targetPath, () => encodeNoteContent(data, tags), 300);
     },
-    [activeTab, persistTab]
+    [scheduleWrite]
   );
+
+  const handleChangeWhiteboardFor = useCallback(
+    (targetPath: string, scene: WhiteboardSceneData, tags: string[]) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, whiteboardData: scene, dirty: true } : t
+        )
+      );
+      scheduleWrite(targetPath, () => encodeWhiteboardContent(scene, tags), 450);
+    },
+    [scheduleWrite]
+  );
+
+  const handleChangeDatabaseFor = useCallback(
+    (targetPath: string, dbData: DatabaseSceneData, tags: string[]) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, databaseData: dbData, dirty: true } : t
+        )
+      );
+      scheduleWrite(targetPath, () => encodeDatabaseContent(dbData, tags), 350);
+    },
+    [scheduleWrite]
+  );
+
+  const handleChangeModeFor = useCallback((targetPath: string, mode: NoteViewMode) => {
+    setTabs((prev) =>
+      prev.map((t) => (t.path === targetPath ? { ...t, mode } : t))
+    );
+  }, []);
 
   const handleCreateNote = useCallback(
     async (
       folderPath?: string | null,
       customTitle?: string,
-      preset?: { tags?: string[]; data?: EditorJSData }
+      preset?: { tags?: string[]; data?: EditorJSData; openInRightSplit?: boolean }
     ) => {
       if (!config.vaultPath) {
         setShowOnboarding(true);
@@ -433,43 +511,19 @@ export const App: React.FC = () => {
         loaded: true,
       };
       setTabs((prev) => [...prev, newTab]);
-      setActiveTabPath(created.path);
+      if (preset?.openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
       setActiveView('editor');
     },
     [api, config.vaultPath, config.defaultMode, activeSpaceRootPath, refreshTree]
   );
 
-  const handleChangeWhiteboardScene = useCallback(
-    (scene: WhiteboardSceneData) => {
-      if (!activeTab || activeTab.kind !== 'whiteboard') return;
-      const targetPath = activeTab.path;
-      const tags = activeTab.tags;
-      setTabs((prev) =>
-        prev.map((t) =>
-          t.path === targetPath ? { ...t, whiteboardData: scene, dirty: true } : t
-        )
-      );
-      setSaveState('saving');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(async () => {
-        try {
-          const serialized = encodeWhiteboardContent(scene, tags);
-          const res = await api.writeNote(targetPath, serialized);
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
-            )
-          );
-        } finally {
-          setSaveState('saved');
-        }
-      }, 450);
-    },
-    [activeTab, api]
-  );
-
   const handleCreateWhiteboard = useCallback(
-    async (folderPath?: string | null) => {
+    async (folderPath?: string | null, openInRightSplit = false) => {
       if (!config.vaultPath) {
         setShowOnboarding(true);
         return;
@@ -497,43 +551,19 @@ export const App: React.FC = () => {
         loaded: true,
       };
       setTabs((prev) => [...prev, newTab]);
-      setActiveTabPath(created.path);
+      if (openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
       setActiveView('editor');
     },
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
-  const handleChangeDatabaseData = useCallback(
-    (dbData: DatabaseSceneData) => {
-      if (!activeTab || activeTab.kind !== 'database') return;
-      const targetPath = activeTab.path;
-      const tags = activeTab.tags;
-      setTabs((prev) =>
-        prev.map((t) =>
-          t.path === targetPath ? { ...t, databaseData: dbData, dirty: true } : t
-        )
-      );
-      setSaveState('saving');
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = window.setTimeout(async () => {
-        try {
-          const serialized = encodeDatabaseContent(dbData, tags);
-          const res = await api.writeNote(targetPath, serialized);
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
-            )
-          );
-        } finally {
-          setSaveState('saved');
-        }
-      }, 350);
-    },
-    [activeTab, api]
-  );
-
   const handleCreateDatabase = useCallback(
-    async (folderPath?: string | null) => {
+    async (folderPath?: string | null, openInRightSplit = false) => {
       if (!config.vaultPath) {
         setShowOnboarding(true);
         return;
@@ -561,7 +591,12 @@ export const App: React.FC = () => {
         loaded: true,
       };
       setTabs((prev) => [...prev, newTab]);
-      setActiveTabPath(created.path);
+      if (openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
       setActiveView('editor');
     },
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
@@ -592,12 +627,48 @@ export const App: React.FC = () => {
   const handleChangeMode = useCallback(
     (mode: NoteViewMode) => {
       if (!activeTabPath) return;
-      setTabs((prev) =>
-        prev.map((t) => (t.path === activeTabPath ? { ...t, mode } : t))
-      );
+      handleChangeModeFor(activeTabPath, mode);
     },
-    [activeTabPath]
+    [activeTabPath, handleChangeModeFor]
   );
+
+  const handleToggleSplit = useCallback(() => {
+    setSplitOpen((wasOpen) => {
+      if (wasOpen) return false;
+      if (!splitTabPath) {
+        const otherTab = tabs.find((t) => t.path !== activeTabPath);
+        if (otherTab) setSplitTabPath(otherTab.path);
+      }
+      if (activeView !== 'editor' && activeTab) setActiveView('editor');
+      return true;
+    });
+  }, [splitTabPath, tabs, activeTabPath, activeView, activeTab]);
+
+  const handleSwapSplit = useCallback(() => {
+    if (!splitTabPath) return;
+    const prevLeft = activeTabPath;
+    setActiveTabPath(splitTabPath);
+    setSplitTabPath(prevLeft);
+  }, [activeTabPath, splitTabPath]);
+
+  const startSplitResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const container = splitContainerRef.current;
+    if (!container) return;
+    setSplitResizing(true);
+    const rect = container.getBoundingClientRect();
+    const onMove = (ev: MouseEvent) => {
+      const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+      setSplitRatio(Math.min(72, Math.max(28, pct)));
+    };
+    const onUp = () => {
+      setSplitResizing(false);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   const handleCloseTab = useCallback(
     (pathToClose: string, e?: React.MouseEvent) => {
@@ -626,6 +697,7 @@ export const App: React.FC = () => {
         )
       );
       if (activeTabPath === res.oldPath) setActiveTabPath(res.newPath);
+      if (splitTabPath === res.oldPath) setSplitTabPath(res.newPath);
       if (config.bookmarks.includes(res.oldPath)) {
         void updateConfig({
           bookmarks: config.bookmarks.map((b) => (b === res.oldPath ? res.newPath : b)),
@@ -665,6 +737,10 @@ export const App: React.FC = () => {
         if (activeTabPath) {
           const updatedActive = replacePrefix(activeTabPath);
           if (updatedActive !== activeTabPath) setActiveTabPath(updatedActive);
+        }
+        if (splitTabPath) {
+          const updatedSplit = replacePrefix(splitTabPath);
+          if (updatedSplit !== splitTabPath) setSplitTabPath(updatedSplit);
         }
 
         const updatedBookmarks = config.bookmarks.map(replacePrefix);
@@ -789,6 +865,9 @@ export const App: React.FC = () => {
         setLeftOpen(true);
         setSearchOpen(true);
         setTimeout(() => searchInputRef.current?.focus(), 40);
+      } else if (key === '\\' && e.shiftKey) {
+        e.preventDefault();
+        handleToggleSplit();
       } else if (key === '\\') {
         e.preventDefault();
         setLeftOpen((v) => !v);
@@ -799,7 +878,7 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, handleChangeMode, handleCreateNote, handleCloseTab]);
+  }, [activeTab, handleChangeMode, handleCreateNote, handleCloseTab, handleToggleSplit]);
 
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -830,6 +909,7 @@ export const App: React.FC = () => {
         isElectron={isElectron}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
+        splitOpen={splitOpen}
         showHome={activeView === 'all-docs'}
         sidebarWidth={sidebarWidth}
         tabs={tabs}
@@ -837,6 +917,7 @@ export const App: React.FC = () => {
         maximized={maximized}
         onToggleLeft={() => setLeftOpen((v) => !v)}
         onToggleRight={() => setRightOpen((v) => !v)}
+        onToggleSplit={handleToggleSplit}
         onToggleHome={() =>
           setActiveView((v) => (v === 'all-docs' && activeTab ? 'editor' : 'all-docs'))
         }
@@ -846,9 +927,13 @@ export const App: React.FC = () => {
           setTimeout(() => searchInputRef.current?.focus(), 40);
         }}
         onOpenSettings={() => setShowSettings(true)}
-        onSelectTab={(p) => {
-          setActiveTabPath(p);
-          setActiveView('editor');
+        onSelectTab={(p, altKey) => {
+          if (altKey) {
+            void openNoteInSplit(p);
+          } else {
+            setActiveTabPath(p);
+            setActiveView('editor');
+          }
         }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
@@ -889,6 +974,7 @@ export const App: React.FC = () => {
                 setSearchOpen(false);
               }}
               onOpenNote={(p) => void openNote(p)}
+              onOpenInSplit={(p) => void openNoteInSplit(p)}
               onCreateNote={(folder) => void handleCreateNote(folder)}
               onCreateFolder={(parent) => void handleCreateFolder(parent)}
               onRenameEntry={handleRenameEntry}
@@ -954,83 +1040,299 @@ export const App: React.FC = () => {
             reminders={reminders}
             onChangeReminders={handleChangeReminders}
           />
-        ) : activeTab?.kind === 'whiteboard' ? (
-          <Suspense
-            fallback={
-              <main className="potion-workspace">
-                <div className="potion-empty-state">
-                  <p>Loading whiteboard canvas…</p>
-                </div>
-              </main>
-            }
-          >
-            <WhiteboardCanvas
-              tab={activeTab}
-              theme={config.theme}
-              isStarred={config.bookmarks.includes(activeTab.path)}
-              onChangeMode={handleChangeMode}
-              onChangeScene={handleChangeWhiteboardScene}
-              onRenameBoard={async (newTitle) => {
-                await handleRenameEntry(activeTab.path, newTitle);
-              }}
-              onTogglePin={() => {
-                setTabs((prev) =>
-                  prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
-                );
-              }}
-              onToggleStar={() => handleToggleBookmark(activeTab.path)}
-            />
-          </Suspense>
-        ) : activeTab?.kind === 'database' ? (
-          <Suspense
-            fallback={
-              <main className="potion-workspace">
-                <div className="potion-empty-state">
-                  <p>Loading database…</p>
-                </div>
-              </main>
-            }
-          >
-            <DatabaseCanvas
-              tab={activeTab}
-              isStarred={config.bookmarks.includes(activeTab.path)}
-              onChangeMode={handleChangeMode}
-              onChangeDatabase={handleChangeDatabaseData}
-              onRenameDatabase={async (newTitle) => {
-                await handleRenameEntry(activeTab.path, newTitle);
-              }}
-              onTogglePin={() => {
-                setTabs((prev) =>
-                  prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
-                );
-              }}
-              onToggleStar={() => handleToggleBookmark(activeTab.path)}
-            />
-          </Suspense>
         ) : activeTab ? (
-          <NoteCanvas
-            tab={activeTab}
-            theme={config.theme}
-            enabledBlocks={config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS}
-            isStarred={!!(activeTab && config.bookmarks.includes(activeTab.path))}
-            canvasRef={canvasRef}
-            onChangeMode={handleChangeMode}
-            onChangeData={handleChangeNoteData}
-            onChangeTags={handleChangeNoteTags}
-            onRenameNote={async (newTitle) => {
-              if (activeTab) await handleRenameEntry(activeTab.path, newTitle);
-            }}
-            onTogglePin={() => {
-              if (!activeTab) return;
-              setTabs((prev) =>
-                prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
-              );
-            }}
-            onToggleStar={() => {
-              if (activeTab) handleToggleBookmark(activeTab.path);
-            }}
-            onCreateNote={() => void handleCreateNote(null)}
-          />
+          <div className="potion-split-container" ref={splitContainerRef}>
+            {/* Primary Left Pane */}
+            <div
+              className="potion-split-pane"
+              style={{ width: splitOpen ? `${splitRatio}%` : '100%', flex: splitOpen ? 'none' : 1 }}
+            >
+              {activeTab.kind === 'whiteboard' ? (
+                <Suspense
+                  fallback={
+                    <main className="potion-workspace">
+                      <div className="potion-empty-state">
+                        <p>Loading whiteboard canvas…</p>
+                      </div>
+                    </main>
+                  }
+                >
+                  <WhiteboardCanvas
+                    tab={activeTab}
+                    theme={config.theme}
+                    isStarred={config.bookmarks.includes(activeTab.path)}
+                    onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
+                    onChangeScene={(sc) =>
+                      handleChangeWhiteboardFor(activeTab.path, sc, activeTab.tags)
+                    }
+                    onRenameBoard={async (newTitle) => {
+                      await handleRenameEntry(activeTab.path, newTitle);
+                    }}
+                    onTogglePin={() => {
+                      setTabs((prev) =>
+                        prev.map((t) =>
+                          t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                        )
+                      );
+                    }}
+                    onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  />
+                </Suspense>
+              ) : activeTab.kind === 'database' ? (
+                <Suspense
+                  fallback={
+                    <main className="potion-workspace">
+                      <div className="potion-empty-state">
+                        <p>Loading database…</p>
+                      </div>
+                    </main>
+                  }
+                >
+                  <DatabaseCanvas
+                    tab={activeTab}
+                    isStarred={config.bookmarks.includes(activeTab.path)}
+                    onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
+                    onChangeDatabase={(db) =>
+                      handleChangeDatabaseFor(activeTab.path, db, activeTab.tags)
+                    }
+                    onRenameDatabase={async (newTitle) => {
+                      await handleRenameEntry(activeTab.path, newTitle);
+                    }}
+                    onTogglePin={() => {
+                      setTabs((prev) =>
+                        prev.map((t) =>
+                          t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                        )
+                      );
+                    }}
+                    onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  />
+                </Suspense>
+              ) : (
+                <NoteCanvas
+                  tab={activeTab}
+                  theme={config.theme}
+                  enabledBlocks={
+                    config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS
+                  }
+                  isStarred={config.bookmarks.includes(activeTab.path)}
+                  canvasRef={canvasRef}
+                  onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
+                  onChangeData={(d) => handleChangeNoteDataFor(activeTab.path, d, activeTab.tags)}
+                  onChangeTags={(tgs) => handleChangeNoteTagsFor(activeTab.path, activeTab.data, tgs)}
+                  onRenameNote={async (newTitle) => {
+                    await handleRenameEntry(activeTab.path, newTitle);
+                  }}
+                  onTogglePin={() => {
+                    setTabs((prev) =>
+                      prev.map((t) =>
+                        t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                      )
+                    );
+                  }}
+                  onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  onCreateNote={() => void handleCreateNote(null)}
+                />
+              )}
+            </div>
+
+            {/* Right Split Pane */}
+            {splitOpen && (
+              <>
+                <div
+                  className={`potion-split-resizer${splitResizing ? ' is-dragging' : ''}`}
+                  onMouseDown={startSplitResize}
+                />
+                <div className="potion-split-pane" style={{ flex: 1 }}>
+                  <div className="potion-split-bar">
+                    <select
+                      className="potion-split-select"
+                      value={splitTab?.path || ''}
+                      aria-label="Choose document for right split pane"
+                      onChange={(e) => {
+                        if (e.target.value) void openNoteInSplit(e.target.value);
+                      }}
+                    >
+                      <option value="">Choose doc, board, or table…</option>
+                      {spaceFileList.map((f) => (
+                        <option key={f.path} value={f.path}>
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      {splitTab && (
+                        <button
+                          type="button"
+                          className="potion-icon-btn"
+                          style={{ width: 24, height: 24 }}
+                          title="Swap Left and Right Panes"
+                          onClick={handleSwapSplit}
+                        >
+                          <SwapIcon size={13} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="potion-icon-btn"
+                        style={{ width: 24, height: 24 }}
+                        title="Close Split Pane"
+                        onClick={() => setSplitOpen(false)}
+                      >
+                        <CloseIcon size={12} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {!splitTab ? (
+                    <div className="potion-split-picker">
+                      <div style={{ fontSize: 15, fontWeight: 650 }}>Open Side-by-Side</div>
+                      <div style={{ fontSize: 12.5, color: 'var(--text-muted)', maxWidth: 280 }}>
+                        Pick a document below, or create a new Note, Whiteboard, or Database right
+                        in this split pane.
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 32, fontSize: 12 }}
+                          onClick={() =>
+                            void handleCreateNote(null, 'Untitled', { openInRightSplit: true })
+                          }
+                        >
+                          <PlusIcon size={12} /> Note
+                        </button>
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 32, fontSize: 12 }}
+                          onClick={() => void handleCreateWhiteboard(null, true)}
+                        >
+                          <WhiteboardIcon size={13} /> Whiteboard
+                        </button>
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 32, fontSize: 12 }}
+                          onClick={() => void handleCreateDatabase(null, true)}
+                        >
+                          <TableIcon size={13} /> Database
+                        </button>
+                      </div>
+
+                      {spaceFileList.length > 0 && (
+                        <div className="potion-split-picker-list">
+                          {spaceFileList.map((f) => (
+                            <button
+                              key={f.path}
+                              type="button"
+                              className="potion-search-item"
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                              onClick={() => void openNoteInSplit(f.path)}
+                            >
+                              <FileTextIcon size={13} />
+                              <span className="potion-search-item-title">{f.name}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : splitTab.kind === 'whiteboard' ? (
+                    <Suspense
+                      fallback={
+                        <main className="potion-workspace">
+                          <div className="potion-empty-state">
+                            <p>Loading whiteboard…</p>
+                          </div>
+                        </main>
+                      }
+                    >
+                      <WhiteboardCanvas
+                        tab={splitTab}
+                        theme={config.theme}
+                        isStarred={config.bookmarks.includes(splitTab.path)}
+                        onChangeMode={(m) => handleChangeModeFor(splitTab.path, m)}
+                        onChangeScene={(sc) =>
+                          handleChangeWhiteboardFor(splitTab.path, sc, splitTab.tags)
+                        }
+                        onRenameBoard={async (newTitle) => {
+                          await handleRenameEntry(splitTab.path, newTitle);
+                        }}
+                        onTogglePin={() => {
+                          setTabs((prev) =>
+                            prev.map((t) =>
+                              t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                            )
+                          );
+                        }}
+                        onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      />
+                    </Suspense>
+                  ) : splitTab.kind === 'database' ? (
+                    <Suspense
+                      fallback={
+                        <main className="potion-workspace">
+                          <div className="potion-empty-state">
+                            <p>Loading database…</p>
+                          </div>
+                        </main>
+                      }
+                    >
+                      <DatabaseCanvas
+                        tab={splitTab}
+                        isStarred={config.bookmarks.includes(splitTab.path)}
+                        onChangeMode={(m) => handleChangeModeFor(splitTab.path, m)}
+                        onChangeDatabase={(db) =>
+                          handleChangeDatabaseFor(splitTab.path, db, splitTab.tags)
+                        }
+                        onRenameDatabase={async (newTitle) => {
+                          await handleRenameEntry(splitTab.path, newTitle);
+                        }}
+                        onTogglePin={() => {
+                          setTabs((prev) =>
+                            prev.map((t) =>
+                              t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                            )
+                          );
+                        }}
+                        onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      />
+                    </Suspense>
+                  ) : (
+                    <NoteCanvas
+                      tab={splitTab}
+                      theme={config.theme}
+                      enabledBlocks={
+                        config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS
+                      }
+                      isStarred={config.bookmarks.includes(splitTab.path)}
+                      canvasRef={canvasRef}
+                      onChangeMode={(m) => handleChangeModeFor(splitTab.path, m)}
+                      onChangeData={(d) => handleChangeNoteDataFor(splitTab.path, d, splitTab.tags)}
+                      onChangeTags={(tgs) =>
+                        handleChangeNoteTagsFor(splitTab.path, splitTab.data, tgs)
+                      }
+                      onRenameNote={async (newTitle) => {
+                        await handleRenameEntry(splitTab.path, newTitle);
+                      }}
+                      onTogglePin={() => {
+                        setTabs((prev) =>
+                          prev.map((t) =>
+                            t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                          )
+                        );
+                      }}
+                      onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      onCreateNote={() =>
+                        void handleCreateNote(null, 'Untitled', { openInRightSplit: true })
+                      }
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         ) : null}
 
         {rightOpen && (

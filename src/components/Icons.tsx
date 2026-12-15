@@ -325,6 +325,19 @@ export const ArchiveIcon: React.FC<IconProps> = ({ size = 14, className }) => (
   </svg>
 );
 
+export const SplitPaneIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="4" width="18" height="16" rx="2.4" />
+    <path d="M12 4v16" />
+  </svg>
+);
+
+export const SwapIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M7 8h10l-3-3M17 16H7l3 3" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

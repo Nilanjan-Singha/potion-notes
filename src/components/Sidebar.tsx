@@ -25,6 +25,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  SplitPaneIcon,
   StarIcon,
   TrashIcon,
 } from './Icons';
@@ -53,6 +54,7 @@ interface SidebarProps {
   onToggleCaseSensitive: () => void;
   onCloseSearch: () => void;
   onOpenNote: (filePath: string) => void;
+  onOpenInSplit: (filePath: string) => void;
   onCreateNote: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onRenameEntry: (targetPath: string, newName: string) => Promise<void>;
@@ -106,6 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCaseSensitive,
   onCloseSearch,
   onOpenNote,
+  onOpenInSplit,
   onCreateNote,
   onCreateFolder,
   onRenameEntry,
@@ -778,19 +781,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </>
               )}
               {contextMenu.node.type === 'file' && (
-                <button
-                  type="button"
-                  className="potion-menu-item"
-                  onClick={() => {
-                    onToggleBookmark(contextMenu.node.path);
-                    setContextMenu(null);
-                  }}
-                >
-                  <StarIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
-                  {bookmarks.includes(contextMenu.node.path)
-                    ? 'Remove from Favourites'
-                    : 'Add to Favourites'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="potion-menu-item"
+                    onClick={() => {
+                      const p = contextMenu.node.path;
+                      setContextMenu(null);
+                      onOpenInSplit(p);
+                    }}
+                  >
+                    <SplitPaneIcon size={13} /> Open in Split Pane
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-menu-item"
+                    onClick={() => {
+                      onToggleBookmark(contextMenu.node.path);
+                      setContextMenu(null);
+                    }}
+                  >
+                    <StarIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
+                    {bookmarks.includes(contextMenu.node.path)
+                      ? 'Remove from Favourites'
+                      : 'Add to Favourites'}
+                  </button>
+                </>
               )}
               <button
                 type="button"
