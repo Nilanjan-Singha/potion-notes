@@ -324,15 +324,26 @@ export const App: React.FC = () => {
   );
 
   const handleCreateNote = useCallback(
-    async (folderPath?: string | null, customTitle?: string) => {
+    async (
+      folderPath?: string | null,
+      customTitle?: string,
+      preset?: { tags?: string[]; data?: EditorJSData }
+    ) => {
       if (!config.vaultPath) {
         setShowOnboarding(true);
         return;
       }
+      const initialTags = preset?.tags || [];
+      const initialData: EditorJSData = preset?.data || { blocks: [] };
+      const initialContent =
+        initialData.blocks.length > 0 || initialTags.length > 0
+          ? encodeNoteContent(initialData, initialTags)
+          : '';
+
       const created = await api.createNote({
         folderPath: folderPath ?? activeSpaceRootPath,
         title: customTitle || 'Untitled',
-        initialContent: '',
+        initialContent,
       });
       await refreshTree();
       const newTab: NoteTab = {
@@ -340,9 +351,9 @@ export const App: React.FC = () => {
         name: created.name,
         relPath: created.relPath,
         pinned: false,
-        mode: 'edit',
-        tags: [],
-        data: { blocks: [] },
+        mode: config.defaultMode || 'edit',
+        tags: initialTags,
+        data: initialData,
         mtimeMs: created.mtimeMs,
         birthtimeMs: created.mtimeMs,
         loaded: true,
@@ -351,8 +362,66 @@ export const App: React.FC = () => {
       setActiveTabPath(created.path);
       setShowHome(false);
     },
-    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
+    [api, config.vaultPath, config.defaultMode, activeSpaceRootPath, refreshTree]
   );
+
+  const handleCreateWhiteboard = useCallback(
+    (folderPath?: string | null) => {
+      void handleCreateNote(folderPath, 'Untitled Whiteboard', {
+        tags: ['Whiteboard'],
+        data: {
+          blocks: [
+            {
+              type: 'excalidraw',
+              data: {
+                elements: [],
+                appState: {},
+                caption: 'Whiteboard',
+              },
+            },
+          ],
+        },
+      });
+    },
+    [handleCreateNote]
+  );
+
+  const handleCreateDatabase = useCallback(
+    (folderPath?: string | null) => {
+      void handleCreateNote(folderPath, 'Untitled Database', {
+        tags: ['Database'],
+        data: {
+          blocks: [
+            {
+              type: 'table',
+              data: {
+                withHeadings: true,
+                content: [
+                  ['Name', 'Status', 'Priority', 'Notes'],
+                  ['', '', '', ''],
+                  ['', '', '', ''],
+                ],
+              },
+            },
+          ],
+        },
+      });
+    },
+    [handleCreateNote]
+  );
+
+  const handleCreateDailyNote = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    void handleCreateNote(null, today, {
+      tags: ['Daily'],
+      data: {
+        blocks: [
+          { type: 'header', data: { text: 'Focus', level: 2 } },
+          { type: 'checklist', data: { items: [{ text: '', checked: false }] } },
+        ],
+      },
+    });
+  }, [handleCreateNote]);
 
   const handleCreateFolder = useCallback(
     async (parentPath?: string | null) => {
@@ -587,12 +656,9 @@ export const App: React.FC = () => {
         }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
-        onNewDailyNote={() => {
-          const today = new Date().toISOString().slice(0, 10);
-          void handleCreateNote(null, today);
-        }}
-        onNewWhiteboard={() => void handleCreateNote(null, 'Untitled Whiteboard')}
-        onNewDatabase={() => void handleCreateNote(null, 'Untitled Database')}
+        onNewDailyNote={handleCreateDailyNote}
+        onNewWhiteboard={() => handleCreateWhiteboard(null)}
+        onNewDatabase={() => handleCreateDatabase(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
@@ -657,8 +723,8 @@ export const App: React.FC = () => {
             bookmarks={config.bookmarks}
             onOpenNote={(p) => void openNote(p)}
             onCreateNote={(folder) => void handleCreateNote(folder)}
-            onCreateWhiteboard={(folder) => void handleCreateNote(folder, 'Untitled Whiteboard')}
-            onCreateDatabase={(folder) => void handleCreateNote(folder, 'Untitled Database')}
+            onCreateWhiteboard={(folder) => handleCreateWhiteboard(folder)}
+            onCreateDatabase={(folder) => handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
           />
         ) : (
