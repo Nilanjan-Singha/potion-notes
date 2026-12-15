@@ -6,6 +6,7 @@ import type {
   NoteTab,
   NoteViewMode,
   PotionConfig,
+  PotionSpace,
   SearchResult,
   VaultNode,
 } from './types';
@@ -23,6 +24,15 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditPencilIcon, PreviewEyeIcon } from './components/Icons';
 
+const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
+
+const DEFAULT_SPACE: PotionSpace = {
+  id: 'default',
+  name: 'Personal',
+  color: '#d9a441',
+  folderName: '',
+};
+
 const DEFAULT_CONFIG: PotionConfig = {
   vaultPath: null,
   recentVaults: [],
@@ -32,6 +42,8 @@ const DEFAULT_CONFIG: PotionConfig = {
   measure: 'standard',
   glassIntensity: 'medium',
   bookmarks: [],
+  spaces: [DEFAULT_SPACE],
+  activeSpaceId: 'default',
 };
 
 function findFirstFile(nodes: VaultNode[]): string | null {
@@ -190,6 +202,68 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [api, searchQuery, caseSensitive]);
 
+  const spaces = useMemo<PotionSpace[]>(
+    () => (config.spaces && config.spaces.length > 0 ? config.spaces : [DEFAULT_SPACE]),
+    [config.spaces]
+  );
+
+  const activeSpace = useMemo<PotionSpace>(
+    () => spaces.find((s) => s.id === config.activeSpaceId) || spaces[0],
+    [spaces, config.activeSpaceId]
+  );
+
+  const spaceFolderNames = useMemo(
+    () => new Set(spaces.map((s) => s.folderName).filter(Boolean)),
+    [spaces]
+  );
+
+  const spaceTree = useMemo<VaultNode[]>(() => {
+    if (!activeSpace.folderName) {
+      return tree.filter((n) => !(n.type === 'folder' && spaceFolderNames.has(n.name)));
+    }
+    const found = tree.find(
+      (n) => n.type === 'folder' && n.name === activeSpace.folderName
+    );
+    return found && found.type === 'folder' ? found.children : [];
+  }, [tree, activeSpace, spaceFolderNames]);
+
+  const activeSpaceRootPath = useMemo(() => {
+    if (!config.vaultPath) return null;
+    if (!activeSpace.folderName) return null;
+    const sep = config.vaultPath.includes('\\') ? '\\' : '/';
+    return `${config.vaultPath}${sep}${activeSpace.folderName}`;
+  }, [config.vaultPath, activeSpace]);
+
+  const handleSelectSpace = useCallback(
+    (spaceId: string) => {
+      void updateConfig({ activeSpaceId: spaceId });
+    },
+    [updateConfig]
+  );
+
+  const handleCreateSpace = useCallback(
+    async (name: string) => {
+      const clean = name.trim();
+      if (!clean) return;
+      const folderName = clean;
+      if (config.vaultPath) {
+        await api.createFolder({ parentPath: null, name: folderName });
+        await refreshTree();
+      }
+      const newSpace: PotionSpace = {
+        id: `sp-${Date.now()}`,
+        name: clean,
+        color: SPACE_COLORS[spaces.length % SPACE_COLORS.length],
+        folderName,
+      };
+      await updateConfig({
+        spaces: [...spaces, newSpace],
+        activeSpaceId: newSpace.id,
+      });
+    },
+    [api, config.vaultPath, refreshTree, spaces, updateConfig]
+  );
+
   const activeTab = useMemo(
     () => tabs.find((t) => t.path === activeTabPath) || null,
     [tabs, activeTabPath]
@@ -252,7 +326,7 @@ export const App: React.FC = () => {
         return;
       }
       const created = await api.createNote({
-        folderPath: folderPath || null,
+        folderPath: folderPath ?? activeSpaceRootPath,
         title: customTitle || 'Untitled',
         initialContent: '',
       });
@@ -278,10 +352,10 @@ export const App: React.FC = () => {
   const handleCreateFolder = useCallback(
     async (parentPath?: string | null) => {
       if (!config.vaultPath) return;
-      await api.createFolder({ parentPath: parentPath || null, name: 'New Folder' });
+      await api.createFolder({ parentPath: parentPath ?? activeSpaceRootPath, name: 'New Folder' });
       await refreshTree();
     },
-    [api, config.vaultPath, refreshTree]
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
   const handleChangeMode = useCallback(
@@ -505,7 +579,9 @@ export const App: React.FC = () => {
             <Sidebar
               width={sidebarWidth}
               vaultName={vaultName}
-              tree={tree}
+              spaces={spaces}
+              activeSpace={activeSpace}
+              tree={spaceTree}
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
               searchOpen={searchOpen}
@@ -514,6 +590,8 @@ export const App: React.FC = () => {
               caseSensitive={caseSensitive}
               searchResults={searchResults}
               searchInputRef={searchInputRef}
+              onSelectSpace={handleSelectSpace}
+              onCreateSpace={handleCreateSpace}
               onToggleSearch={() => {
                 setSearchOpen((v) => {
                   const next = !v;

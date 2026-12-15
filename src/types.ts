@@ -6,6 +6,13 @@ export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
 
+export interface PotionSpace {
+  id: string;
+  name: string;
+  color: string;
+  folderName: string; // '' for root space, or folder name inside vault for isolated space
+}
+
 export interface PotionConfig {
   vaultPath: string | null;
   recentVaults: string[];
@@ -15,6 +22,8 @@ export interface PotionConfig {
   measure: PotionMeasure;
   glassIntensity: GlassIntensity;
   bookmarks: string[];
+  spaces?: PotionSpace[];
+  activeSpaceId?: string;
   enabledBlocks?: string[];
   spellcheck?: boolean;
   autoSaveMs?: number;

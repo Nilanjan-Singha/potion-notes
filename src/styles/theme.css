@@ -412,6 +412,93 @@ html, body, #root {
 .potion-sidebar-resizer:hover,
 .potion-sidebar-resizer.is-dragging { background: var(--accent); }
 
+/* ─── Spaces Switcher ────────────────────────────────────────── */
+.potion-space-wrap {
+  position: relative;
+  padding: 10px 10px 4px;
+}
+
+.potion-space-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 130ms ease, background 130ms ease;
+}
+
+.potion-space-trigger:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.potion-space-menu {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  right: 10px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-popover);
+  backdrop-filter: blur(var(--blur-modal));
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.potion-space-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.potion-space-item:hover,
+.potion-space-item.is-active {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-space-create-row {
+  display: flex;
+  gap: 5px;
+  padding: 4px 2px 2px;
+}
+
+.potion-space-create-row input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
 .potion-nav-block {
   padding: 10px 10px 6px;
   display: flex;

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { SearchResult, VaultFileNode, VaultNode } from '../types';
+import type { PotionSpace, SearchResult, VaultFileNode, VaultNode } from '../types';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -19,6 +19,8 @@ import {
 interface SidebarProps {
   width: number;
   vaultName: string;
+  spaces: PotionSpace[];
+  activeSpace: PotionSpace;
   tree: VaultNode[];
   activePath: string | null;
   bookmarks: string[];
@@ -28,6 +30,8 @@ interface SidebarProps {
   caseSensitive: boolean;
   searchResults: SearchResult[];
   searchInputRef: React.RefObject<HTMLInputElement | null>;
+  onSelectSpace: (spaceId: string) => void;
+  onCreateSpace: (name: string) => Promise<void>;
   onToggleSearch: () => void;
   onToggleRecent: () => void;
   onSearchQueryChange: (q: string) => void;
@@ -64,6 +68,8 @@ function hashColor(name: string): string {
 export const Sidebar: React.FC<SidebarProps> = ({
   width,
   vaultName,
+  spaces,
+  activeSpace,
   tree,
   activePath,
   bookmarks,
@@ -73,6 +79,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   caseSensitive,
   searchResults,
   searchInputRef,
+  onSelectSpace,
+  onCreateSpace,
   onToggleSearch,
   onToggleRecent,
   onSearchQueryChange,
@@ -90,6 +98,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   // Auto-expand top-level folders initially so the hierarchy looks rich immediately
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
+  const [creatingSpace, setCreatingSpace] = useState(false);
+  const [newSpaceName, setNewSpaceName] = useState('');
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [contextMenu, setContextMenu] = useState<{
@@ -223,8 +234,98 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className="potion-sidebar"
       style={{ width }}
-      onClick={() => contextMenu && setContextMenu(null)}
+      onClick={() => {
+        if (contextMenu) setContextMenu(null);
+        if (spaceMenuOpen) setSpaceMenuOpen(false);
+      }}
     >
+      {/* Spaces (Workspaces) Switcher */}
+      <div className="potion-space-wrap" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="potion-space-trigger"
+          onClick={() => {
+            setSpaceMenuOpen((v) => !v);
+            setCreatingSpace(false);
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <span className="potion-folder-dot" style={{ background: activeSpace.color }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {activeSpace.name}
+            </span>
+          </span>
+          <ChevronsUpDownIcon size={13} />
+        </button>
+
+        {spaceMenuOpen && (
+          <div className="potion-space-menu">
+            <div className="potion-section-header" style={{ padding: '4px 8px' }}>
+              <span>Spaces</span>
+            </div>
+            {spaces.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                className={`potion-space-item${sp.id === activeSpace.id ? ' is-active' : ''}`}
+                onClick={() => {
+                  onSelectSpace(sp.id);
+                  setSpaceMenuOpen(false);
+                }}
+              >
+                <span className="potion-folder-dot" style={{ background: sp.color }} />
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {sp.name}
+                </span>
+              </button>
+            ))}
+
+            <div className="potion-menu-sep" />
+
+            {creatingSpace ? (
+              <form
+                className="potion-space-create-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const clean = newSpaceName.trim();
+                  if (!clean) return;
+                  void onCreateSpace(clean);
+                  setNewSpaceName('');
+                  setCreatingSpace(false);
+                  setSpaceMenuOpen(false);
+                }}
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  placeholder="Space name..."
+                  value={newSpaceName}
+                  onChange={(e) => setNewSpaceName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setCreatingSpace(false);
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="potion-btn-primary"
+                  style={{ height: 28, padding: '0 10px', fontSize: 12 }}
+                >
+                  Add
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="potion-space-item"
+                onClick={() => setCreatingSpace(true)}
+              >
+                <PlusIcon size={13} /> New Space
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Top Quick Actions (exact reference layout with keyboard hints) */}
       <div className="potion-nav-block">
         <button
