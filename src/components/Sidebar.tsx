@@ -27,6 +27,7 @@ import {
   SettingsIcon,
   SplitPaneIcon,
   StarIcon,
+  TrackerIcon,
   TrashIcon,
 } from './Icons';
 
@@ -41,6 +42,7 @@ interface SidebarProps {
   bookmarks: string[];
   taskCount: number;
   reminderCount: number;
+  trackerCount: number;
   archivedCount: number;
   deletedCount: number;
   focusTimer: FocusTimerState;
@@ -98,6 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   bookmarks,
   taskCount,
   reminderCount,
+  trackerCount,
   archivedCount,
   deletedCount,
   focusTimer,
@@ -495,6 +498,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <FocusTimerIcon size={14} />
           <span className="potion-nav-action-label">Focus</span>
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'tracker' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('tracker')}
+        >
+          <TrackerIcon size={14} />
+          <span className="potion-nav-action-label">Tracker</span>
+          {trackerCount > 0 && <span className="potion-count-badge">{trackerCount}</span>}
         </button>
       </div>
 

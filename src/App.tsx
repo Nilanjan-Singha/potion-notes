@@ -5,6 +5,7 @@ import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
   DatabaseSceneData,
   LibraryItem,
+  MediaTrackerItem,
   MoodboardSceneData,
   NoteTab,
   NoteViewMode,
@@ -36,6 +37,7 @@ import { TasksView, type PotionTask } from './components/TasksView';
 import { CalendarView, type CalendarEvent } from './components/CalendarView';
 import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
+import { TrackerView } from './components/TrackerView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -183,6 +185,25 @@ export const App: React.FC = () => {
     setReminders(next);
     try {
       localStorage.setItem('potion_reminders_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const [trackerItems, setTrackerItems] = useState<MediaTrackerItem[]>(() => {
+    try {
+      const raw = localStorage.getItem('potion_tracker_v1');
+      if (raw) return JSON.parse(raw) as MediaTrackerItem[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const handleChangeTrackerItems = useCallback((next: MediaTrackerItem[]) => {
+    setTrackerItems(next);
+    try {
+      localStorage.setItem('potion_tracker_v1', JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -1224,6 +1245,7 @@ export const App: React.FC = () => {
               bookmarks={config.bookmarks}
               taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
               reminderCount={reminders.filter((r) => r.spaceId === activeSpace.id && !r.done).length}
+              trackerCount={trackerItems.filter((i) => i.spaceId === activeSpace.id).length}
               archivedCount={archivedItems.length}
               deletedCount={trashItems.length}
               focusTimer={focusTimer}
@@ -1309,6 +1331,15 @@ export const App: React.FC = () => {
           />
         ) : activeView === 'focus' ? (
           <FocusView timer={focusTimer} />
+        ) : activeView === 'tracker' ? (
+          <TrackerView
+            space={activeSpace}
+            items={trackerItems}
+            apiKeys={config.apiKeys}
+            onChangeItems={handleChangeTrackerItems}
+            onSearchMedia={(params) => api.searchMedia(params)}
+            onOpenApiSettings={() => setShowSettings(true)}
+          />
         ) : activeView === 'reminders' ? (
           <RemindersView
             space={activeSpace}
