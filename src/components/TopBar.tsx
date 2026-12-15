@@ -110,10 +110,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         className={`potion-topbar-left${leftOpen ? '' : ' is-collapsed'}`}
         style={{ width: leftOpen ? sidebarWidth : undefined }}
       >
-        <div className="potion-brand-chip">
-          <PotionLogo size={16} />
-          {leftOpen && <span>Potion</span>}
-        </div>
+        <button
+          type="button"
+          className="potion-brand-chip"
+          title="Potion — Go to All Docs"
+          onClick={onToggleHome}
+        >
+          <span className="potion-brand-badge">
+            <PotionLogo size={14} />
+          </span>
+          <span className="potion-brand-wordmark">Potion</span>
+        </button>
         <button
           type="button"
           className="potion-icon-btn"
