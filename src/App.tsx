@@ -566,18 +566,34 @@ export const App: React.FC = () => {
         isElectron={isElectron}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
+        showHome={showHome}
         sidebarWidth={sidebarWidth}
         tabs={tabs}
         activeTabPath={activeTabPath}
         maximized={maximized}
         onToggleLeft={() => setLeftOpen((v) => !v)}
         onToggleRight={() => setRightOpen((v) => !v)}
+        onToggleHome={() => setShowHome((v) => !v)}
+        onQuickSearch={() => {
+          setLeftOpen(true);
+          setSearchOpen(true);
+          setRecentOpen(false);
+          setTimeout(() => searchInputRef.current?.focus(), 40);
+        }}
+        onOpenSettings={() => setShowSettings(true)}
         onSelectTab={(p) => {
           setActiveTabPath(p);
           setShowHome(false);
         }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
+        onNewDailyNote={() => {
+          const today = new Date().toISOString().slice(0, 10);
+          void handleCreateNote(null, today);
+        }}
+        onNewWhiteboard={() => void handleCreateNote(null, 'Untitled Whiteboard')}
+        onNewDatabase={() => void handleCreateNote(null, 'Untitled Database')}
+        onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
 

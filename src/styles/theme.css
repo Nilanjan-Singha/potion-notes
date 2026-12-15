@@ -352,11 +352,86 @@ html, body, #root {
 .potion-topbar-right {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding-left: 6px;
+  gap: 3px;
+  padding-left: 8px;
   -webkit-app-region: no-drag;
   flex-shrink: 0;
+  position: relative;
 }
+
+.potion-create-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-pill-active);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.potion-create-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-active);
+}
+
+.potion-create-dropdown {
+  position: absolute;
+  top: 42px;
+  right: 12px;
+  width: 215px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bg-popover);
+  backdrop-filter: blur(var(--blur-modal)) saturate(170%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: potionFadeIn 120ms ease;
+}
+
+.potion-create-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 450;
+  cursor: pointer;
+  text-align: left;
+  transition: background 110ms ease;
+}
+
+.potion-create-item:hover {
+  background: var(--bg-hover);
+}
+
+.potion-create-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.potion-create-icon.c-doc { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+.potion-create-icon.c-daily { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+.potion-create-icon.c-db { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
+.potion-create-icon.c-board { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.potion-create-icon.c-folder { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 
 .potion-win-controls {
   display: flex;
