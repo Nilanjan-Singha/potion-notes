@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { formatClock, type FocusTimerState } from '../hooks/useFocusTimer';
 import type {
   PotionSpace,
   SearchResult,
@@ -38,6 +39,7 @@ interface SidebarProps {
   activePath: string | null;
   bookmarks: string[];
   taskCount: number;
+  focusTimer: FocusTimerState;
   searchOpen: boolean;
   searchQuery: string;
   caseSensitive: boolean;
@@ -89,6 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activePath,
   bookmarks,
   taskCount,
+  focusTimer,
   searchOpen,
   searchQuery,
   caseSensitive,
@@ -660,6 +663,52 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Mini Focus Timer Card above Settings when timer is active on another page */}
+      {focusTimer.status !== 'idle' && activeView !== 'focus' && (
+        <div
+          className="potion-mini-timer-card"
+          onClick={() => onSelectView('focus')}
+          title="Return to Focus Timer"
+        >
+          <div className="potion-mini-timer-top">
+            <span className="potion-mini-timer-label">
+              <span
+                className={`potion-nothing-led${
+                  focusTimer.status === 'running' ? ' is-blinking' : ' is-lit'
+                }`}
+              />
+              {focusTimer.mode === 'focus' ? 'FOCUS' : 'BREAK'}
+            </span>
+            <button
+              type="button"
+              className="potion-mini-timer-toggle"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (focusTimer.status === 'running') focusTimer.pause();
+                else focusTimer.startOrResume();
+              }}
+            >
+              {focusTimer.status === 'running' ? 'PAUSE' : 'RESUME'}
+            </button>
+          </div>
+          <div className="potion-mini-timer-clock">
+            {formatClock(focusTimer.remainingSeconds)}
+          </div>
+          <div className="potion-mini-timer-bar">
+            <div
+              className={`potion-mini-timer-fill${focusTimer.mode === 'break' ? ' is-break' : ''}`}
+              style={{
+                width: `${Math.round(
+                  ((focusTimer.totalSeconds - focusTimer.remainingSeconds) /
+                    Math.max(1, focusTimer.totalSeconds)) *
+                    100
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Bottom Footer */}
       <div className="potion-sidebar-footer">

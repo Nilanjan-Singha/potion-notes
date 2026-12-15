@@ -1961,6 +1961,411 @@ html, body, #root {
   border-color: var(--border-strong);
 }
 
+/* ─── Nothing OS Pixel Focus Timer & Mini Sidebar Card ───────── */
+:root {
+  --font-nothing: 'DotGothic16', 'Cascadia Code', 'Consolas', monospace;
+  --nothing-red: #e11d2a;
+  --nothing-green: #10b981;
+}
+
+.potion-focus-workspace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.potion-focus-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px;
+}
+
+.potion-nothing-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+  gap: 4px;
+}
+
+.potion-nothing-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-nothing);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.potion-nothing-tab.is-active {
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+}
+
+.potion-nothing-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  animation: potionFadeIn 150ms ease;
+}
+
+.potion-nothing-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 130ms ease, color 130ms ease;
+}
+
+.potion-nothing-subtab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-nothing-subtab.is-active {
+  background: var(--bg-active);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.potion-nothing-submins {
+  font-family: var(--font-nothing);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.potion-nothing-custom-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-nothing);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.potion-nothing-custom-input {
+  width: 62px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-nothing);
+  font-size: 13px;
+  text-align: center;
+  outline: none;
+}
+
+.potion-nothing-custom-input:focus {
+  border-color: var(--nothing-red);
+}
+
+/* Circular Dial */
+.potion-nothing-dial {
+  position: relative;
+  width: 312px;
+  height: 312px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-glass);
+  margin: 4px 0;
+}
+
+.potion-nothing-dial.is-running {
+  animation: nothingPulse 2.4s ease-in-out infinite;
+}
+
+.potion-nothing-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.potion-nothing-tick {
+  fill: var(--text-faint);
+  opacity: 0.5;
+  transition: fill 200ms ease, opacity 200ms ease;
+}
+
+.potion-nothing-tick.is-passed {
+  fill: var(--text-primary);
+  opacity: 0.95;
+}
+
+.potion-nothing-track {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 3.5;
+}
+
+.potion-nothing-arc {
+  fill: none;
+  stroke: var(--nothing-red);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 450ms linear;
+}
+
+.potion-nothing-arc.is-break {
+  stroke: var(--nothing-green);
+}
+
+.potion-nothing-orb {
+  fill: var(--nothing-red);
+  filter: drop-shadow(0 0 8px rgba(225, 29, 42, 0.85));
+  transition: cx 450ms linear, cy 450ms linear;
+}
+
+.potion-nothing-orb.is-break {
+  fill: var(--nothing-green);
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.85));
+}
+
+.potion-nothing-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.potion-nothing-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-nothing);
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+
+.potion-nothing-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  display: inline-block;
+}
+
+.potion-nothing-led.is-lit {
+  background: var(--nothing-red);
+}
+
+.potion-nothing-led.is-blinking {
+  background: var(--nothing-red);
+  box-shadow: 0 0 8px var(--nothing-red);
+  animation: nothingBlink 1s steps(2, start) infinite;
+}
+
+.potion-nothing-time {
+  font-family: var(--font-nothing);
+  font-size: 62px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.potion-nothing-sessions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.potion-session-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.potion-session-pip.is-done {
+  background: var(--nothing-red);
+}
+
+/* Controls */
+.potion-nothing-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.potion-nothing-btn-main {
+  height: 42px;
+  min-width: 126px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: none;
+  background: var(--nothing-red);
+  color: #ffffff;
+  font-family: var(--font-nothing);
+  font-size: 13.5px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(225, 29, 42, 0.34);
+  transition: transform 120ms ease, filter 130ms ease;
+}
+
+.potion-nothing-btn-main:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.potion-nothing-btn-main.is-pause {
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+  box-shadow: var(--shadow-sm);
+}
+
+.potion-nothing-btn-sec {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-sidebar);
+  color: var(--text-secondary);
+  font-family: var(--font-nothing);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-nothing-btn-sec:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-nothing-btn-sec:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* Mini Timer Card above Settings in Sidebar */
+.potion-mini-timer-card {
+  margin: 6px 10px 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 140ms ease, transform 130ms ease;
+}
+
+.potion-mini-timer-card:hover {
+  border-color: var(--nothing-red);
+  transform: translateY(-1px);
+}
+
+.potion-mini-timer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.potion-mini-timer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-nothing);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.potion-mini-timer-toggle {
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-nothing);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.potion-mini-timer-toggle:hover {
+  border-color: var(--nothing-red);
+}
+
+.potion-mini-timer-clock {
+  font-family: var(--font-nothing);
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.potion-mini-timer-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.potion-mini-timer-fill {
+  height: 100%;
+  background: var(--nothing-red);
+  transition: width 450ms linear;
+}
+
+.potion-mini-timer-fill.is-break {
+  background: var(--nothing-green);
+}
+
+@keyframes nothingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 42, 0.08), var(--shadow-glass); }
+  50% { box-shadow: 0 0 0 10px rgba(225, 29, 42, 0.14), var(--shadow-glass); }
+}
+
+@keyframes nothingBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.2; }
+}
+
 /* ─── Cron-Style Weekly Calendar View ────────────────────────── */
 .potion-cal-workspace {
   flex-direction: row !important;

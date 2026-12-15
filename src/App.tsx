@@ -28,10 +28,12 @@ import { NoteCanvas } from './components/NoteCanvas';
 import { HomeView } from './components/HomeView';
 import { TasksView, type PotionTask } from './components/TasksView';
 import { CalendarView, type CalendarEvent } from './components/CalendarView';
+import { FocusView } from './components/FocusView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditPencilIcon, PreviewEyeIcon } from './components/Icons';
+import { useFocusTimer } from './hooks/useFocusTimer';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
@@ -74,6 +76,7 @@ function findFirstFile(nodes: VaultNode[]): string | null {
 export const App: React.FC = () => {
   const api = useMemo(() => getPotionAdapter(), []);
   const isElectron = useMemo(() => isElectronRuntime(), []);
+  const focusTimer = useFocusTimer();
 
   const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
@@ -849,6 +852,7 @@ export const App: React.FC = () => {
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
               taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
+              focusTimer={focusTimer}
               searchOpen={searchOpen}
               searchQuery={searchQuery}
               caseSensitive={caseSensitive}
@@ -921,17 +925,13 @@ export const App: React.FC = () => {
               });
             }}
           />
-        ) : activeView === 'reminders' || activeView === 'focus' ? (
+        ) : activeView === 'focus' ? (
+          <FocusView timer={focusTimer} />
+        ) : activeView === 'reminders' ? (
           <main className="potion-workspace">
             <div className="potion-empty-state">
-              <h2 style={{ textTransform: 'capitalize' }}>
-                {activeView === 'focus' ? 'Focus (Pomodoro)' : 'Reminders'}
-              </h2>
-              <p>
-                {activeView === 'focus'
-                  ? 'Distraction-free Pomodoro timer & focus sessions — coming in the next milestone.'
-                  : 'Time-based & note-linked reminders — coming in the next milestone.'}
-              </p>
+              <h2>Reminders</h2>
+              <p>Time-based &amp; note-linked reminders — coming in the next milestone.</p>
             </div>
           </main>
         ) : activeTab?.kind === 'whiteboard' ? (
