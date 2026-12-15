@@ -2,12 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { NoteTab } from '../types';
 import {
+  AMBIENT_SCENES,
+  ambientEngine,
+  type AmbientChannel,
+  type AmbientMix,
+  type AmbientScene,
+} from '../utils/ambientAudio';
+import { AmbientMixerPopover } from './AmbientMixerPopover';
+import {
   BookOpenIcon,
   CalendarIcon,
   CloseIcon,
   FileTextIcon,
   FolderIcon,
   GridIcon,
+  HeadphonesIcon,
   KanbanIcon,
   MoodboardIcon,
   MoreHorizontalIcon,
@@ -84,17 +93,71 @@ export const TopBar: React.FC<TopBarProps> = ({
   onWindowControl,
 }) => {
   const [createMenuPos, setCreateMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [ambPos, setAmbPos] = useState<{ top: number; right: number } | null>(null);
+  const [ambPlaying, setAmbPlaying] = useState(false);
+  const [ambScene, setAmbScene] = useState<AmbientScene>(AMBIENT_SCENES[0]);
+  const [ambVol, setAmbVol] = useState(0.65);
+  const [ambMix, setAmbMix] = useState<AmbientMix>({ ...AMBIENT_SCENES[0].mix });
   const ghostBtnRef = useRef<HTMLButtonElement>(null);
   const rightNewBtnRef = useRef<HTMLButtonElement>(null);
+  const ambBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!createMenuPos) return;
+    if (!createMenuPos && !ambPos) return;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCreateMenuPos(null);
+      if (e.key === 'Escape') {
+        setCreateMenuPos(null);
+        setAmbPos(null);
+      }
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [createMenuPos]);
+  }, [createMenuPos, ambPos]);
+
+  const toggleAmbPlay = () => {
+    if (ambPlaying) {
+      ambientEngine.pause();
+      setAmbPlaying(false);
+    } else {
+      ambientEngine.setMasterVolume(ambVol);
+      ambientEngine.applyMix(ambMix);
+      ambientEngine.start();
+      setAmbPlaying(true);
+    }
+  };
+
+  const selectAmbScene = (sc: AmbientScene) => {
+    setAmbScene(sc);
+    const nextMix = { ...sc.mix };
+    setAmbMix(nextMix);
+    ambientEngine.applyMix(nextMix);
+    if (!ambPlaying) {
+      ambientEngine.setMasterVolume(ambVol);
+      ambientEngine.start();
+      setAmbPlaying(true);
+    }
+  };
+
+  const shuffleAmbScene = () => {
+    const others = AMBIENT_SCENES.filter((s) => s.id !== ambScene.id);
+    const pick = others[Math.floor(Math.random() * others.length)] || AMBIENT_SCENES[0];
+    selectAmbScene(pick);
+  };
+
+  const changeAmbVol = (v: number) => {
+    setAmbVol(v);
+    ambientEngine.setMasterVolume(v);
+  };
+
+  const changeAmbChannel = (ch: AmbientChannel, val: number) => {
+    setAmbMix((prev) => ({ ...prev, [ch]: val }));
+    ambientEngine.setChannel(ch, val);
+    if (!ambPlaying && val > 0) {
+      ambientEngine.setMasterVolume(ambVol);
+      ambientEngine.start();
+      setAmbPlaying(true);
+    }
+  };
 
   const openMenuAt = (el: HTMLElement | null) => {
     if (!el) return;
@@ -221,6 +284,23 @@ export const TopBar: React.FC<TopBarProps> = ({
           onClick={onNewReader}
         >
           <BookOpenIcon size={15} />
+        </button>
+
+        <button
+          ref={ambBtnRef}
+          type="button"
+          className={`potion-icon-btn${ambPlaying || ambPos ? ' is-active' : ''}`}
+          title={ambPlaying ? `Ambient Soundscape: ${ambScene.name}` : 'Ambient Soundscapes & Focus Mixer'}
+          onClick={() => {
+            if (ambPos) {
+              setAmbPos(null);
+            } else if (ambBtnRef.current) {
+              const r = ambBtnRef.current.getBoundingClientRect();
+              setAmbPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) });
+            }
+          }}
+        >
+          <HeadphonesIcon size={15} />
         </button>
 
         <button
@@ -415,6 +495,39 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <SettingsIcon size={14} />
                 <span>Workspace Settings</span>
               </button>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Portaled macOS Ambient Soundscape Mixer Popover */}
+      {ambPos &&
+        createPortal(
+          <div className="potion-context-backdrop" onClick={() => setAmbPos(null)}>
+            <div
+              style={{
+                position: 'fixed',
+                top: ambPos.top,
+                right: ambPos.right,
+                zIndex: 9999,
+              }}
+            >
+              <AmbientMixerPopover
+                playing={ambPlaying}
+                scene={ambScene}
+                volume={ambVol}
+                mix={ambMix}
+                onTogglePlay={toggleAmbPlay}
+                onSelectScene={selectAmbScene}
+                onShuffleScene={shuffleAmbScene}
+                onChangeVolume={changeAmbVol}
+                onChangeChannel={changeAmbChannel}
+                onResetMix={() => {
+                  const next = { ...ambScene.mix };
+                  setAmbMix(next);
+                  ambientEngine.applyMix(next);
+                }}
+              />
             </div>
           </div>,
           document.body

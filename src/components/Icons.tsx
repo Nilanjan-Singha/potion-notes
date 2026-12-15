@@ -385,6 +385,14 @@ export const KanbanIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
+export const HeadphonesIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+    <rect x="3" y="13" width="4" height="7" rx="1.6" />
+    <rect x="17" y="13" width="4" height="7" rx="1.6" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
