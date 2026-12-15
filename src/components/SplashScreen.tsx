@@ -21,7 +21,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ ready }) => {
   const [unmounted, setUnmounted] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setMinElapsed(true), 580);
+    const t = window.setTimeout(() => setMinElapsed(true), 1500);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -29,7 +29,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ ready }) => {
 
   useEffect(() => {
     if (!hiding) return;
-    const t = window.setTimeout(() => setUnmounted(true), 300);
+    const t = window.setTimeout(() => setUnmounted(true), 450);
     return () => window.clearTimeout(t);
   }, [hiding]);
 
