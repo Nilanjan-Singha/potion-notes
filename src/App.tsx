@@ -48,6 +48,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { FloatingDock } from './components/FloatingDock';
 import { VoiceOrb } from './components/VoiceOrb';
+import { SplashScreen } from './components/SplashScreen';
 import {
   CloseIcon,
   EditPencilIcon,
@@ -1355,9 +1356,22 @@ export const App: React.FC = () => {
 
   const isDockLayout = config.layoutMode === 'dock';
 
-  if (!ready) return null;
+  // Silently pre-warm lazy canvas chunks behind the scenes right after initial load
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => {
+      void import('./components/DatabaseCanvas');
+      void import('./components/MoodboardCanvas');
+      void import('./components/ReaderCanvas');
+      void import('./components/KanbanCanvas');
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [ready]);
 
   return (
+    <>
+      <SplashScreen ready={ready} />
+      {ready && (
     <div className="potion-shell" data-potion-layout={isDockLayout ? 'dock' : 'classic'}>
       <TopBar
         isElectron={isElectron}
@@ -2233,5 +2247,7 @@ export const App: React.FC = () => {
         />
       )}
     </div>
+      )}
+    </>
   );
 };
