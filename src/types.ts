@@ -116,6 +116,24 @@ export type WorkspaceView =
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';
 export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';
 
+export type AiProvider = 'openai' | 'claude' | 'gemini' | 'openrouter' | 'custom';
+
+export interface AiAssistantConfig {
+  provider: AiProvider;
+  model: string;
+  customBaseUrl?: string;
+  systemPrompt?: string;
+  keys: Partial<Record<AiProvider, string>>;
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  model?: string;
+  createdAt: number;
+}
+
 export type CloudSyncProvider = 'local' | 'turso' | 'appwrite' | 'firebase' | 'mongodb' | 'supabase';
 
 export interface CloudSyncConfig {
@@ -259,6 +277,7 @@ export interface PotionConfig {
   accentColor?: string;
   voiceProvider?: 'browser' | 'elevenlabs';
   voiceLanguage?: string;
+  aiAssistant?: AiAssistantConfig;
   cloudSync?: CloudSyncConfig;
   bookmarks: string[];
   spaces?: PotionSpace[];
@@ -384,6 +403,14 @@ export interface PotionAPI {
     query: string;
     apiKeys?: MediaApiKeys;
   }) => Promise<MediaSearchResult[]>;
+  aiChat: (payload: {
+    provider: AiProvider;
+    apiKey?: string;
+    model?: string;
+    baseUrl?: string;
+    systemPrompt?: string;
+    messages: { role: 'user' | 'assistant'; content: string }[];
+  }) => Promise<{ reply: string; model: string }>;
   ytControl?: (payload: {
     action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
     url?: string;

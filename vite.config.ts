@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fetchArticleContent, fetchLinkMetadata } from './server/metadataEngine.mjs';
 import { searchMediaCatalog } from './server/mediaEngine.mjs';
+import { runAiChat } from './server/aiEngine.mjs';
 
 function potionMetadataPlugin(): Plugin {
   return {
@@ -75,6 +76,32 @@ function potionMetadataPlugin(): Plugin {
           res.end(
             JSON.stringify({
               error: err instanceof Error ? err.message : 'Media search failed',
+            })
+          );
+        }
+      });
+
+      server.middlewares.use('/api/ai-chat', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ error: 'Method not allowed' }));
+          return;
+        }
+        try {
+          const chunks: Buffer[] = [];
+          for await (const chunk of req) {
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          }
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          const result = await runAiChat(body);
+          res.statusCode = 200;
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.statusCode = 400;
+          res.end(
+            JSON.stringify({
+              error: err instanceof Error ? err.message : 'AI request failed',
             })
           );
         }

@@ -5,6 +5,8 @@ import {
   ESSENTIAL_BLOCKS,
 } from '../config/editorBlocks';
 import type {
+  AiAssistantConfig,
+  AiProvider,
   CloudSyncConfig,
   CloudSyncProvider,
   GlassIntensity,
@@ -23,6 +25,7 @@ import { CloseIcon, FolderIcon, PotionLogo } from './Icons';
 interface SettingsModalProps {
   config: PotionConfig;
   isElectron: boolean;
+  initialSection?: SettingsSection;
   onUpdate: (patch: Partial<PotionConfig>) => void;
   onChooseVault: () => void;
   onSwitchVault: (vaultPath: string) => void;
@@ -32,14 +35,28 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-type SettingsSection =
+export type SettingsSection =
   | 'general'
   | 'appearance'
   | 'blocks'
+  | 'ai'
   | 'integrations'
   | 'storage'
   | 'hotkeys'
   | 'about';
+
+const AI_MODEL_PRESETS: Record<AiProvider, string[]> = {
+  openai: ['gpt-4o-mini', 'gpt-4o', 'o3-mini', 'codex-mini-latest'],
+  claude: ['claude-3-7-sonnet-latest', 'claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest'],
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+  openrouter: [
+    'openai/gpt-4o-mini',
+    'anthropic/claude-3.7-sonnet',
+    'google/gemini-2.5-pro-exp-03-25',
+    'deepseek/deepseek-r1',
+  ],
+  custom: ['llama3.2', 'qwen2.5-coder', 'mistral'],
+};
 
 const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }[] }[] = [
   {
@@ -48,6 +65,7 @@ const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }
       { id: 'general', label: 'General' },
       { id: 'appearance', label: 'Appearance' },
       { id: 'blocks', label: 'Editor & Blocks' },
+      { id: 'ai', label: 'AI Assistant' },
       { id: 'integrations', label: 'API Integrations' },
       { id: 'storage', label: 'Files & Cloud Storage' },
       { id: 'hotkeys', label: 'Hotkeys' },
@@ -62,6 +80,7 @@ const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   config,
   isElectron,
+  initialSection = 'general',
   onUpdate,
   onChooseVault,
   onSwitchVault,
@@ -70,7 +89,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenTour,
   onClose,
 }) => {
-  const [section, setSection] = useState<SettingsSection>('general');
+  const [section, setSection] = useState<SettingsSection>(initialSection);
   const [blockSearch, setBlockSearch] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -79,6 +98,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const updateCloud = (patch: Partial<CloudSyncConfig>) => {
     setSyncStatus(null);
     onUpdate({ cloudSync: { ...cloudCfg, ...patch } });
+  };
+
+  const aiCfg: AiAssistantConfig = config.aiAssistant || {
+    provider: 'openai',
+    model: 'gpt-4o-mini',
+    keys: {},
+  };
+  const updateAi = (patch: Partial<AiAssistantConfig>) => {
+    onUpdate({ aiAssistant: { ...aiCfg, ...patch } });
   };
 
   const enabledSet = useMemo(
@@ -476,6 +504,145 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     })}
                   </div>
                 ))}
+              </div>
+            )}
+
+            {section === 'ai' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">
+                      AI Provider
+                      <span className="potion-essential-pill">Local Keys</span>
+                    </div>
+                    <div className="potion-setting-desc">
+                      Configure the model behind Potion&apos;s AI Assistant orb and right-hand chat drawer.
+                      API keys stay stored locally on your device.
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%', marginTop: 4 }}>
+                    {(
+                      [
+                        { id: 'openai', label: 'OpenAI / Codex' },
+                        { id: 'claude', label: 'Claude' },
+                        { id: 'gemini', label: 'Gemini' },
+                        { id: 'openrouter', label: 'OpenRouter' },
+                        { id: 'custom', label: 'Custom / Local' },
+                      ] as { id: AiProvider; label: string }[]
+                    ).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`potion-filter-pill${aiCfg.provider === p.id ? ' is-active' : ''}`}
+                        onClick={() =>
+                          updateAi({
+                            provider: p.id,
+                            model: AI_MODEL_PRESETS[p.id][0],
+                          })
+                        }
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Model &amp; API Key</div>
+                    <div className="potion-setting-desc">
+                      Pick a preset model or type any custom model ID supported by your provider.
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Preset Model</label>
+                      <select
+                        className="potion-modal-select"
+                        value={
+                          AI_MODEL_PRESETS[aiCfg.provider].includes(aiCfg.model)
+                            ? aiCfg.model
+                            : ''
+                        }
+                        onChange={(e) => {
+                          if (e.target.value) updateAi({ model: e.target.value });
+                        }}
+                      >
+                        <option value="">Custom model ID…</option>
+                        {AI_MODEL_PRESETS[aiCfg.provider].map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Active Model ID</label>
+                      <input
+                        type="text"
+                        className="potion-modal-input"
+                        placeholder="e.g. gpt-4o, claude-3-7-sonnet-latest…"
+                        value={aiCfg.model || ''}
+                        onChange={(e) => updateAi({ model: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  {aiCfg.provider === 'custom' && (
+                    <div className="potion-field" style={{ width: '100%' }}>
+                      <label className="potion-field-label">OpenAI-Compatible Base URL</label>
+                      <input
+                        type="text"
+                        className="potion-modal-input"
+                        placeholder="http://localhost:11434/v1"
+                        value={aiCfg.customBaseUrl || ''}
+                        onChange={(e) => updateAi({ customBaseUrl: e.target.value })}
+                      />
+                    </div>
+                  )}
+
+                  <div className="potion-field" style={{ width: '100%' }}>
+                    <label className="potion-field-label">
+                      {aiCfg.provider === 'openai'
+                        ? 'OpenAI / Codex API Key'
+                        : aiCfg.provider === 'claude'
+                        ? 'Anthropic Claude API Key'
+                        : aiCfg.provider === 'gemini'
+                        ? 'Google Gemini API Key'
+                        : aiCfg.provider === 'openrouter'
+                        ? 'OpenRouter API Key'
+                        : 'API Key (optional for local Ollama)'}
+                    </label>
+                    <input
+                      type="password"
+                      className="potion-modal-input"
+                      placeholder="sk-… / AIza…"
+                      value={aiCfg.keys?.[aiCfg.provider] || ''}
+                      onChange={(e) =>
+                        updateAi({
+                          keys: { ...(aiCfg.keys || {}), [aiCfg.provider]: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">System Prompt</div>
+                    <div className="potion-setting-desc">
+                      Optional instructions shaping how the AI Assistant responds inside Potion.
+                    </div>
+                  </div>
+                  <textarea
+                    className="potion-reader-note-input"
+                    style={{ width: '100%' }}
+                    rows={3}
+                    placeholder="You are Potion AI, a concise writing, research, and coding assistant…"
+                    value={aiCfg.systemPrompt || ''}
+                    onChange={(e) => updateAi({ systemPrompt: e.target.value })}
+                  />
+                </div>
               </div>
             )}
 

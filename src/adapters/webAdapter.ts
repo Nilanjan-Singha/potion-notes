@@ -583,6 +583,17 @@ export function createWebAdapter(): PotionAPI {
       return json.items || [];
     },
 
+    async aiChat(payload) {
+      const res = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'AI request failed');
+      return json;
+    },
+
     async windowControl() {
       return { maximized: false };
     },

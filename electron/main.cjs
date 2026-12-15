@@ -791,6 +791,11 @@ ipcMain.handle('potion:search-media', async (_event, { category, query, apiKeys 
   return searchMediaCatalog({ category, query, apiKeys });
 });
 
+ipcMain.handle('potion:ai-chat', async (_event, payload) => {
+  const { runAiChat } = await import('../server/aiEngine.mjs');
+  return runAiChat(payload);
+});
+
 ipcMain.handle('potion:window-control', (_event, action) => {
   if (!mainWindow) return { maximized: false };
   if (action === 'minimize') mainWindow.minimize();

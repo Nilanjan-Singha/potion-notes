@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('potion', {
   fetchMetadata: (url) => ipcRenderer.invoke('potion:fetch-metadata', url),
   fetchArticle: (url) => ipcRenderer.invoke('potion:fetch-article', url),
   searchMedia: (params) => ipcRenderer.invoke('potion:search-media', params),
+  aiChat: (payload) => ipcRenderer.invoke('potion:ai-chat', payload),
   ytControl: (payload) => ipcRenderer.invoke('potion:yt-control', payload),
   windowControl: (action) => ipcRenderer.invoke('potion:window-control', action),
   onWindowState: (callback) => {
