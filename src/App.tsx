@@ -239,7 +239,19 @@ export const App: React.FC = () => {
     root.setAttribute('data-ng-theme', isDark ? 'dark' : 'light');
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
     root.classList.toggle('dark', isDark);
-  }, [config.theme, config.font, config.measure, config.glassIntensity]);
+
+    const hex = config.accentColor?.trim();
+    if (hex && /^#[0-9a-fA-F]{6}$/.test(hex)) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      root.style.setProperty('--accent', hex);
+      root.style.setProperty('--accent-soft', `rgba(${r}, ${g}, ${b}, ${isDark ? 0.16 : 0.13})`);
+    } else {
+      root.style.removeProperty('--accent');
+      root.style.removeProperty('--accent-soft');
+    }
+  }, [config.theme, config.font, config.measure, config.glassIntensity, config.accentColor]);
 
   const updateConfig = useCallback(
     async (patch: Partial<PotionConfig>) => {

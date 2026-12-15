@@ -254,6 +254,62 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-info">
+                    <div className="potion-setting-name">Accent color</div>
+                    <div className="potion-setting-desc">
+                      Personalize buttons, active indicators, switches, and highlights across Potion.
+                    </div>
+                  </div>
+                  <div className="potion-accent-swatches">
+                    {[
+                      { hex: '#d9a441', name: 'Amber' },
+                      { hex: '#3b82f6', name: 'Sapphire' },
+                      { hex: '#10b981', name: 'Emerald' },
+                      { hex: '#8b5cf6', name: 'Violet' },
+                      { hex: '#f43f5e', name: 'Rose' },
+                      { hex: '#f97316', name: 'Coral' },
+                      { hex: '#06b6d4', name: 'Cyan' },
+                      { hex: '#84cc16', name: 'Lime' },
+                      { hex: '#e5e7eb', name: 'Silver' },
+                    ].map((sw) => {
+                      const active = (config.accentColor || '#d9a441').toLowerCase() === sw.hex;
+                      return (
+                        <button
+                          key={sw.hex}
+                          type="button"
+                          className={`potion-accent-swatch${active ? ' is-active' : ''}`}
+                          style={{ background: sw.hex }}
+                          title={sw.name}
+                          aria-label={`Accent ${sw.name}`}
+                          onClick={() => onUpdate({ accentColor: sw.hex })}
+                        />
+                      );
+                    })}
+                    <label
+                      className="potion-accent-custom"
+                      title="Pick any custom accent color"
+                    >
+                      <input
+                        type="color"
+                        value={config.accentColor || '#d9a441'}
+                        onChange={(e) => onUpdate({ accentColor: e.target.value })}
+                      />
+                      <span>Custom</span>
+                    </label>
+                    {config.accentColor && (
+                      <button
+                        type="button"
+                        className="potion-btn-secondary"
+                        style={{ height: 28, fontSize: 11.5, padding: '0 9px' }}
+                        onClick={() => onUpdate({ accentColor: '' })}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
                     <div className="potion-setting-name">Color theme</div>
                     <div className="potion-setting-desc">
                       Switch between Obsidian Dark editorial, Cloud Glass light, or warm Parchment.

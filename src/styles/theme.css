@@ -6340,3 +6340,53 @@ html, body, #root {
 .potion-dock-pop-item.is-active {
   background: var(--bg-hover);
 }
+
+/* Custom Accent Color Swatches */
+.potion-accent-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.potion-accent-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 130ms ease, box-shadow 130ms ease;
+}
+
+.potion-accent-swatch:hover {
+  transform: scale(1.14);
+}
+
+.potion-accent-swatch.is-active {
+  box-shadow: 0 0 0 2px var(--bg-sidebar), 0 0 0 4px var(--text-primary);
+}
+
+.potion-accent-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.potion-accent-custom input[type='color'] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}

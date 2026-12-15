@@ -222,6 +222,7 @@ export interface PotionConfig {
   measure: PotionMeasure;
   glassIntensity: GlassIntensity;
   layoutMode?: PotionLayoutMode;
+  accentColor?: string;
   bookmarks: string[];
   spaces?: PotionSpace[];
   activeSpaceId?: string;
