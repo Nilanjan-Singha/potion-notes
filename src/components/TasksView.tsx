@@ -41,8 +41,8 @@ const COLUMNS: { id: TaskColumnId; label: string }[] = [
 const TINTS: TaskCardTint[] = ['blue', 'violet', 'amber', 'emerald', 'rose', 'cyan'];
 
 export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTasks }) => {
-  const [filterTag, setFilterTag] = useState('');
   const [creatingCol, setCreatingCol] = useState<TaskColumnId | null>(null);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftNote, setDraftNote] = useState('');
   const [draftDueDate, setDraftDueDate] = useState('');
@@ -52,33 +52,36 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
   const [subtaskDrafts, setSubtaskDrafts] = useState<Record<string, string>>({});
 
   const spaceTasks = useMemo(
-    () =>
-      tasks.filter((t) => {
-        if (t.spaceId !== space.id) return false;
-        if (filterTag && !t.tags.includes(filterTag)) return false;
-        return true;
-      }),
-    [tasks, space.id, filterTag]
+    () => tasks.filter((t) => t.spaceId === space.id),
+    [tasks, space.id]
   );
 
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    tasks
-      .filter((t) => t.spaceId === space.id)
-      .forEach((t) => t.tags.forEach((tag) => set.add(tag)));
-    return Array.from(set);
-  }, [tasks, space.id]);
+  const openCreateModal = (col: TaskColumnId) => {
+    setEditingTaskId(null);
+    setCreatingCol(col);
+    setDraftTitle('');
+    setDraftNote('');
+    setDraftDueDate('');
+    setDraftTags('');
+    setDraftTint('blue');
+  };
 
-  const now = new Date();
-  const monthLabel = now.toLocaleDateString(undefined, { month: 'long' });
-  const dateLabel = now.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const openEditModal = (task: PotionTask) => {
+    setEditingTaskId(task.id);
+    setCreatingCol(task.column);
+    setDraftTitle(task.title);
+    setDraftNote(task.note || '');
+    setDraftDueDate(task.dueDate || '');
+    setDraftTags(task.tags.join(', '));
+    setDraftTint(task.tint);
+  };
 
-  const handleCreateTask = (e: React.FormEvent) => {
+  const closeModal = () => {
+    setCreatingCol(null);
+    setEditingTaskId(null);
+  };
+
+  const handleSaveTask = (e: React.FormEvent) => {
     e.preventDefault();
     const title = draftTitle.trim();
     if (!title || !creatingCol) return;
@@ -88,26 +91,40 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
       .map((s) => s.trim().replace(/^#/, ''))
       .filter(Boolean);
 
-    const newTask: PotionTask = {
-      id: `task-${Date.now()}`,
-      spaceId: space.id,
-      column: creatingCol,
-      title,
-      note: draftNote.trim() || undefined,
-      dueDate: draftDueDate || undefined,
-      tags: parsedTags,
-      tint: draftTint,
-      progress: creatingCol === 'done' ? 100 : 0,
-      subtasks: [],
-      createdAt: Date.now(),
-    };
-
-    onChangeTasks([newTask, ...tasks]);
-    setDraftTitle('');
-    setDraftNote('');
-    setDraftDueDate('');
-    setDraftTags('');
-    setCreatingCol(null);
+    if (editingTaskId) {
+      onChangeTasks(
+        tasks.map((t) =>
+          t.id === editingTaskId
+            ? {
+                ...t,
+                column: creatingCol,
+                title,
+                note: draftNote.trim() || undefined,
+                dueDate: draftDueDate || undefined,
+                tags: parsedTags,
+                tint: draftTint,
+                progress: creatingCol === 'done' ? 100 : t.progress,
+              }
+            : t
+        )
+      );
+    } else {
+      const newTask: PotionTask = {
+        id: `task-${Date.now()}`,
+        spaceId: space.id,
+        column: creatingCol,
+        title,
+        note: draftNote.trim() || undefined,
+        dueDate: draftDueDate || undefined,
+        tags: parsedTags,
+        tint: draftTint,
+        progress: creatingCol === 'done' ? 100 : 0,
+        subtasks: [],
+        createdAt: Date.now(),
+      };
+      onChangeTasks([newTask, ...tasks]);
+    }
+    closeModal();
   };
 
   const moveTask = (taskId: string, targetCol: TaskColumnId) => {
@@ -186,7 +203,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                     type="button"
                     className="potion-icon-btn"
                     title={`Add to ${col.label}`}
-                    onClick={() => setCreatingCol(col.id)}
+                    onClick={() => openCreateModal(col.id)}
                   >
                     <PlusIcon size={14} />
                   </button>
@@ -197,7 +214,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                     <button
                       type="button"
                       className="potion-kanban-empty-btn"
-                      onClick={() => setCreatingCol(col.id)}
+                      onClick={() => openCreateModal(col.id)}
                     >
                       + Click to add task
                     </button>
@@ -212,6 +229,8 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                             onDragStart={() => setDraggedId(task.id)}
                             onDragEnd={() => setDraggedId(null)}
                             className={`potion-task-card tint-${task.tint}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openEditModal(task)}
                           >
                             <div className="potion-task-card-top">
                               <div className="potion-task-tags">
@@ -225,7 +244,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                                 type="button"
                                 className="potion-task-del"
                                 title="Delete task"
-                                onClick={() => deleteTask(task.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteTask(task.id);
+                                }}
                               >
                                 <CloseIcon size={11} />
                               </button>
@@ -238,7 +260,10 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                             )}
 
                             {task.subtasks.length > 0 && (
-                              <div className="potion-task-subtasks">
+                              <div
+                                className="potion-task-subtasks"
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 {task.subtasks.map((s) => (
                                   <label key={s.id} className="potion-task-subitem">
                                     <input
@@ -257,6 +282,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                               className="potion-task-sub-input"
                               placeholder="+ Add checklist item…"
                               value={subtaskDrafts[task.id] || ''}
+                              onClick={(e) => e.stopPropagation()}
                               onChange={(e) =>
                                 setSubtaskDrafts((p) => ({ ...p, [task.id]: e.target.value }))
                               }
@@ -269,7 +295,11 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                               <span>Progress</span>
                               <span>{task.progress}%</span>
                             </div>
-                            <div className="potion-task-dots" aria-label={`Progress ${task.progress}%`}>
+                            <div
+                              className="potion-task-dots"
+                              aria-label={`Progress ${task.progress}%`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               {Array.from({ length: 10 }, (_, idx) => (
                                 <button
                                   key={idx}
@@ -287,7 +317,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                         type="button"
                         className="potion-kanban-empty-btn"
                         style={{ padding: '10px 12px' }}
-                        onClick={() => setCreatingCol(col.id)}
+                        onClick={() => openCreateModal(col.id)}
                       >
                         + Add task
                       </button>
@@ -300,21 +330,23 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
         </div>
       </div>
 
-      {/* Create Task Glass Modal (Properly Sized Textboxes) */}
+      {/* Create / Edit Task Glass Modal */}
       {creatingCol && (
-        <div className="potion-modal-backdrop" onClick={() => setCreatingCol(null)}>
+        <div className="potion-modal-backdrop" onClick={closeModal}>
           <form
             className="potion-modal"
             style={{ maxWidth: 440 }}
             onClick={(e) => e.stopPropagation()}
-            onSubmit={handleCreateTask}
+            onSubmit={handleSaveTask}
           >
             <div className="potion-modal-header">
-              <div style={{ fontSize: 15, fontWeight: 700 }}>New Task</div>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>
+                {editingTaskId ? 'Edit Task' : 'New Task'}
+              </div>
               <button
                 type="button"
                 className="potion-icon-btn"
-                onClick={() => setCreatingCol(null)}
+                onClick={closeModal}
               >
                 <CloseIcon size={14} />
               </button>
@@ -342,13 +374,27 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                 value={draftTags}
                 onChange={(e) => setDraftTags(e.target.value)}
               />
-              <input
-                type="date"
-                className="potion-modal-input"
-                aria-label="Due date (optional)"
-                value={draftDueDate}
-                onChange={(e) => setDraftDueDate(e.target.value)}
-              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <input
+                  type="date"
+                  className="potion-modal-input"
+                  aria-label="Due date (optional)"
+                  value={draftDueDate}
+                  onChange={(e) => setDraftDueDate(e.target.value)}
+                />
+                <select
+                  className="potion-modal-select"
+                  value={creatingCol}
+                  onChange={(e) => setCreatingCol(e.target.value as TaskColumnId)}
+                  aria-label="Task column"
+                >
+                  {COLUMNS.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
                   Card color
@@ -366,17 +412,34 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                 </div>
               </div>
             </div>
-            <div className="potion-modal-footer" style={{ justifyContent: 'flex-end', gap: 8 }}>
-              <button
-                type="button"
-                className="potion-btn-secondary"
-                onClick={() => setCreatingCol(null)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="potion-btn-primary">
-                Create task
-              </button>
+            <div className="potion-modal-footer" style={{ justifyContent: 'space-between', gap: 8 }}>
+              {editingTaskId ? (
+                <button
+                  type="button"
+                  className="potion-btn-secondary"
+                  style={{ color: 'var(--danger)' }}
+                  onClick={() => {
+                    deleteTask(editingTaskId);
+                    closeModal();
+                  }}
+                >
+                  Delete
+                </button>
+              ) : (
+                <span />
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="potion-btn-secondary"
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="potion-btn-primary">
+                  {editingTaskId ? 'Save changes' : 'Create task'}
+                </button>
+              </div>
             </div>
           </form>
         </div>
