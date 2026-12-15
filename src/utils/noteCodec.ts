@@ -192,13 +192,67 @@ export function decodeNoteDocument(raw: string): DecodedNote {
     };
   }
 
+function normalizeBlocksForEditor(data: EditorJSData): EditorJSData {
+  if (!data || !Array.isArray(data.blocks)) return { blocks: [] };
+  return {
+    ...data,
+    blocks: data.blocks.map((block) => {
+      const d = (block.data || {}) as Record<string, unknown>;
+      // Migrate legacy 'checklist' blocks to @editorjs/list v2 checklist format
+      if (block.type === 'checklist') {
+        const rawItems = Array.isArray(d.items) ? d.items : [];
+        const items = rawItems.map((it) => {
+          if (typeof it === 'string') {
+            return { content: it, meta: { checked: false }, items: [] };
+          }
+          const obj = (it || {}) as { text?: string; content?: string; checked?: boolean; meta?: { checked?: boolean } };
+          return {
+            content: obj.content ?? obj.text ?? '',
+            meta: { checked: Boolean(obj.meta?.checked ?? obj.checked) },
+            items: [],
+          };
+        });
+        return {
+          ...block,
+          type: 'list',
+          data: { style: 'checklist', items },
+        };
+      }
+      // Normalize @editorjs/list v2 string items into { content, meta, items }
+      if (block.type === 'list' && Array.isArray(d.items)) {
+        const style = d.style === 'ordered' || d.style === 'checklist' ? d.style : 'unordered';
+        const items = d.items.map((it) => {
+          if (typeof it === 'string') {
+            return {
+              content: it,
+              meta: style === 'checklist' ? { checked: false } : {},
+              items: [],
+            };
+          }
+          const obj = (it || {}) as { content?: string; text?: string; meta?: Record<string, unknown>; items?: unknown[] };
+          return {
+            content: obj.content ?? obj.text ?? '',
+            meta: obj.meta || (style === 'checklist' ? { checked: false } : {}),
+            items: Array.isArray(obj.items) ? obj.items : [],
+          };
+        });
+        return {
+          ...block,
+          data: { ...d, style, items },
+        };
+      }
+      return block;
+    }),
+  };
+}
+
   const match = body.match(TRAILER_RE);
   if (match && match[1]) {
     try {
       const json = fromBase64Utf8(match[1]);
       const parsed = JSON.parse(json) as EditorJSData;
       if (parsed && Array.isArray(parsed.blocks)) {
-        return { kind: 'note', tags, data: parsed };
+        return { kind: 'note', tags, data: normalizeBlocksForEditor(parsed) };
       }
     } catch {
       // Fall back to markdown parsing
@@ -211,7 +265,7 @@ export function decodeNoteDocument(raw: string): DecodedNote {
   try {
     const parsed = markdownToBlocks(cleanMd);
     if (Array.isArray(parsed)) {
-      return { kind: 'note', tags, data: { blocks: parsed } };
+      return { kind: 'note', tags, data: normalizeBlocksForEditor({ blocks: parsed }) };
     }
   } catch {
     // Fallback single paragraph

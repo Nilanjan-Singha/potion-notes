@@ -75,6 +75,16 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   const segments = tab.relPath.replace(/\.(md|markdown|txt)$/i, '').split('/').filter(Boolean);
   const folderSegments = segments.slice(0, -1);
   const editorTheme = theme === 'obsidian' ? 'dark' : 'light';
+  const effectiveEnabledBlocks = React.useMemo(() => {
+    const set = new Set<string>(
+      enabledBlocks.map((b) => (b === 'checklist' ? 'todo' : b))
+    );
+    // Always register EditorJS 'header' tool whenever heading aliases are enabled
+    if (set.has('h1') || set.has('h2') || set.has('h3')) {
+      set.add('header');
+    }
+    return Array.from(set);
+  }, [enabledBlocks]);
 
   const commitTitle = () => {
     const clean = titleDraft.trim();
@@ -249,12 +259,16 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
           </div>
 
           {/* nextgen-block-editor (Edit or Preview Mode) */}
-          <div className="potion-editor-host" data-ng-theme={editorTheme}>
+          <div
+            className={`potion-editor-host${editorTheme === 'dark' ? ' dark' : ''}`}
+            data-theme={editorTheme}
+            data-ng-theme={editorTheme}
+          >
             {tab.mode === 'edit' ? (
               <BlockEditor
-                key={`${tab.path}::edit::${enabledBlocks.join(',')}`}
+                key={`${tab.path}::edit::${effectiveEnabledBlocks.join(',')}`}
                 initialData={tab.data}
-                enabledTools={enabledBlocks}
+                enabledTools={effectiveEnabledBlocks}
                 allowToolConfiguration={false}
                 placeholder="Start writing, or press / for rich blocks…"
                 showStats={false}

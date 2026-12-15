@@ -226,11 +226,14 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const root = document.documentElement;
+    const isDark = config.theme === 'obsidian';
     root.setAttribute('data-potion-theme', config.theme);
     root.setAttribute('data-potion-font', config.font);
     root.setAttribute('data-potion-measure', config.measure);
     root.setAttribute('data-potion-glass', config.glassIntensity);
-    root.setAttribute('data-ng-theme', config.theme === 'obsidian' ? 'dark' : 'light');
+    root.setAttribute('data-ng-theme', isDark ? 'dark' : 'light');
+    root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    root.classList.toggle('dark', isDark);
   }, [config.theme, config.font, config.measure, config.glassIntensity]);
 
   const updateConfig = useCallback(

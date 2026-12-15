@@ -22,7 +22,7 @@ export const BLOCK_CATALOG: BlockCategory[] = [
       { id: 'h3', label: 'Heading 3', description: 'Sub-section heading', essential: true },
       { id: 'list', label: 'List', description: 'Bulleted and numbered lists', essential: true },
       { id: 'nestedlist', label: 'Nested List', description: 'Multi-level indented lists', essential: true },
-      { id: 'checklist', label: 'Checklist', description: 'Interactive task checkboxes', essential: true },
+      { id: 'todo', label: 'Checklist / Todo', description: 'Interactive task checkboxes', essential: true },
       { id: 'quote', label: 'Quote', description: 'Highlighted editorial quote block', essential: true },
       { id: 'callout', label: 'Callout', description: 'Styled note & info callouts', essential: true },
       { id: 'delimiter', label: 'Divider', description: 'Horizontal section break', essential: true },
@@ -81,7 +81,6 @@ export const BLOCK_CATALOG: BlockCategory[] = [
     label: 'Optional — Boards, Media & Study',
     items: [
       { id: 'kanban', label: 'Kanban Board', description: 'Column-based task board' },
-      { id: 'todo', label: 'Task Tracker', description: 'Structured to-do list block' },
       { id: 'chart', label: 'Chart', description: 'Bar, line, and pie charts' },
       { id: 'gallery', label: 'Gallery', description: 'Multi-image grid gallery' },
       { id: 'video', label: 'Video', description: 'Embedded video player' },

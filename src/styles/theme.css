@@ -918,10 +918,13 @@ html, body, #root {
 .potion-workspace {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: var(--bg-canvas);
   position: relative;
+  overflow: hidden;
 }
 
 /* Top Note Breadcrumb & Controls Bar (matches reference image) */
@@ -1187,6 +1190,49 @@ html, body, #root {
   color: var(--callout-text) !important;
   box-shadow: none !important;
   min-height: 44px !important;
+}
+
+.potion-editor-host .cdx-quote__caption {
+  border: none !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  box-shadow: none !important;
+}
+
+/* Dark-mode text contrast safety for all nextgen-block-editor & EditorJS blocks */
+.potion-editor-host.dark,
+.potion-editor-host.dark .codex-editor,
+.potion-editor-host.dark .ce-block,
+.potion-editor-host.dark .ce-paragraph,
+.potion-editor-host.dark .ce-header,
+.potion-editor-host.dark .cdx-list,
+.potion-editor-host.dark .cdx-list__item,
+.potion-editor-host.dark .cdx-list__item-content,
+.potion-editor-host.dark .cdx-block,
+.potion-editor-host.dark .tc-cell,
+.potion-editor-host.dark .nextgen-editor-shell,
+.potion-editor-host.dark .nextgen-editor-article,
+.potion-editor-host.dark .nextgen-editor-article li,
+.potion-editor-host.dark .nextgen-editor-article p,
+.potion-editor-host.dark .nextgen-editor-article td,
+.potion-editor-host.dark .nextgen-editor-article th {
+  color: var(--text-primary);
+}
+
+.potion-editor-host.dark .ce-toolbar__plus,
+.potion-editor-host.dark .ce-toolbar__settings-btn {
+  color: var(--text-secondary) !important;
+}
+
+.potion-editor-host.dark .ce-toolbar__plus:hover,
+.potion-editor-host.dark .ce-toolbar__settings-btn:hover {
+  background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host.dark input[type='text'],
+.potion-editor-host.dark textarea {
+  color: var(--text-primary);
 }
 
 .potion-editor-host .ng-reading-progress { display: none !important; }

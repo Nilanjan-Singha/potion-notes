@@ -93,23 +93,33 @@ export function buildDailyJournalNote(params: {
       (t.dueDate === dateIso || t.column === 'in-progress')
   );
 
-  const agendaItems: string[] = [
-    ...dayEvents.map((ev) => `<strong>${formatHour(ev.startHour)}</strong> — ${ev.title}`),
-    ...dayReminders.map(
-      (r) => `<strong>Reminder${r.dueTime ? ` (${r.dueTime})` : ''}</strong> — ${r.title}`
-    ),
+  const agendaItems = [
+    ...dayEvents.map((ev) => ({
+      content: `<b>${formatHour(ev.startHour)}</b> — ${ev.title}`,
+      meta: {},
+      items: [],
+    })),
+    ...dayReminders.map((r) => ({
+      content: `<b>Reminder${r.dueTime ? ` (${r.dueTime})` : ''}</b> — ${r.title}`,
+      meta: {},
+      items: [],
+    })),
   ];
 
   const priorityItems =
     dayTasks.length > 0
       ? [
-          ...dayTasks.slice(0, 5).map((t) => ({ text: t.title, checked: false })),
-          { text: '', checked: false },
+          ...dayTasks.slice(0, 5).map((t) => ({
+            content: t.title,
+            meta: { checked: false },
+            items: [],
+          })),
+          { content: '', meta: { checked: false }, items: [] },
         ]
       : [
-          { text: 'Primary outcome for today', checked: false },
-          { text: '', checked: false },
-          { text: '', checked: false },
+          { content: 'Primary outcome for today', meta: { checked: false }, items: [] },
+          { content: '', meta: { checked: false }, items: [] },
+          { content: '', meta: { checked: false }, items: [] },
         ];
 
   const blocks: EditorJSData['blocks'] = [
@@ -130,8 +140,8 @@ export function buildDailyJournalNote(params: {
       data: { text: 'Top Priorities', level: 2 },
     },
     {
-      type: 'checklist',
-      data: { items: priorityItems },
+      type: 'list',
+      data: { style: 'checklist', items: priorityItems },
     },
     {
       type: 'header',
@@ -167,9 +177,9 @@ export function buildDailyJournalNote(params: {
       data: {
         style: 'unordered',
         items: [
-          '<strong>One win from today:</strong> ',
-          '<strong>What energized or drained me:</strong> ',
-          '<strong>Tomorrow’s #1 focus:</strong> ',
+          { content: '<b>One win from today:</b> ', meta: {}, items: [] },
+          { content: '<b>What energized or drained me:</b> ', meta: {}, items: [] },
+          { content: '<b>Tomorrow’s #1 focus:</b> ', meta: {}, items: [] },
         ],
       },
     },
