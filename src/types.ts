@@ -100,6 +100,7 @@ export interface MediaApiKeys {
   tmdbKey?: string;
   rawgKey?: string;
   googleBooksKey?: string;
+  elevenLabsKey?: string;
 }
 
 export interface MediaSearchResult {
@@ -223,6 +224,8 @@ export interface PotionConfig {
   glassIntensity: GlassIntensity;
   layoutMode?: PotionLayoutMode;
   accentColor?: string;
+  voiceProvider?: 'browser' | 'elevenlabs';
+  voiceLanguage?: string;
   bookmarks: string[];
   spaces?: PotionSpace[];
   activeSpaceId?: string;
@@ -279,6 +282,7 @@ export interface NoteTab {
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;
+  dictationRev?: number;
   loaded: boolean;
 }
 

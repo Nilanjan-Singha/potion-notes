@@ -266,7 +266,7 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
           >
             {tab.mode === 'edit' ? (
               <BlockEditor
-                key={`${tab.path}::edit::${effectiveEnabledBlocks.join(',')}`}
+                key={`${tab.path}::edit::${effectiveEnabledBlocks.join(',')}::${tab.dictationRev || 0}`}
                 initialData={tab.data}
                 enabledTools={effectiveEnabledBlocks}
                 allowToolConfiguration={false}

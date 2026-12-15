@@ -47,6 +47,7 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { FloatingDock } from './components/FloatingDock';
+import { VoiceOrb } from './components/VoiceOrb';
 import {
   CloseIcon,
   EditPencilIcon,
@@ -2103,6 +2104,39 @@ export const App: React.FC = () => {
           }}
         />
       )}
+
+      <VoiceOrb
+        provider={config.voiceProvider || 'browser'}
+        elevenLabsKey={config.apiKeys?.elevenLabsKey}
+        language={config.voiceLanguage || 'en-US'}
+        hasActiveNote={Boolean(activeView === 'editor' && activeTab && activeTab.kind === 'note')}
+        onDictatedText={(text) => {
+          if (!activeTab || activeTab.kind !== 'note') return;
+          const nextData: EditorJSData = {
+            ...activeTab.data,
+            blocks: [
+              ...(activeTab.data.blocks || []),
+              { type: 'paragraph', data: { text } },
+            ],
+          };
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.path === activeTab.path
+                ? { ...t, data: nextData, dirty: true, dictationRev: (t.dictationRev || 0) + 1 }
+                : t
+            )
+          );
+          scheduleWrite(activeTab.path, () => encodeNoteContent(nextData, activeTab.tags));
+        }}
+        onCreateVoiceNote={(text) => {
+          const title = `Voice Note ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).replace(/:/g, '-')}`;
+          void handleCreateNote(null, title, {
+            tags: ['Voice'],
+            data: { blocks: [{ type: 'paragraph', data: { text } }] },
+          });
+        }}
+        onOpenVoiceSettings={() => setShowSettings(true)}
+      />
 
       {showPalette && (
         <CommandPalette

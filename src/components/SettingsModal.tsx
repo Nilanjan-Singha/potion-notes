@@ -565,6 +565,72 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }
                   />
                 </div>
+
+                {/* Voice Dictation Engine & ElevenLabs API */}
+                <div className="potion-setting-row">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">Voice Dictation Engine</div>
+                    <div className="potion-setting-desc">
+                      Choose built-in Browser / Windows speech recognition or ElevenLabs Scribe API.
+                    </div>
+                  </div>
+                  <div className="potion-segmented">
+                    <button
+                      type="button"
+                      className={(config.voiceProvider || 'browser') === 'browser' ? 'is-active' : ''}
+                      onClick={() => onUpdate({ voiceProvider: 'browser' })}
+                    >
+                      Browser / OS
+                    </button>
+                    <button
+                      type="button"
+                      className={config.voiceProvider === 'elevenlabs' ? 'is-active' : ''}
+                      onClick={() => onUpdate({ voiceProvider: 'elevenlabs' })}
+                    >
+                      ElevenLabs
+                    </button>
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">
+                      ElevenLabs API Key (Speech-to-Text)
+                      <span className="potion-essential-pill">scribe_v1</span>
+                    </div>
+                    <div className="potion-setting-desc">
+                      Used when Voice Dictation Engine is set to ElevenLabs. Key is stored locally on your device.
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, width: '100%' }}>
+                    <input
+                      type="password"
+                      className="potion-modal-input"
+                      placeholder="Enter ElevenLabs xi-api-key…"
+                      value={config.apiKeys?.elevenLabsKey || ''}
+                      onChange={(e) =>
+                        onUpdate({
+                          apiKeys: { ...(config.apiKeys || {}), elevenLabsKey: e.target.value },
+                        })
+                      }
+                    />
+                    <select
+                      className="potion-modal-select"
+                      value={config.voiceLanguage || 'en-US'}
+                      onChange={(e) => onUpdate({ voiceLanguage: e.target.value })}
+                      aria-label="Dictation language"
+                    >
+                      <option value="en-US">English (US)</option>
+                      <option value="en-IN">English (IN)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="hi-IN">Hindi</option>
+                      <option value="es-ES">Spanish</option>
+                      <option value="fr-FR">French</option>
+                      <option value="de-DE">German</option>
+                      <option value="ja-JP">Japanese</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             )}
 
