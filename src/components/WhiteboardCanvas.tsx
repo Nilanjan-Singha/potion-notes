@@ -43,7 +43,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   const segments = tab.relPath.replace(/\.(md|markdown|txt)$/i, '').split('/').filter(Boolean);
   const folderSegments = segments.slice(0, -1);
   const excalidrawTheme = theme === 'obsidian' ? 'dark' : 'light';
-  const defaultBg = theme === 'obsidian' ? '#121215' : theme === 'parchment' ? '#faf6ef' : '#ffffff';
+  const defaultBg =
+    theme === 'obsidian' ? '#f8f9fa' : theme === 'parchment' ? '#fbf8f2' : '#ffffff';
 
   const commitTitle = () => {
     const clean = titleDraft.trim();
@@ -131,8 +132,12 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
           initialData={{
             elements: (tab.whiteboardData?.elements || []) as never[],
             appState: {
-              viewBackgroundColor: defaultBg,
               ...(tab.whiteboardData?.appState || {}),
+              viewBackgroundColor:
+                tab.whiteboardData?.appState?.viewBackgroundColor &&
+                tab.whiteboardData.appState.viewBackgroundColor !== '#121215'
+                  ? (tab.whiteboardData.appState.viewBackgroundColor as string)
+                  : defaultBg,
               theme: excalidrawTheme,
             },
           }}
