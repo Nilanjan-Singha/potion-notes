@@ -1188,16 +1188,22 @@ html, body, #root {
 .potion-status-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 /* ─── Context Menu & Modals ──────────────────────────────────── */
+.potion-context-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+}
+
 .potion-context-menu {
   position: fixed;
-  min-width: 176px;
+  min-width: 184px;
   padding: 5px;
   border-radius: var(--radius-md);
   background: var(--bg-popover);
   backdrop-filter: blur(var(--blur-modal));
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-glass);
-  z-index: 1000;
+  z-index: 9999;
   display: flex;
   flex-direction: column;
   gap: 2px;

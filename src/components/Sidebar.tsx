@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   PotionSpace,
   SearchResult,
@@ -586,87 +587,101 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      {contextMenu && (
-        <div
-          className="potion-context-menu"
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {contextMenu.node.type === 'folder' && (
-            <>
+      {contextMenu &&
+        createPortal(
+          <div
+            className="potion-context-backdrop"
+            onClick={() => setContextMenu(null)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu(null);
+            }}
+          >
+            <div
+              className="potion-context-menu"
+              style={{
+                top: Math.min(contextMenu.y, window.innerHeight - 220),
+                left: Math.min(contextMenu.x, window.innerWidth - 200),
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {contextMenu.node.type === 'folder' && (
+                <>
+                  <button
+                    type="button"
+                    className="potion-menu-item"
+                    onClick={() => {
+                      const p = contextMenu.node.path;
+                      setExpanded((prev) => ({ ...prev, [p]: true }));
+                      setContextMenu(null);
+                      onCreateNote(p);
+                    }}
+                  >
+                    <FileTextIcon size={13} /> New note here
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-menu-item"
+                    onClick={() => {
+                      const p = contextMenu.node.path;
+                      setExpanded((prev) => ({ ...prev, [p]: true }));
+                      setContextMenu(null);
+                      onCreateFolder(p);
+                    }}
+                  >
+                    <FolderIcon size={13} /> New subfolder
+                  </button>
+                  <div className="potion-menu-sep" />
+                </>
+              )}
+              {contextMenu.node.type === 'file' && (
+                <button
+                  type="button"
+                  className="potion-menu-item"
+                  onClick={() => {
+                    onToggleBookmark(contextMenu.node.path);
+                    setContextMenu(null);
+                  }}
+                >
+                  <StarIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
+                  {bookmarks.includes(contextMenu.node.path)
+                    ? 'Remove from Favourites'
+                    : 'Add to Favourites'}
+                </button>
+              )}
               <button
                 type="button"
                 className="potion-menu-item"
-                onClick={() => {
-                  const p = contextMenu.node.path;
-                  setExpanded((prev) => ({ ...prev, [p]: true }));
-                  setContextMenu(null);
-                  onCreateNote(p);
-                }}
+                onClick={() => startRename(contextMenu.node)}
               >
-                <FileTextIcon size={13} /> New note here
+                Rename
               </button>
               <button
                 type="button"
                 className="potion-menu-item"
                 onClick={() => {
-                  const p = contextMenu.node.path;
-                  setExpanded((prev) => ({ ...prev, [p]: true }));
+                  onRevealInExplorer(contextMenu.node.path);
                   setContextMenu(null);
-                  onCreateFolder(p);
                 }}
               >
-                <FolderIcon size={13} /> New subfolder
+                Show in Explorer
               </button>
               <div className="potion-menu-sep" />
-            </>
-          )}
-          {contextMenu.node.type === 'file' && (
-            <button
-              type="button"
-              className="potion-menu-item"
-              onClick={() => {
-                onToggleBookmark(contextMenu.node.path);
-                setContextMenu(null);
-              }}
-            >
-              <StarIcon size={13} filled={bookmarks.includes(contextMenu.node.path)} />
-              {bookmarks.includes(contextMenu.node.path)
-                ? 'Remove from Favourites'
-                : 'Add to Favourites'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="potion-menu-item"
-            onClick={() => startRename(contextMenu.node)}
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className="potion-menu-item"
-            onClick={() => {
-              onRevealInExplorer(contextMenu.node.path);
-              setContextMenu(null);
-            }}
-          >
-            Show in Explorer
-          </button>
-          <div className="potion-menu-sep" />
-          <button
-            type="button"
-            className="potion-menu-item is-danger"
-            onClick={() => {
-              const p = contextMenu.node.path;
-              setContextMenu(null);
-              void onDeleteEntry(p);
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      )}
+              <button
+                type="button"
+                className="potion-menu-item is-danger"
+                onClick={() => {
+                  const p = contextMenu.node.path;
+                  setContextMenu(null);
+                  void onDeleteEntry(p);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 };
