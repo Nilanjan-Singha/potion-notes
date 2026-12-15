@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatClock, type FocusTimerState } from '../hooks/useFocusTimer';
+import { isPermanentJournalFolder } from '../utils/dailyJournal';
 import type {
   PotionSpace,
   SearchResult,
@@ -826,13 +827,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </button>
                 </>
               )}
-              <button
-                type="button"
-                className="potion-menu-item"
-                onClick={() => startRename(contextMenu.node)}
-              >
-                Rename
-              </button>
+              {!(
+                contextMenu.node.type === 'folder' &&
+                isPermanentJournalFolder(
+                  contextMenu.node.name,
+                  contextMenu.node.relPath,
+                  activeSpace.folderName
+                )
+              ) && (
+                <button
+                  type="button"
+                  className="potion-menu-item"
+                  onClick={() => startRename(contextMenu.node)}
+                >
+                  Rename
+                </button>
+              )}
               <button
                 type="button"
                 className="potion-menu-item"
@@ -843,29 +853,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 Show in Explorer
               </button>
-              <div className="potion-menu-sep" />
-              <button
-                type="button"
-                className="potion-menu-item"
-                onClick={() => {
-                  const p = contextMenu.node.path;
-                  setContextMenu(null);
-                  void onArchiveEntry(p);
-                }}
-              >
-                <ArchiveIcon size={13} /> Archive
-              </button>
-              <button
-                type="button"
-                className="potion-menu-item is-danger"
-                onClick={() => {
-                  const p = contextMenu.node.path;
-                  setContextMenu(null);
-                  void onDeleteEntry(p);
-                }}
-              >
-                <TrashIcon size={13} /> Move to Deleted
-              </button>
+              {!(
+                contextMenu.node.type === 'folder' &&
+                isPermanentJournalFolder(
+                  contextMenu.node.name,
+                  contextMenu.node.relPath,
+                  activeSpace.folderName
+                )
+              ) && (
+                <>
+                  <div className="potion-menu-sep" />
+                  <button
+                    type="button"
+                    className="potion-menu-item"
+                    onClick={() => {
+                      const p = contextMenu.node.path;
+                      setContextMenu(null);
+                      void onArchiveEntry(p);
+                    }}
+                  >
+                    <ArchiveIcon size={13} /> Archive
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-menu-item is-danger"
+                    onClick={() => {
+                      const p = contextMenu.node.path;
+                      setContextMenu(null);
+                      void onDeleteEntry(p);
+                    }}
+                  >
+                    <TrashIcon size={13} /> Move to Deleted
+                  </button>
+                </>
+              )}
             </div>
           </div>,
           document.body

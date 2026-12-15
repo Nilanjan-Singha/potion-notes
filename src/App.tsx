@@ -54,6 +54,11 @@ import {
   WhiteboardIcon,
 } from './components/Icons';
 import { useFocusTimer } from './hooks/useFocusTimer';
+import {
+  buildDailyJournalNote,
+  getLocalDateIso,
+  JOURNAL_FOLDER_NAME,
+} from './utils/dailyJournal';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
@@ -214,6 +219,7 @@ export const App: React.FC = () => {
   const [maximized, setMaximized] = useState(false);
 
   const saveTimersRef = useRef<Record<string, number>>({});
+  const ensuredJournalRef = useRef<Set<string>>(new Set());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
@@ -836,18 +842,84 @@ export const App: React.FC = () => {
     [api, config.vaultPath, activeSpaceRootPath, openNote, refreshTree, calendarEvents, handleChangeCalendarEvents]
   );
 
-  const handleCreateDailyNote = useCallback(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    void handleCreateNote(null, today, {
-      tags: ['Daily'],
-      data: {
-        blocks: [
-          { type: 'header', data: { text: 'Focus', level: 2 } },
-          { type: 'checklist', data: { items: [{ text: '', checked: false }] } },
-        ],
-      },
+  const ensureJournalFolder = useCallback(async (): Promise<string | null> => {
+    if (!config.vaultPath) return null;
+    const existing = spaceTree.find(
+      (n) => n.type === 'folder' && n.name === JOURNAL_FOLDER_NAME
+    );
+    if (existing) return existing.path;
+    const res = await api.createFolder({
+      parentPath: activeSpaceRootPath,
+      name: JOURNAL_FOLDER_NAME,
     });
-  }, [handleCreateNote]);
+    await refreshTree();
+    return res.path;
+  }, [api, config.vaultPath, activeSpaceRootPath, spaceTree, refreshTree]);
+
+  // Permanently keep a Journal folder at the root of each active Space
+  useEffect(() => {
+    if (!ready || !config.vaultPath) return;
+    const spaceKey = activeSpaceRootPath || config.vaultPath;
+    const hasJournal = spaceTree.some(
+      (n) => n.type === 'folder' && n.name === JOURNAL_FOLDER_NAME
+    );
+    if (hasJournal || ensuredJournalRef.current.has(spaceKey)) return;
+    ensuredJournalRef.current.add(spaceKey);
+    void (async () => {
+      try {
+        await api.createFolder({
+          parentPath: activeSpaceRootPath,
+          name: JOURNAL_FOLDER_NAME,
+        });
+        await refreshTree();
+      } catch {
+        ensuredJournalRef.current.delete(spaceKey);
+      }
+    })();
+  }, [ready, config.vaultPath, activeSpaceRootPath, spaceTree, api, refreshTree]);
+
+  const handleCreateDailyNote = useCallback(
+    async (targetDateIso?: string) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const dateIso = targetDateIso || getLocalDateIso();
+      const journalFolder = spaceTree.find(
+        (n) => n.type === 'folder' && n.name === JOURNAL_FOLDER_NAME
+      );
+      if (journalFolder && journalFolder.type === 'folder') {
+        const existingToday = journalFolder.children.find(
+          (c) => c.type === 'file' && c.name === dateIso
+        );
+        if (existingToday) {
+          await openNote(existingToday.path);
+          return;
+        }
+      }
+
+      const journalPath = await ensureJournalFolder();
+      const preset = buildDailyJournalNote({
+        dateIso,
+        spaceId: activeSpace.id,
+        tasks,
+        events: calendarEvents,
+        reminders,
+      });
+      await handleCreateNote(journalPath, dateIso, preset);
+    },
+    [
+      config.vaultPath,
+      spaceTree,
+      openNote,
+      ensureJournalFolder,
+      activeSpace.id,
+      tasks,
+      calendarEvents,
+      reminders,
+      handleCreateNote,
+    ]
+  );
 
   const handleCreateFolder = useCallback(
     async (parentPath?: string | null) => {
@@ -1021,22 +1093,34 @@ export const App: React.FC = () => {
     [activeTabPath, splitTabPath]
   );
 
+  const isProtectedJournalPath = useCallback(
+    (targetPath: string) => {
+      const jf = spaceTree.find(
+        (n) => n.type === 'folder' && n.name === JOURNAL_FOLDER_NAME
+      );
+      return Boolean(jf && jf.path === targetPath);
+    },
+    [spaceTree]
+  );
+
   const handleArchiveEntry = useCallback(
     async (targetPath: string) => {
+      if (isProtectedJournalPath(targetPath)) return;
       await api.archiveEntry(targetPath);
       closeTabsForPath(targetPath);
       await refreshTree();
     },
-    [api, closeTabsForPath, refreshTree]
+    [api, closeTabsForPath, refreshTree, isProtectedJournalPath]
   );
 
   const handleDeleteEntry = useCallback(
     async (targetPath: string) => {
+      if (isProtectedJournalPath(targetPath)) return;
       await api.deleteEntry(targetPath);
       closeTabsForPath(targetPath);
       await refreshTree();
     },
-    [api, closeTabsForPath, refreshTree]
+    [api, closeTabsForPath, refreshTree, isProtectedJournalPath]
   );
 
   const handleRestoreArchived = useCallback(
@@ -1223,7 +1307,7 @@ export const App: React.FC = () => {
         }}
         onCloseTab={handleCloseTab}
         onNewNote={() => void handleCreateNote(null)}
-        onNewDailyNote={handleCreateDailyNote}
+        onNewDailyNote={() => void handleCreateDailyNote()}
         onNewWhiteboard={() => void handleCreateWhiteboard(null)}
         onNewDatabase={() => void handleCreateDatabase(null)}
         onNewMoodboard={() => void handleCreateMoodboard(null)}
@@ -1320,15 +1404,7 @@ export const App: React.FC = () => {
             onOpenEventNote={handleOpenEventNote}
             onNavigateView={(v) => setActiveView(v)}
             onOpenDailyNote={(dateIso) => {
-              void handleCreateNote(null, dateIso, {
-                tags: ['Daily'],
-                data: {
-                  blocks: [
-                    { type: 'header', data: { text: 'Focus', level: 2 } },
-                    { type: 'checklist', data: { items: [{ text: '', checked: false }] } },
-                  ],
-                },
-              });
+              void handleCreateDailyNote(dateIso);
             }}
           />
         ) : activeView === 'focus' ? (
@@ -1870,7 +1946,7 @@ export const App: React.FC = () => {
           onSelectSpace={handleSelectSpace}
           onChangeTheme={(t) => void updateConfig({ theme: t })}
           onCreateNote={() => void handleCreateNote(null)}
-          onCreateDailyNote={handleCreateDailyNote}
+          onCreateDailyNote={() => void handleCreateDailyNote()}
           onCreateWhiteboard={() => void handleCreateWhiteboard(null)}
           onCreateDatabase={() => void handleCreateDatabase(null)}
           onCreateMoodboard={() => void handleCreateMoodboard(null)}

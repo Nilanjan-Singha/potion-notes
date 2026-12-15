@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { PotionSpace, VaultFolderNode, VaultNode } from '../types';
 import { formatRelativeTime } from '../utils/noteCodec';
+import { isPermanentJournalFolder } from '../utils/dailyJournal';
 import { DocCardSnapshot } from './DocCardSnapshot';
 import {
   BookOpenIcon,
@@ -332,13 +333,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {activeItems.map((node) => {
                 if (node.type === 'folder') {
                   const firstChild = node.children.find((c) => c.type === 'file');
+                  const isJournal = isPermanentJournalFolder(node.name, node.relPath, space.folderName);
                   return (
                     <div
                       key={node.path}
                       role="button"
                       tabIndex={0}
                       className={`potion-blue-folder${dropTarget === node.path ? ' is-drop-target' : ''}`}
-                      draggable
+                      draggable={!isJournal}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('text/potion-path', node.path);
                         e.dataTransfer.effectAllowed = 'move';
@@ -374,27 +376,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         }
                       }}
                     >
-                      <button
-                        type="button"
-                        className="potion-card-del-btn"
-                        title="Move folder to Deleted"
-                        aria-label={`Delete ${node.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteEntry(node.path);
-                        }}
-                      >
-                        <TrashIcon size={13} />
-                      </button>
+                      {!isJournal && (
+                        <button
+                          type="button"
+                          className="potion-card-del-btn"
+                          title="Move folder to Deleted"
+                          aria-label={`Delete ${node.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteEntry(node.path);
+                          }}
+                        >
+                          <TrashIcon size={13} />
+                        </button>
+                      )}
                       <div className="potion-blue-folder-back" />
                       <div className="potion-blue-folder-sheet">
-                        <span>{firstChild ? firstChild.name : 'Empty folder'}</span>
+                        <span>{firstChild ? firstChild.name : isJournal ? 'Daily Notes' : 'Empty folder'}</span>
                       </div>
                       <div className="potion-blue-folder-pocket">
                         <div className="potion-blue-folder-name">{node.name}</div>
                         <div className="potion-blue-folder-count">
-                          {node.children.length}{' '}
-                          {node.children.length === 1 ? 'item' : 'items'}
+                          {isJournal
+                            ? `${node.children.length} ${node.children.length === 1 ? 'entry' : 'entries'} · Permanent`
+                            : `${node.children.length} ${node.children.length === 1 ? 'item' : 'items'}`}
                         </div>
                       </div>
                     </div>
@@ -480,6 +485,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="potion-doc-list">
               {activeItems.map((node) => {
                 if (node.type === 'folder') {
+                  const isJournal = isPermanentJournalFolder(node.name, node.relPath, space.folderName);
                   return (
                     <div
                       key={node.path}
@@ -497,20 +503,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <FolderIcon size={15} />
                       <span className="potion-doc-list-title">{node.name}</span>
                       <span className="potion-doc-list-meta">
-                        {node.children.length} items
+                        {isJournal ? `${node.children.length} entries · Permanent` : `${node.children.length} items`}
                       </span>
-                      <button
-                        type="button"
-                        className="potion-list-del-btn"
-                        title="Move folder to Deleted"
-                        aria-label={`Delete ${node.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteEntry(node.path);
-                        }}
-                      >
-                        <TrashIcon size={13} />
-                      </button>
+                      {!isJournal && (
+                        <button
+                          type="button"
+                          className="potion-list-del-btn"
+                          title="Move folder to Deleted"
+                          aria-label={`Delete ${node.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteEntry(node.path);
+                          }}
+                        >
+                          <TrashIcon size={13} />
+                        </button>
+                      )}
                     </div>
                   );
                 }
