@@ -5,6 +5,8 @@ import {
   ESSENTIAL_BLOCKS,
 } from '../config/editorBlocks';
 import type {
+  CloudSyncConfig,
+  CloudSyncProvider,
   GlassIntensity,
   NoteViewMode,
   PotionConfig,
@@ -12,6 +14,10 @@ import type {
   PotionMeasure,
   PotionTheme,
 } from '../types';
+import {
+  SUPABASE_SETUP_SQL,
+  testCloudConnection,
+} from '../utils/cloudSyncEngine';
 import { CloseIcon, FolderIcon, PotionLogo } from './Icons';
 
 interface SettingsModalProps {
@@ -20,6 +26,8 @@ interface SettingsModalProps {
   onUpdate: (patch: Partial<PotionConfig>) => void;
   onChooseVault: () => void;
   onSwitchVault: (vaultPath: string) => void;
+  onPushCloudSync?: () => Promise<{ ok: boolean; message: string }>;
+  onPullCloudSync?: () => Promise<{ ok: boolean; message: string }>;
   onOpenTour: () => void;
   onClose: () => void;
 }
@@ -57,11 +65,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdate,
   onChooseVault,
   onSwitchVault,
+  onPushCloudSync,
+  onPullCloudSync,
   onOpenTour,
   onClose,
 }) => {
   const [section, setSection] = useState<SettingsSection>('general');
   const [blockSearch, setBlockSearch] = useState('');
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const cloudCfg: CloudSyncConfig = config.cloudSync || { provider: 'local' };
+  const updateCloud = (patch: Partial<CloudSyncConfig>) => {
+    setSyncStatus(null);
+    onUpdate({ cloudSync: { ...cloudCfg, ...patch } });
+  };
 
   const enabledSet = useMemo(
     () => new Set(config.enabledBlocks?.length ? config.enabledBlocks : ESSENTIAL_BLOCKS),
@@ -683,14 +701,218 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-info">
-                    <div className="potion-setting-name">Cloud Sync</div>
+                    <div className="potion-setting-name">
+                      Cloud Database Provider
+                      <span className="potion-essential-pill">Zero-Bloat HTTP Sync</span>
+                    </div>
                     <div className="potion-setting-desc">
-                      Because Potion saves plain Markdown files locally, you can point your vault
-                      to any OneDrive, Google Drive, Dropbox, or Git-synced folder for automatic
-                      zero-lock-in cloud sync. Native end-to-end encrypted Potion Cloud is planned
-                      for a future release.
+                      Connect an always-on database to sync Spaces, Tasks, Calendar, Reminders, and
+                      Media Tracker. <strong>Turso</strong>, <strong>Appwrite</strong>, and{' '}
+                      <strong>Firebase</strong> never suspend free projects on inactivity.
                     </div>
                   </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%', marginTop: 4 }}>
+                    {(
+                      [
+                        { id: 'local', label: 'Local Only' },
+                        { id: 'turso', label: 'Turso (Recommended)' },
+                        { id: 'appwrite', label: 'Appwrite' },
+                        { id: 'firebase', label: 'Firebase' },
+                        { id: 'mongodb', label: 'MongoDB / REST' },
+                        { id: 'supabase', label: 'Supabase' },
+                      ] as { id: CloudSyncProvider; label: string }[]
+                    ).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={`potion-filter-pill${cloudCfg.provider === p.id ? ' is-active' : ''}`}
+                        onClick={() => updateCloud({ provider: p.id })}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {cloudCfg.provider !== 'local' && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', marginTop: 8 }}>
+                      {(cloudCfg.provider === 'turso' ||
+                        cloudCfg.provider === 'supabase' ||
+                        cloudCfg.provider === 'appwrite' ||
+                        cloudCfg.provider === 'mongodb') && (
+                        <div className="potion-field">
+                          <label className="potion-field-label">
+                            {cloudCfg.provider === 'turso'
+                              ? 'Turso Database URL (libsql://… or https://…)'
+                              : cloudCfg.provider === 'supabase'
+                              ? 'Supabase Project URL (https://xxx.supabase.co)'
+                              : cloudCfg.provider === 'appwrite'
+                              ? 'Appwrite Endpoint URL'
+                              : 'MongoDB Data API / Custom REST Endpoint URL'}
+                          </label>
+                          <input
+                            type="text"
+                            className="potion-modal-input"
+                            placeholder={
+                              cloudCfg.provider === 'turso'
+                                ? 'libsql://potion-yourname.turso.io'
+                                : cloudCfg.provider === 'appwrite'
+                                ? 'https://cloud.appwrite.io/v1'
+                                : 'https://…'
+                            }
+                            value={cloudCfg.endpointUrl || ''}
+                            onChange={(e) => updateCloud({ endpointUrl: e.target.value })}
+                          />
+                        </div>
+                      )}
+
+                      {(cloudCfg.provider === 'appwrite' || cloudCfg.provider === 'firebase') && (
+                        <div style={{ display: 'grid', gridTemplateColumns: cloudCfg.provider === 'appwrite' ? '1fr 1fr' : '1fr', gap: 10 }}>
+                          <div className="potion-field">
+                            <label className="potion-field-label">Project ID</label>
+                            <input
+                              type="text"
+                              className="potion-modal-input"
+                              placeholder="your-project-id"
+                              value={cloudCfg.projectId || ''}
+                              onChange={(e) => updateCloud({ projectId: e.target.value })}
+                            />
+                          </div>
+                          {cloudCfg.provider === 'appwrite' && (
+                            <div className="potion-field">
+                              <label className="potion-field-label">Database ID</label>
+                              <input
+                                type="text"
+                                className="potion-modal-input"
+                                placeholder="potion-db"
+                                value={cloudCfg.databaseId || ''}
+                                onChange={(e) => updateCloud({ databaseId: e.target.value })}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <div style={{ display: 'grid', gridTemplateColumns: cloudCfg.provider === 'turso' ? '1fr' : '2fr 1fr', gap: 10 }}>
+                        <div className="potion-field">
+                          <label className="potion-field-label">
+                            {cloudCfg.provider === 'turso' ? 'Auth Token' : 'API Key'}
+                          </label>
+                          <input
+                            type="password"
+                            className="potion-modal-input"
+                            placeholder="Stored locally on this device…"
+                            value={cloudCfg.apiKey || ''}
+                            onChange={(e) => updateCloud({ apiKey: e.target.value })}
+                          />
+                        </div>
+                        {cloudCfg.provider !== 'turso' && (
+                          <div className="potion-field">
+                            <label className="potion-field-label">
+                              {cloudCfg.provider === 'supabase' ? 'Table Name' : 'Collection ID'}
+                            </label>
+                            <input
+                              type="text"
+                              className="potion-modal-input"
+                              placeholder="potion_sync"
+                              value={cloudCfg.collectionName || ''}
+                              onChange={(e) => updateCloud({ collectionName: e.target.value })}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {cloudCfg.provider === 'supabase' && (
+                        <div className="potion-field">
+                          <label className="potion-field-label">One-Time Supabase SQL Schema</label>
+                          <pre
+                            style={{
+                              margin: 0,
+                              padding: '8px 10px',
+                              borderRadius: 8,
+                              background: 'var(--bg-input)',
+                              border: '1px solid var(--border-subtle)',
+                              fontSize: 11,
+                              fontFamily: 'var(--font-mono)',
+                              color: 'var(--text-secondary)',
+                              overflowX: 'auto',
+                            }}
+                          >
+                            {SUPABASE_SETUP_SQL}
+                          </pre>
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 32, fontSize: 12 }}
+                          disabled={syncBusy}
+                          onClick={async () => {
+                            setSyncBusy(true);
+                            setSyncStatus(null);
+                            const res = await testCloudConnection(cloudCfg);
+                            setSyncStatus(res);
+                            setSyncBusy(false);
+                          }}
+                        >
+                          {syncBusy ? 'Working…' : 'Test Connection'}
+                        </button>
+                        {onPushCloudSync && (
+                          <button
+                            type="button"
+                            className="potion-btn-primary"
+                            style={{ height: 32, fontSize: 12 }}
+                            disabled={syncBusy}
+                            onClick={async () => {
+                              setSyncBusy(true);
+                              setSyncStatus(null);
+                              const res = await onPushCloudSync();
+                              setSyncStatus(res);
+                              setSyncBusy(false);
+                            }}
+                          >
+                            Push to Cloud
+                          </button>
+                        )}
+                        {onPullCloudSync && (
+                          <button
+                            type="button"
+                            className="potion-btn-secondary"
+                            style={{ height: 32, fontSize: 12 }}
+                            disabled={syncBusy}
+                            onClick={async () => {
+                              setSyncBusy(true);
+                              setSyncStatus(null);
+                              const res = await onPullCloudSync();
+                              setSyncStatus(res);
+                              setSyncBusy(false);
+                            }}
+                          >
+                            Pull from Cloud
+                          </button>
+                        )}
+                      </div>
+
+                      {syncStatus && (
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: syncStatus.ok ? '#34d399' : 'var(--danger)',
+                          }}
+                        >
+                          {syncStatus.message}
+                        </div>
+                      )}
+
+                      {cloudCfg.lastSyncedAt && (
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          Last synced: {new Date(cloudCfg.lastSyncedAt).toLocaleString()}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

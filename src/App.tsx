@@ -64,6 +64,10 @@ import {
   getLocalDateIso,
   JOURNAL_FOLDER_NAME,
 } from './utils/dailyJournal';
+import {
+  pullWorkspaceSnapshot,
+  pushWorkspaceSnapshot,
+} from './utils/cloudSyncEngine';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
@@ -2184,6 +2188,45 @@ export const App: React.FC = () => {
           onSwitchVault={(p) => {
             void handleSwitchVault(p);
             setShowSettings(false);
+          }}
+          onPushCloudSync={async () => {
+            const cfg = config.cloudSync || { provider: 'local' as const };
+            const res = await pushWorkspaceSnapshot(cfg, {
+              version: 1,
+              updatedAt: Date.now(),
+              spaces,
+              tasks,
+              calendarEvents,
+              reminders,
+              trackerItems,
+            });
+            if (res.ok) {
+              void updateConfig({
+                cloudSync: { ...cfg, lastSyncedAt: Date.now() },
+              });
+            }
+            return res;
+          }}
+          onPullCloudSync={async () => {
+            const cfg = config.cloudSync || { provider: 'local' as const };
+            const res = await pullWorkspaceSnapshot(cfg);
+            if (res.ok && res.snapshot) {
+              const s = res.snapshot;
+              if (Array.isArray(s.tasks)) handleChangeTasks(s.tasks as PotionTask[]);
+              if (Array.isArray(s.calendarEvents))
+                handleChangeCalendarEvents(s.calendarEvents as CalendarEvent[]);
+              if (Array.isArray(s.reminders))
+                handleChangeReminders(s.reminders as PotionReminder[]);
+              if (Array.isArray(s.trackerItems))
+                handleChangeTrackerItems(s.trackerItems as MediaTrackerItem[]);
+              if (Array.isArray(s.spaces) && s.spaces.length > 0) {
+                void updateConfig({
+                  spaces: s.spaces as PotionSpace[],
+                  cloudSync: { ...cfg, lastSyncedAt: Date.now() },
+                });
+              }
+            }
+            return { ok: res.ok, message: res.message };
           }}
           onOpenTour={() => setShowOnboarding(true)}
           onClose={() => setShowSettings(false)}

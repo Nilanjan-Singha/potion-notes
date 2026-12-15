@@ -96,6 +96,19 @@ export type WorkspaceView =
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';
 export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';
 
+export type CloudSyncProvider = 'local' | 'turso' | 'appwrite' | 'firebase' | 'mongodb' | 'supabase';
+
+export interface CloudSyncConfig {
+  provider: CloudSyncProvider;
+  endpointUrl?: string;
+  apiKey?: string;
+  projectId?: string;
+  databaseId?: string;
+  collectionName?: string;
+  autoSync?: boolean;
+  lastSyncedAt?: number;
+}
+
 export interface MediaApiKeys {
   tmdbKey?: string;
   rawgKey?: string;
@@ -226,6 +239,7 @@ export interface PotionConfig {
   accentColor?: string;
   voiceProvider?: 'browser' | 'elevenlabs';
   voiceLanguage?: string;
+  cloudSync?: CloudSyncConfig;
   bookmarks: string[];
   spaces?: PotionSpace[];
   activeSpaceId?: string;
