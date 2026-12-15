@@ -5,6 +5,7 @@ import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
   DatabaseSceneData,
   LibraryItem,
+  MoodboardSceneData,
   NoteTab,
   NoteViewMode,
   PotionConfig,
@@ -18,6 +19,7 @@ import {
   createDefaultDatabase,
   decodeNoteDocument,
   encodeDatabaseContent,
+  encodeMoodboardContent,
   encodeNoteContent,
   encodeWhiteboardContent,
   extractNoteStats,
@@ -49,6 +51,7 @@ import { useFocusTimer } from './hooks/useFocusTimer';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
+const MoodboardCanvas = React.lazy(() => import('./components/MoodboardCanvas'));
 
 const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
 
@@ -244,6 +247,7 @@ export const App: React.FC = () => {
         data: decoded.data,
         whiteboardData: decoded.whiteboardData,
         databaseData: decoded.databaseData,
+        moodboardData: decoded.moodboardData,
         mtimeMs: res.mtimeMs,
         birthtimeMs: res.birthtimeMs,
         loaded: true,
@@ -480,6 +484,18 @@ export const App: React.FC = () => {
     [scheduleWrite]
   );
 
+  const handleChangeMoodboardFor = useCallback(
+    (targetPath: string, mbData: MoodboardSceneData, tags: string[]) => {
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, moodboardData: mbData, dirty: true } : t
+        )
+      );
+      scheduleWrite(targetPath, () => encodeMoodboardContent(mbData, tags), 350);
+    },
+    [scheduleWrite]
+  );
+
   const handleChangeModeFor = useCallback((targetPath: string, mode: NoteViewMode) => {
     setTabs((prev) =>
       prev.map((t) => (t.path === targetPath ? { ...t, mode } : t))
@@ -598,6 +614,46 @@ export const App: React.FC = () => {
         tags: initialTags,
         data: { blocks: [] },
         databaseData: initialDb,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      if (openInRightSplit) {
+        setSplitTabPath(created.path);
+        setSplitOpen(true);
+      } else {
+        setActiveTabPath(created.path);
+      }
+      setActiveView('editor');
+    },
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
+  );
+
+  const handleCreateMoodboard = useCallback(
+    async (folderPath?: string | null, openInRightSplit = false) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const initialMb: MoodboardSceneData = { cards: [] };
+      const initialTags = ['Moodboard'];
+      const created = await api.createNote({
+        folderPath: folderPath ?? activeSpaceRootPath,
+        title: 'Untitled Moodboard',
+        initialContent: encodeMoodboardContent(initialMb, initialTags),
+      });
+      await refreshTree();
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'moodboard',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: { blocks: [] },
+        moodboardData: initialMb,
         mtimeMs: created.mtimeMs,
         birthtimeMs: created.mtimeMs,
         loaded: true,
@@ -1060,6 +1116,7 @@ export const App: React.FC = () => {
         onNewDailyNote={handleCreateDailyNote}
         onNewWhiteboard={() => void handleCreateWhiteboard(null)}
         onNewDatabase={() => void handleCreateDatabase(null)}
+        onNewMoodboard={() => void handleCreateMoodboard(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
@@ -1129,6 +1186,7 @@ export const App: React.FC = () => {
             onCreateNote={(folder) => void handleCreateNote(folder)}
             onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
+            onCreateMoodboard={(folder) => void handleCreateMoodboard(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
             onMoveEntry={handleMoveEntry}
           />
@@ -1238,6 +1296,37 @@ export const App: React.FC = () => {
                       handleChangeDatabaseFor(activeTab.path, db, activeTab.tags)
                     }
                     onRenameDatabase={async (newTitle) => {
+                      await handleRenameEntry(activeTab.path, newTitle);
+                    }}
+                    onTogglePin={() => {
+                      setTabs((prev) =>
+                        prev.map((t) =>
+                          t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t
+                        )
+                      );
+                    }}
+                    onToggleStar={() => handleToggleBookmark(activeTab.path)}
+                  />
+                </Suspense>
+              ) : activeTab.kind === 'moodboard' ? (
+                <Suspense
+                  fallback={
+                    <main className="potion-workspace">
+                      <div className="potion-empty-state">
+                        <p>Loading moodboard…</p>
+                      </div>
+                    </main>
+                  }
+                >
+                  <MoodboardCanvas
+                    tab={activeTab}
+                    isStarred={config.bookmarks.includes(activeTab.path)}
+                    onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
+                    onChangeMoodboard={(mb) =>
+                      handleChangeMoodboardFor(activeTab.path, mb, activeTab.tags)
+                    }
+                    onFetchMetadata={(url) => api.fetchMetadata(url)}
+                    onRenameMoodboard={async (newTitle) => {
                       await handleRenameEntry(activeTab.path, newTitle);
                     }}
                     onTogglePin={() => {
@@ -1429,6 +1518,37 @@ export const App: React.FC = () => {
                           handleChangeDatabaseFor(splitTab.path, db, splitTab.tags)
                         }
                         onRenameDatabase={async (newTitle) => {
+                          await handleRenameEntry(splitTab.path, newTitle);
+                        }}
+                        onTogglePin={() => {
+                          setTabs((prev) =>
+                            prev.map((t) =>
+                              t.path === splitTab.path ? { ...t, pinned: !t.pinned } : t
+                            )
+                          );
+                        }}
+                        onToggleStar={() => handleToggleBookmark(splitTab.path)}
+                      />
+                    </Suspense>
+                  ) : splitTab.kind === 'moodboard' ? (
+                    <Suspense
+                      fallback={
+                        <main className="potion-workspace">
+                          <div className="potion-empty-state">
+                            <p>Loading moodboard…</p>
+                          </div>
+                        </main>
+                      }
+                    >
+                      <MoodboardCanvas
+                        tab={splitTab}
+                        isStarred={config.bookmarks.includes(splitTab.path)}
+                        onChangeMode={(m) => handleChangeModeFor(splitTab.path, m)}
+                        onChangeMoodboard={(mb) =>
+                          handleChangeMoodboardFor(splitTab.path, mb, splitTab.tags)
+                        }
+                        onFetchMetadata={(url) => api.fetchMetadata(url)}
+                        onRenameMoodboard={async (newTitle) => {
                           await handleRenameEntry(splitTab.path, newTitle);
                         }}
                         onTogglePin={() => {

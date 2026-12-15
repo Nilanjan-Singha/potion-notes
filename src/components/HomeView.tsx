@@ -6,6 +6,7 @@ import {
   FolderIcon,
   GridIcon,
   ListViewIcon,
+  MoodboardIcon,
   NewFolderIcon,
   PlusIcon,
   SearchIcon,
@@ -23,6 +24,7 @@ interface HomeViewProps {
   onCreateNote: (folderPath?: string | null) => void;
   onCreateWhiteboard: (folderPath?: string | null) => void;
   onCreateDatabase: (folderPath?: string | null) => void;
+  onCreateMoodboard: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
 }
@@ -41,12 +43,15 @@ function findFolderByPath(nodes: VaultNode[], targetPath: string): VaultFolderNo
   return null;
 }
 
-function detectKind(name: string, rawPreview?: string): 'whiteboard' | 'database' | 'note' {
-  if (rawPreview?.includes('type: whiteboard') || /whiteboard|board|sketch/i.test(name)) {
+function detectKind(name: string, rawPreview?: string): 'whiteboard' | 'database' | 'moodboard' | 'note' {
+  if (rawPreview?.includes('type: whiteboard') || /whiteboard|sketch/i.test(name)) {
     return 'whiteboard';
   }
   if (rawPreview?.includes('type: database') || /database|table|tracker/i.test(name)) {
     return 'database';
+  }
+  if (rawPreview?.includes('type: moodboard') || /moodboard/i.test(name)) {
+    return 'moodboard';
   }
   return 'note';
 }
@@ -70,6 +75,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateNote,
   onCreateWhiteboard,
   onCreateDatabase,
+  onCreateMoodboard,
   onCreateFolder,
   onMoveEntry,
 }) => {
@@ -293,6 +299,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     className="potion-quick-card"
+                    onClick={() => onCreateMoodboard(targetFolder)}
+                  >
+                    <MoodboardIcon size={17} />
+                    <span>Moodboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-quick-card"
                     onClick={() => onCreateFolder(targetFolder)}
                   >
                     <NewFolderIcon size={17} />
@@ -392,6 +406,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <WhiteboardIcon size={11} />
                         ) : kind === 'database' ? (
                           <TableIcon size={11} />
+                        ) : kind === 'moodboard' ? (
+                          <MoodboardIcon size={11} />
                         ) : (
                           <FileTextIcon size={11} />
                         )}
@@ -407,6 +423,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <div className="potion-craft-visual is-board">
                           <WhiteboardIcon size={24} />
                           <span>Whiteboard Canvas</span>
+                        </div>
+                      ) : kind === 'moodboard' ? (
+                        <div className="potion-craft-visual is-board">
+                          <MoodboardIcon size={24} />
+                          <span>Moodboard</span>
                         </div>
                       ) : kind === 'database' ? (
                         <div className="potion-craft-visual is-db">

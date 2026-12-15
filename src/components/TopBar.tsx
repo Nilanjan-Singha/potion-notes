@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GridIcon,
+  MoodboardIcon,
   MoreHorizontalIcon,
   PinIcon,
   PlusIcon,
@@ -46,6 +47,7 @@ interface TopBarProps {
   onNewDailyNote: () => void;
   onNewWhiteboard: () => void;
   onNewDatabase: () => void;
+  onNewMoodboard: () => void;
   onNewFolder: () => void;
   onWindowControl: (action: 'minimize' | 'maximize' | 'close') => void;
 }
@@ -72,6 +74,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onNewDailyNote,
   onNewWhiteboard,
   onNewDatabase,
+  onNewMoodboard,
   onNewFolder,
   onWindowControl,
 }) => {
@@ -203,6 +206,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <TableIcon size={13} />
           <span>Table</span>
+        </button>
+
+        <button
+          type="button"
+          className="potion-quick-tool-btn"
+          title="New Moodboard Canvas"
+          onClick={onNewMoodboard}
+        >
+          <MoodboardIcon size={13} />
+          <span>Mood</span>
         </button>
 
         <button
@@ -356,6 +369,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <WhiteboardIcon size={13} />
                 </span>
                 <span>Whiteboard</span>
+              </button>
+
+              <button
+                type="button"
+                className="potion-create-item"
+                onClick={() => {
+                  setCreateMenuPos(null);
+                  onNewMoodboard();
+                }}
+              >
+                <span className="potion-create-icon c-mood">
+                  <MoodboardIcon size={13} />
+                </span>
+                <span>Moodboard</span>
               </button>
 
               <button

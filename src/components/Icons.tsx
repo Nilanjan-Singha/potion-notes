@@ -338,6 +338,30 @@ export const SwapIcon: React.FC<IconProps> = ({ size = 14, className }) => (
   </svg>
 );
 
+export const MoodboardIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="3.5" width="7.5" height="9.5" rx="1.8" />
+    <rect x="13.5" y="3.5" width="7.5" height="5.5" rx="1.8" />
+    <rect x="3" y="15.5" width="7.5" height="5" rx="1.8" />
+    <rect x="13.5" y="11.5" width="7.5" height="9" rx="1.8" />
+  </svg>
+);
+
+export const ImageIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" />
+    <circle cx="9" cy="9.5" r="1.4" />
+    <path d="m20.5 15.5-4.5-4.5-6.5 6.5" />
+  </svg>
+);
+
+export const StickyNoteIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5V15l-5.5 5.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z" />
+    <path d="M15 20.5V15h5.5" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
