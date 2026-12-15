@@ -803,6 +803,10 @@ export const App: React.FC = () => {
             space={activeSpace}
             tree={spaceTree}
             bookmarks={config.bookmarks}
+            onReadPreview={async (p) => {
+              const res = await api.readNote(p);
+              return res.content;
+            }}
             onOpenNote={(p) => void openNote(p)}
             onCreateNote={(folder) => void handleCreateNote(folder)}
             onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}

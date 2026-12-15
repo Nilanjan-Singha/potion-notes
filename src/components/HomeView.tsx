@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { PotionSpace, VaultFolderNode, VaultNode } from '../types';
 import { formatRelativeTime } from '../utils/noteCodec';
 import {
@@ -18,6 +18,7 @@ interface HomeViewProps {
   space: PotionSpace;
   tree: VaultNode[];
   bookmarks: string[];
+  onReadPreview: (path: string) => Promise<string>;
   onOpenNote: (path: string) => void;
   onCreateNote: (folderPath?: string | null) => void;
   onCreateWhiteboard: (folderPath?: string | null) => void;
@@ -39,16 +40,31 @@ function findFolderByPath(nodes: VaultNode[], targetPath: string): VaultFolderNo
   return null;
 }
 
-function detectKind(name: string): 'whiteboard' | 'database' | 'note' {
-  if (/whiteboard|board|sketch/i.test(name)) return 'whiteboard';
-  if (/database|table|tracker/i.test(name)) return 'database';
+function detectKind(name: string, rawPreview?: string): 'whiteboard' | 'database' | 'note' {
+  if (rawPreview?.includes('type: whiteboard') || /whiteboard|board|sketch/i.test(name)) {
+    return 'whiteboard';
+  }
+  if (rawPreview?.includes('type: database') || /database|table|tracker/i.test(name)) {
+    return 'database';
+  }
   return 'note';
+}
+
+function cleanExcerpt(raw: string): string {
+  return raw
+    .replace(/^---[\s\S]*?---\s*/m, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^#+\s+/gm, '')
+    .replace(/[*_`>]/g, '')
+    .trim()
+    .slice(0, 260);
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   space,
   tree,
   bookmarks,
+  onReadPreview,
   onOpenNote,
   onCreateNote,
   onCreateWhiteboard,
@@ -60,6 +76,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [sort, setSort] = useState<SortType>('recent');
   const [query, setQuery] = useState('');
   const [currentFolderPath, setCurrentFolderPath] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
 
   const currentFolder = useMemo(
     () => (currentFolderPath ? findFolderByPath(tree, currentFolderPath) : null),
@@ -78,22 +95,47 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return true;
     });
 
-    const sorted = [...filtered].sort((a, b) => {
+    return [...filtered].sort((a, b) => {
       if (sort === 'az') {
         return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
       }
       if (sort === 'za') {
         return b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: 'base' });
       }
-      // recent: folders first or by mtime
       const aTime = a.type === 'file' ? a.mtimeMs : 0;
       const bTime = b.type === 'file' ? b.mtimeMs : 0;
       if (aTime !== bTime) return bTime - aTime;
       return a.name.localeCompare(b.name);
     });
-
-    return sorted;
   }, [tree, currentFolder, filter, sort, query, bookmarks]);
+
+  // Lazily fetch content previews for visible file cards (Craft-style sheet previews)
+  useEffect(() => {
+    let cancelled = false;
+    const filesToLoad = activeItems
+      .filter((n) => n.type === 'file' && !(n.path in previews))
+      .slice(0, 24);
+    if (filesToLoad.length === 0) return;
+
+    (async () => {
+      const updates: Record<string, string> = {};
+      for (const node of filesToLoad) {
+        if (cancelled) return;
+        try {
+          updates[node.path] = await onReadPreview(node.path);
+        } catch {
+          updates[node.path] = '';
+        }
+      }
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setPreviews((prev) => ({ ...prev, ...updates }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeItems, onReadPreview, previews]);
 
   const targetFolder = currentFolder?.path || null;
 
@@ -116,13 +158,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       className="potion-home-crumb-btn"
                       onClick={() => setCurrentFolderPath(null)}
                     >
-                      {space.name}
+                      All Docs
                     </button>
                     <span className="potion-breadcrumb-sep"> / </span>
                     <span>{currentFolder.name}</span>
                   </>
                 ) : (
-                  space.name
+                  'All Docs'
                 )}
               </h1>
             </div>
@@ -191,16 +233,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
 
-          {/* Clean Blank State OR Grid/List of Cards */}
+          {/* Clean Blank State OR Craft Doc Cards + Sculpted Blue Folders */}
           {activeItems.length === 0 ? (
             <div className="potion-home-empty">
               <div className="potion-home-empty-title">
-                {query.trim() ? 'No matching items' : 'Start fresh in ' + (currentFolder?.name || space.name)}
+                {query.trim()
+                  ? 'No matching items'
+                  : 'Start fresh in ' + (currentFolder?.name || space.name)}
               </div>
               <p className="potion-home-empty-desc">
                 {query.trim()
                   ? 'Try another search keyword or clear your filter.'
-                  : 'Create a note, visual whiteboard, structured database table, or folder.'}
+                  : 'Create a note, full-canvas whiteboard, database table, or folder.'}
               </p>
               {!query.trim() && (
                 <div className="potion-quick-create-grid">
@@ -240,55 +284,99 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
             </div>
           ) : layout === 'grid' ? (
-            <div className="potion-doc-grid">
+            <div className="potion-craft-grid">
               {activeItems.map((node) => {
                 if (node.type === 'folder') {
+                  const firstChild = node.children.find((c) => c.type === 'file');
                   return (
                     <button
                       key={node.path}
                       type="button"
-                      className="potion-doc-card is-folder"
+                      className="potion-blue-folder"
                       onClick={() => setCurrentFolderPath(node.path)}
                     >
-                      <div className="potion-doc-card-head">
-                        <FolderIcon size={18} />
-                        <span className="potion-doc-card-badge">Folder</span>
+                      <div className="potion-blue-folder-back" />
+                      <div className="potion-blue-folder-sheet">
+                        <span>{firstChild ? firstChild.name : 'Empty folder'}</span>
                       </div>
-                      <div className="potion-doc-card-title">{node.name}</div>
-                      <div className="potion-doc-card-meta">
-                        {node.children.length} {node.children.length === 1 ? 'item' : 'items'}
+                      <div className="potion-blue-folder-pocket">
+                        <div className="potion-blue-folder-name">{node.name}</div>
+                        <div className="potion-blue-folder-count">
+                          {node.children.length}{' '}
+                          {node.children.length === 1 ? 'item' : 'items'}
+                        </div>
                       </div>
                     </button>
                   );
                 }
 
-                const kind = detectKind(node.name);
+                const raw = previews[node.path] || '';
+                const kind = detectKind(node.name, raw);
+                const excerpt = cleanExcerpt(raw);
                 const starred = bookmarks.includes(node.path);
+
                 return (
                   <button
                     key={node.path}
                     type="button"
-                    className="potion-doc-card"
+                    className="potion-craft-card"
                     onClick={() => onOpenNote(node.path)}
                   >
-                    <div className="potion-doc-card-head">
-                      {kind === 'whiteboard' ? (
-                        <WhiteboardIcon size={17} />
-                      ) : kind === 'database' ? (
-                        <TableIcon size={17} />
-                      ) : (
-                        <FileTextIcon size={17} />
-                      )}
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {starred && <StarIcon size={13} filled />}
-                        <span className="potion-doc-card-badge">
-                          {kind === 'whiteboard' ? 'Board' : kind === 'database' ? 'Database' : 'Note'}
+                    <div className="potion-craft-card-top">
+                      <div className="potion-craft-card-title-row">
+                        <span className="potion-craft-card-title">{node.name}</span>
+                        {starred && (
+                          <span className="potion-craft-star">
+                            <StarIcon size={13} filled />
+                          </span>
+                        )}
+                      </div>
+                      <div className="potion-craft-card-meta">
+                        {kind === 'whiteboard' ? (
+                          <WhiteboardIcon size={11} />
+                        ) : kind === 'database' ? (
+                          <TableIcon size={11} />
+                        ) : (
+                          <FileTextIcon size={11} />
+                        )}
+                        <span>
+                          {currentFolder?.name || space.name} · Updated{' '}
+                          {formatRelativeTime(node.mtimeMs)}
                         </span>
-                      </span>
+                      </div>
                     </div>
-                    <div className="potion-doc-card-title">{node.name}</div>
-                    <div className="potion-doc-card-meta">
-                      Updated {formatRelativeTime(node.mtimeMs)}
+
+                    <div className="potion-craft-preview">
+                      {kind === 'whiteboard' ? (
+                        <div className="potion-craft-visual is-board">
+                          <WhiteboardIcon size={24} />
+                          <span>Whiteboard Canvas</span>
+                        </div>
+                      ) : kind === 'database' ? (
+                        <div className="potion-craft-visual is-db">
+                          <div className="potion-mini-table">
+                            <div className="potion-mini-row is-head">
+                              <span />
+                              <span />
+                              <span />
+                            </div>
+                            <div className="potion-mini-row">
+                              <span />
+                              <span />
+                              <span />
+                            </div>
+                            <div className="potion-mini-row">
+                              <span />
+                              <span />
+                              <span />
+                            </div>
+                          </div>
+                        </div>
+                      ) : excerpt ? (
+                        <p className="potion-craft-excerpt">{excerpt}</p>
+                      ) : (
+                        <p className="potion-craft-excerpt is-empty">Empty note — click to write…</p>
+                      )}
                     </div>
                   </button>
                 );
@@ -313,7 +401,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </button>
                   );
                 }
-                const kind = detectKind(node.name);
+                const kind = detectKind(node.name, previews[node.path]);
                 return (
                   <button
                     key={node.path}
