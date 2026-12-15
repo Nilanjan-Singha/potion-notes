@@ -16,6 +16,38 @@ export interface YouTubeSource {
   type: 'video' | 'playlist';
   id: string;
   label: string;
+  author?: string;
+  thumbnailUrl?: string;
+}
+
+export async function fetchYouTubeMeta(source: YouTubeSource): Promise<Partial<YouTubeSource>> {
+  const targetUrl =
+    source.type === 'playlist'
+      ? `https://www.youtube.com/playlist?list=${encodeURIComponent(source.id)}`
+      : `https://www.youtube.com/watch?v=${encodeURIComponent(source.id)}`;
+  const fallbackThumb =
+    source.type === 'video'
+      ? `https://i.ytimg.com/vi/${encodeURIComponent(source.id)}/hqdefault.jpg`
+      : undefined;
+
+  try {
+    const resp = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(targetUrl)}&format=json`
+    );
+    if (!resp.ok) return { thumbnailUrl: fallbackThumb };
+    const data = (await resp.json()) as {
+      title?: string;
+      author_name?: string;
+      thumbnail_url?: string;
+    };
+    return {
+      label: data.title || source.label,
+      author: data.author_name || undefined,
+      thumbnailUrl: data.thumbnail_url || fallbackThumb,
+    };
+  } catch {
+    return { thumbnailUrl: fallbackThumb };
+  }
 }
 
 export function parseYouTubeInput(raw: string): YouTubeSource | null {

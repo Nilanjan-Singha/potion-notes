@@ -61,14 +61,27 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
     onLoadYouTube(parsed);
   };
 
+  const heroThumb =
+    ytSource.thumbnailUrl ||
+    (ytSource.type === 'video'
+      ? `https://i.ytimg.com/vi/${encodeURIComponent(ytSource.id)}/hqdefault.jpg`
+      : undefined);
+
   return (
     <div className="potion-amb-popover" onClick={(e) => e.stopPropagation()}>
-      {/* Top Hero Scene Banner */}
+      {/* Top Hero Scene Banner with Real YouTube Thumbnail */}
       <div className="potion-amb-hero" style={{ background: scene.gradient }}>
+        {heroThumb && (
+          <img
+            src={heroThumb}
+            alt={ytSource.label}
+            className="potion-amb-hero-img"
+          />
+        )}
         <div className="potion-amb-hero-scrim" />
         <div className="potion-amb-pill">
           <span className={`potion-amb-live-dot${playing ? ' is-on' : ''}`} />
-          <span>{playing ? 'Lofi Center · Playing' : 'Lofi Center'}</span>
+          <span>{playing ? 'Now Playing' : 'Paused'}</span>
         </div>
         <span className="potion-amb-yt-chip">YouTube</span>
       </div>
@@ -77,12 +90,10 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
       <div className="potion-amb-body">
         <div className="potion-amb-head-row">
           <div style={{ minWidth: 0 }}>
-            <div className="potion-amb-title">
-              {ytSource.label === 'YouTube Playlist' || ytSource.label === 'YouTube Stream'
-                ? ytSource.label
-                : scene.name}
+            <div className="potion-amb-title" title={ytSource.label}>
+              {ytSource.label || scene.name}
             </div>
-            <div className="potion-amb-sub">{scene.subtitle}</div>
+            <div className="potion-amb-sub">{ytSource.author || scene.subtitle}</div>
           </div>
 
           <div className="potion-amb-actions">

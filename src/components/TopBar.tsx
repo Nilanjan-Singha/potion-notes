@@ -4,6 +4,7 @@ import type { NoteTab } from '../types';
 import {
   AMBIENT_SCENES,
   ambientEngine,
+  fetchYouTubeMeta,
   type AmbientChannel,
   type AmbientMix,
   type AmbientScene,
@@ -162,12 +163,25 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   const loadCustomYouTube = (src: YouTubeSource) => {
-    setYtSource(src);
+    const initial: YouTubeSource = {
+      ...src,
+      thumbnailUrl:
+        src.type === 'video'
+          ? `https://i.ytimg.com/vi/${encodeURIComponent(src.id)}/hqdefault.jpg`
+          : undefined,
+    };
+    setYtSource(initial);
     setYtMounted(true);
     ambientEngine.setMasterVolume(ambVol);
     ambientEngine.applyMix(ambMix);
     ambientEngine.start();
     setAmbPlaying(true);
+
+    void fetchYouTubeMeta(initial).then((meta) => {
+      setYtSource((cur) =>
+        cur.id === initial.id && cur.type === initial.type ? { ...cur, ...meta } : cur
+      );
+    });
   };
 
   const shuffleAmbScene = () => {
