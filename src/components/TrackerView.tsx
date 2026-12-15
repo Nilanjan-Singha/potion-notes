@@ -267,19 +267,6 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
     setModalOpen(false);
   };
 
-  const incrementProgress = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    onChangeItems(
-      items.map((item) => {
-        if (item.id !== id) return item;
-        const nextProg = item.totalUnits > 0 ? Math.min(item.totalUnits, item.progress + 1) : item.progress + 1;
-        const nextStatus: MediaStatus =
-          item.totalUnits > 0 && nextProg >= item.totalUnits ? 'completed' : 'in-progress';
-        return { ...item, progress: nextProg, status: nextStatus, updatedAt: Date.now() };
-      })
-    );
-  };
-
   const deleteItem = (id: string) => {
     onChangeItems(items.filter((i) => i.id !== id));
     setModalOpen(false);
@@ -367,84 +354,52 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
           {/* Empty State OR Poster Shelf */}
           {visibleItems.length === 0 ? (
             <div className="potion-home-empty">
-              <TrackerIcon size={32} />
+              <TrackerIcon size={30} />
               <div className="potion-home-empty-title" style={{ marginTop: 10 }}>
-                {query.trim() ? 'No matching entries' : 'Your Media Shelf is clean'}
+                {query.trim() ? 'No matching entries' : 'Nothing tracked yet'}
               </div>
               <p className="potion-home-empty-desc">
-                Track Movies &amp; TV (TMDB), Anime (AniList), Books (OpenLibrary / Google Books),
-                and Games (RAWG / Steam) — or add custom entries manually with your own cover art.
+                Movies, shows, books, games &amp; anime.
               </p>
               <button type="button" className="potion-btn-primary" onClick={openAddModal}>
-                <PlusIcon size={14} /> Add First Entry
+                <PlusIcon size={14} /> Add Entry
               </button>
             </div>
           ) : (
             <div className="potion-poster-grid">
-              {visibleItems.map((item) => {
-                const pct =
-                  item.totalUnits > 0
-                    ? Math.min(100, Math.round((item.progress / item.totalUnits) * 100))
-                    : item.status === 'completed'
-                    ? 100
-                    : 0;
-                return (
-                  <div
-                    key={item.id}
-                    className="potion-poster-card"
-                    onClick={() => openEditModal(item)}
-                  >
-                    <div className="potion-poster-art">
-                      {item.coverUrl ? (
-                        <img src={item.coverUrl} alt={item.title} loading="lazy" />
-                      ) : (
-                        <div className="potion-poster-fallback">
-                          <TrackerIcon size={28} />
-                          <span>{item.title}</span>
-                        </div>
-                      )}
+              {visibleItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="potion-poster-card"
+                  onClick={() => openEditModal(item)}
+                >
+                  <div className="potion-poster-art">
+                    {item.coverUrl ? (
+                      <img src={item.coverUrl} alt={item.title} loading="lazy" />
+                    ) : (
+                      <div className="potion-poster-fallback">
+                        <TrackerIcon size={24} />
+                        <span>{item.title}</span>
+                      </div>
+                    )}
 
-                      <div className="potion-poster-badges">
-                        <span className={`potion-poster-status st-${item.status}`}>
-                          {statusLabel(item.category, item.status)}
+                    <div className="potion-poster-badges">
+                      <span className={`potion-poster-status st-${item.status}`}>
+                        {statusLabel(item.category, item.status)}
+                      </span>
+                      {item.rating > 0 && (
+                        <span className="potion-poster-rating">
+                          <StarIcon size={10} filled /> {item.rating}
                         </span>
-                        {item.rating > 0 && (
-                          <span className="potion-poster-rating">
-                            <StarIcon size={10} filled /> {item.rating}
-                          </span>
-                        )}
-                      </div>
+                      )}
+                    </div>
 
-                      <div className="potion-poster-scrim">
-                        <div className="potion-poster-title">{item.title}</div>
-                        <div className="potion-poster-sub">
-                          {[item.year, item.subtitle].filter(Boolean).join(' · ') || item.category}
-                        </div>
-
-                        <div className="potion-poster-prog-row">
-                          <div className="potion-poster-bar">
-                            <div className="potion-poster-bar-fill" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="potion-poster-prog-text">
-                            {item.progress}
-                            {item.totalUnits > 0 ? `/${item.totalUnits}` : ''} {item.unitLabel}
-                          </span>
-                          {item.status !== 'completed' && (
-                            <button
-                              type="button"
-                              className="potion-poster-plus"
-                              title="Increment progress +1"
-                              onClick={(e) => incrementProgress(item.id, e)}
-                            >
-                              +1
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                    <div className="potion-poster-scrim">
+                      <div className="potion-poster-title">{item.title}</div>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -455,13 +410,13 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
         <div className="potion-modal-backdrop" onClick={() => setModalOpen(false)}>
           <div
             className="potion-modal"
-            style={{ maxWidth: 560 }}
+            style={{ maxWidth: 600 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="potion-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ fontSize: 15, fontWeight: 700 }}>
-                  {editingId ? 'Edit Entry' : 'Add to Tracker'}
+                  {editingId ? 'Edit Entry' : 'Add Entry'}
                 </span>
                 {!editingId && (
                   <div className="potion-segmented">
@@ -470,7 +425,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                       className={modalTab === 'search' ? 'is-active' : ''}
                       onClick={() => setModalTab('search')}
                     >
-                      Search API
+                      Search
                     </button>
                     <button
                       type="button"
@@ -492,38 +447,49 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
             </div>
 
             {modalTab === 'search' ? (
-              <div className="potion-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="potion-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {(
+                    [
+                      { id: 'anime', label: 'Anime' },
+                      { id: 'movies-tv', label: 'Movies & TV' },
+                      { id: 'books', label: 'Books' },
+                      { id: 'games', label: 'Games' },
+                    ] as { id: MediaCategory; label: string }[]
+                  ).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={`potion-filter-pill${searchCat === cat.id ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setSearchCat(cat.id);
+                        setSearchError('');
+                      }}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
                 <form
-                  style={{ display: 'flex', gap: 8 }}
+                  className="potion-tracker-search-box"
                   onSubmit={(e) => void handleRunSearch(e)}
                 >
-                  <select
-                    className="potion-modal-select"
-                    style={{ width: 138 }}
-                    value={searchCat}
-                    onChange={(e) => setSearchCat(e.target.value as MediaCategory)}
-                  >
-                    <option value="anime">Anime (AniList)</option>
-                    <option value="movies-tv">Movies &amp; TV (TMDB)</option>
-                    <option value="books">Books</option>
-                    <option value="games">Games</option>
-                  </select>
+                  <SearchIcon size={15} />
                   <input
                     type="text"
                     autoFocus
-                    className="potion-modal-input"
-                    style={{ flex: 1 }}
-                    placeholder="Search title…"
+                    placeholder="Search by title…"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                   <button
                     type="submit"
                     className="potion-btn-primary"
-                    style={{ height: 38, flexShrink: 0 }}
+                    style={{ height: 32, padding: '0 14px', fontSize: 12.5, flexShrink: 0 }}
                     disabled={searchLoading}
                   >
-                    {searchLoading ? '…' : 'Search'}
+                    {searchLoading ? 'Searching…' : 'Search'}
                   </button>
                 </form>
 
@@ -549,183 +515,238 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                           onOpenApiSettings();
                         }}
                       >
-                        Open API Settings
+                        API Settings
                       </button>
                     )}
                   </div>
                 )}
 
-                <div className="potion-tracker-search-list">
-                  {searchResults.map((res) => (
-                    <button
-                      key={res.externalId}
-                      type="button"
-                      className="potion-tracker-search-row"
-                      onClick={() => pickSearchResult(res)}
-                    >
-                      {res.coverUrl ? (
-                        <img src={res.coverUrl} alt="" className="potion-tracker-thumb" />
-                      ) : (
-                        <div className="potion-tracker-thumb is-empty" />
-                      )}
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {res.title}
+                {searchResults.length > 0 ? (
+                  <div className="potion-tracker-search-list">
+                    {searchResults.map((res) => (
+                      <button
+                        key={res.externalId}
+                        type="button"
+                        className="potion-tracker-search-row"
+                        onClick={() => pickSearchResult(res)}
+                      >
+                        {res.coverUrl ? (
+                          <img src={res.coverUrl} alt="" className="potion-tracker-thumb" />
+                        ) : (
+                          <div className="potion-tracker-thumb is-empty" />
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                            {res.title}
+                          </div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                            {[res.year, res.subtitle].filter(Boolean).join(' · ')}
+                          </div>
                         </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                          {[res.year, res.subtitle, res.source].filter(Boolean).join(' · ')}
-                        </div>
-                      </div>
-                      <span className="potion-doc-card-badge">Select</span>
-                    </button>
-                  ))}
-                </div>
+                        <span className="potion-doc-card-badge">Select</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  !searchLoading &&
+                  !searchError && (
+                    <div className="potion-tracker-search-hint">
+                      Search to auto-fill cover &amp; details, or switch to Manual.
+                    </div>
+                  )
+                )}
               </div>
             ) : (
               <form onSubmit={handleSaveForm}>
                 <div
                   className="potion-modal-body"
-                  style={{ display: 'flex', flexDirection: 'column', gap: 11, maxHeight: '64vh', overflowY: 'auto' }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: '68vh', overflowY: 'auto' }}
                 >
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    <select
-                      className="potion-modal-select"
-                      value={formCategory}
-                      onChange={(e) => {
-                        const c = e.target.value as MediaCategory;
-                        setFormCategory(c);
-                        setFormUnit(DEFAULT_UNIT[c]);
-                      }}
-                    >
-                      <option value="movies-tv">Movies &amp; TV</option>
-                      <option value="books">Books</option>
-                      <option value="games">Games</option>
-                      <option value="anime">Anime</option>
-                    </select>
-                    <select
-                      className="potion-modal-select"
-                      value={formStatus}
-                      onChange={(e) => setFormStatus(e.target.value as MediaStatus)}
-                    >
-                      <option value="in-progress">In Progress</option>
-                      <option value="completed">Completed</option>
-                      <option value="planned">Plan to</option>
-                      <option value="dropped">Dropped</option>
-                    </select>
-                  </div>
-
                   <input
-                    type="text"
-                    required
-                    className="potion-modal-input"
-                    placeholder="Title…"
-                    value={formTitle}
-                    onChange={(e) => setFormTitle(e.target.value)}
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (f) setFormCover(await fileToDataUrl(f));
+                      e.target.value = '';
+                    }}
                   />
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
-                    <input
-                      type="text"
-                      className="potion-modal-input"
-                      placeholder="Author / Studio / Genre…"
-                      value={formSubtitle}
-                      onChange={(e) => setFormSubtitle(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="potion-modal-input"
-                      placeholder="Year"
-                      value={formYear}
-                      onChange={(e) => setFormYear(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Cover URL + Local Image Upload */}
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <input
-                      type="text"
-                      className="potion-modal-input"
-                      style={{ flex: 1 }}
-                      placeholder="Cover image URL or upload…"
-                      value={formCover}
-                      onChange={(e) => setFormCover(e.target.value)}
-                    />
+                  <div className="potion-tracker-form-hero">
                     <button
                       type="button"
-                      className="potion-btn-secondary"
-                      style={{ height: 38, flexShrink: 0 }}
+                      className="potion-tracker-cover-preview"
                       onClick={() => coverInputRef.current?.click()}
+                      title="Click to upload cover image"
                     >
-                      <ImageIcon size={14} /> Upload
+                      {formCover ? (
+                        <>
+                          <img src={formCover} alt="Cover preview" />
+                          <span className="potion-tracker-cover-overlay">
+                            <ImageIcon size={16} />
+                            Change
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon size={20} />
+                          <span>Upload cover</span>
+                        </>
+                      )}
                     </button>
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (f) setFormCover(await fileToDataUrl(f));
-                        e.target.value = '';
-                      }}
-                    />
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+                      <div className="potion-field">
+                        <label className="potion-field-label">Title</label>
+                        <input
+                          type="text"
+                          required
+                          className="potion-modal-input"
+                          placeholder="Enter title…"
+                          value={formTitle}
+                          onChange={(e) => setFormTitle(e.target.value)}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <div className="potion-field">
+                          <label className="potion-field-label">Category</label>
+                          <select
+                            className="potion-modal-select"
+                            value={formCategory}
+                            onChange={(e) => {
+                              const c = e.target.value as MediaCategory;
+                              setFormCategory(c);
+                              setFormUnit(DEFAULT_UNIT[c]);
+                            }}
+                          >
+                            <option value="movies-tv">Movies &amp; TV</option>
+                            <option value="books">Books</option>
+                            <option value="games">Games</option>
+                            <option value="anime">Anime</option>
+                          </select>
+                        </div>
+                        <div className="potion-field">
+                          <label className="potion-field-label">Status</label>
+                          <select
+                            className="potion-modal-select"
+                            value={formStatus}
+                            onChange={(e) => setFormStatus(e.target.value as MediaStatus)}
+                          >
+                            <option value="in-progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="planned">Plan to</option>
+                            <option value="dropped">Dropped</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+                        <div className="potion-field">
+                          <label className="potion-field-label">Creator / Genre</label>
+                          <input
+                            type="text"
+                            className="potion-modal-input"
+                            placeholder="Studio, author, genre…"
+                            value={formSubtitle}
+                            onChange={(e) => setFormSubtitle(e.target.value)}
+                          />
+                        </div>
+                        <div className="potion-field">
+                          <label className="potion-field-label">Year</label>
+                          <input
+                            type="text"
+                            className="potion-modal-input"
+                            placeholder="2026"
+                            value={formYear}
+                            onChange={(e) => setFormYear(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Progress & Rating */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
-                    <input
-                      type="number"
-                      min={0}
-                      className="potion-modal-input"
-                      placeholder="Done"
-                      title="Current progress"
-                      value={formProgress}
-                      onChange={(e) => setFormProgress(Number(e.target.value))}
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      className="potion-modal-input"
-                      placeholder="Total"
-                      title="Total episodes / pages / hours"
-                      value={formTotal}
-                      onChange={(e) => setFormTotal(Number(e.target.value))}
-                    />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 10 }}>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Progress</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className="potion-modal-input"
+                        value={formProgress}
+                        onChange={(e) => setFormProgress(Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Total</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className="potion-modal-input"
+                        value={formTotal}
+                        onChange={(e) => setFormTotal(Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Unit</label>
+                      <input
+                        type="text"
+                        className="potion-modal-input"
+                        placeholder="eps"
+                        value={formUnit}
+                        onChange={(e) => setFormUnit(e.target.value)}
+                      />
+                    </div>
+                    <div className="potion-field">
+                      <label className="potion-field-label">Rating /10</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={0.5}
+                        className="potion-modal-input"
+                        value={formRating}
+                        onChange={(e) => setFormRating(Math.min(10, Math.max(0, Number(e.target.value))))}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Cover URL */}
+                  <div className="potion-field">
+                    <label className="potion-field-label">Cover URL</label>
                     <input
                       type="text"
                       className="potion-modal-input"
-                      placeholder="Unit"
-                      value={formUnit}
-                      onChange={(e) => setFormUnit(e.target.value)}
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={0.5}
-                      className="potion-modal-input"
-                      placeholder="★ /10"
-                      title="Rating out of 10"
-                      value={formRating}
-                      onChange={(e) => setFormRating(Math.min(10, Math.max(0, Number(e.target.value))))}
+                      placeholder="Paste image URL or click cover above to upload…"
+                      value={formCover}
+                      onChange={(e) => setFormCover(e.target.value)}
                     />
                   </div>
 
-                  <textarea
-                    className="potion-reader-note-input"
-                    rows={2}
-                    placeholder="Synopsis / description…"
-                    value={formDesc}
-                    onChange={(e) => setFormDesc(e.target.value)}
-                  />
+                  <div className="potion-field">
+                    <label className="potion-field-label">Synopsis</label>
+                    <textarea
+                      className="potion-reader-note-input"
+                      rows={2}
+                      placeholder="Short description…"
+                      value={formDesc}
+                      onChange={(e) => setFormDesc(e.target.value)}
+                    />
+                  </div>
 
-                  <textarea
-                    className="potion-reader-note-input"
-                    rows={2}
-                    placeholder="Personal thoughts or review notes…"
-                    value={formNotes}
-                    onChange={(e) => setFormNotes(e.target.value)}
-                  />
+                  <div className="potion-field">
+                    <label className="potion-field-label">Notes</label>
+                    <textarea
+                      className="potion-reader-note-input"
+                      rows={2}
+                      placeholder="Personal thoughts…"
+                      value={formNotes}
+                      onChange={(e) => setFormNotes(e.target.value)}
+                    />
+                  </div>
                 </div>
 
                 <div className="potion-modal-footer">
