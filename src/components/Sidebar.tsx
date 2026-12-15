@@ -664,49 +664,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Mini Focus Timer Card above Settings when timer is active on another page */}
+      {/* Single-Line Mini Focus Timer Card above Settings */}
       {focusTimer.status !== 'idle' && activeView !== 'focus' && (
         <div
           className="potion-mini-timer-card"
           onClick={() => onSelectView('focus')}
           title="Return to Focus Timer"
         >
-          <div className="potion-mini-timer-top">
-            <span className="potion-mini-timer-label">
-              <span
-                className={`potion-nothing-led${
-                  focusTimer.status === 'running' ? ' is-blinking' : ' is-lit'
-                }`}
-              />
-              {focusTimer.mode === 'focus' ? 'FOCUS' : 'BREAK'}
-            </span>
-            <button
-              type="button"
-              className="potion-mini-timer-toggle"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (focusTimer.status === 'running') focusTimer.pause();
-                else focusTimer.startOrResume();
-              }}
-            >
-              {focusTimer.status === 'running' ? 'PAUSE' : 'RESUME'}
-            </button>
-          </div>
-          <div className="potion-mini-timer-clock">
+          <span
+            className={`potion-nothing-led${
+              focusTimer.status === 'running' ? ' is-blinking' : ' is-lit'
+            }`}
+          />
+          <span className="potion-mini-timer-clock">
             {formatClock(focusTimer.remainingSeconds)}
-          </div>
-          <div className="potion-mini-timer-bar">
-            <div
-              className={`potion-mini-timer-fill${focusTimer.mode === 'break' ? ' is-break' : ''}`}
-              style={{
-                width: `${Math.round(
-                  ((focusTimer.totalSeconds - focusTimer.remainingSeconds) /
-                    Math.max(1, focusTimer.totalSeconds)) *
-                    100
-                )}%`,
-              }}
-            />
-          </div>
+          </span>
+          <button
+            type="button"
+            className="potion-mini-timer-icon-btn"
+            aria-label={focusTimer.status === 'running' ? 'Pause timer' : 'Resume timer'}
+            title={focusTimer.status === 'running' ? 'Pause' : 'Resume'}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (focusTimer.status === 'running') focusTimer.pause();
+              else focusTimer.startOrResume();
+            }}
+          >
+            {focusTimer.status === 'running' ? (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+              </svg>
+            )}
+          </button>
         </div>
       )}
 

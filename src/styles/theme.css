@@ -2192,9 +2192,22 @@ html, body, #root {
   animation: nothingBlink 1s steps(2, start) infinite;
 }
 
+.potion-nothing-clock-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 28px 12px;
+}
+
+.potion-nothing-led.is-lg {
+  width: 12px;
+  height: 12px;
+}
+
 .potion-nothing-time {
   font-family: var(--font-nothing);
-  font-size: 62px;
+  font-size: 96px;
   line-height: 1;
   letter-spacing: 0.06em;
   color: var(--text-primary);
@@ -2277,83 +2290,52 @@ html, body, #root {
   cursor: default;
 }
 
-/* Mini Timer Card above Settings in Sidebar */
+/* Single-Line Mini Timer Card above Settings in Sidebar */
 .potion-mini-timer-card {
   margin: 6px 10px 4px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 8px 11px;
+  border-radius: 10px;
   background: var(--bg-input);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: border-color 140ms ease, transform 130ms ease;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 140ms ease;
 }
 
 .potion-mini-timer-card:hover {
   border-color: var(--nothing-red);
-  transform: translateY(-1px);
-}
-
-.potion-mini-timer-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.potion-mini-timer-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-nothing);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-}
-
-.potion-mini-timer-toggle {
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-nothing);
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  padding: 2px 8px;
-  cursor: pointer;
-}
-
-.potion-mini-timer-toggle:hover {
-  border-color: var(--nothing-red);
 }
 
 .potion-mini-timer-clock {
+  flex: 1;
   font-family: var(--font-nothing);
-  font-size: 24px;
-  line-height: 1.1;
+  font-size: 18px;
+  line-height: 1;
   letter-spacing: 0.08em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
-.potion-mini-timer-bar {
-  height: 3px;
-  border-radius: 99px;
-  background: var(--border-subtle);
-  overflow: hidden;
+.potion-mini-timer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
-.potion-mini-timer-fill {
-  height: 100%;
-  background: var(--nothing-red);
-  transition: width 450ms linear;
-}
-
-.potion-mini-timer-fill.is-break {
-  background: var(--nothing-green);
+.potion-mini-timer-icon-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--nothing-red);
 }
 
 @keyframes nothingPulse {

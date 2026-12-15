@@ -27,7 +27,6 @@ export const FocusView: React.FC<FocusViewProps> = ({ timer }) => {
     customBreakMins,
     totalSeconds,
     remainingSeconds,
-    sessionsCompleted,
     setMode,
     setPreset,
     setCustomMinutes,
@@ -36,16 +35,6 @@ export const FocusView: React.FC<FocusViewProps> = ({ timer }) => {
     reset,
     skip,
   } = timer;
-
-  const progress = totalSeconds > 0 ? (totalSeconds - remainingSeconds) / totalSeconds : 0;
-  const radius = 128;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - progress);
-
-  // Orbiting LED dot angle around the circle
-  const angleRad = progress * 2 * Math.PI - Math.PI / 2;
-  const dotX = 156 + radius * Math.cos(angleRad);
-  const dotY = 156 + radius * Math.sin(angleRad);
 
   const isRunning = status === 'running';
   const isPaused = status === 'paused';
@@ -92,7 +81,6 @@ export const FocusView: React.FC<FocusViewProps> = ({ timer }) => {
           })}
         </div>
 
-        {/* Inline Custom Minutes Input when Custom is selected */}
         {preset === 'custom' && (
           <div className="potion-nothing-custom-row">
             <span>MINUTES</span>
@@ -107,95 +95,18 @@ export const FocusView: React.FC<FocusViewProps> = ({ timer }) => {
           </div>
         )}
 
-        {/* Centered Nothing Phone Dot-Matrix Circular Dial */}
-        <div className={`potion-nothing-dial${isRunning ? ' is-running' : ''}`}>
-          <svg
-            className="potion-nothing-svg"
-            viewBox="0 0 312 312"
-            width="312"
-            height="312"
+        {/* Pure Minimalist Pixel Time + Red Blinking Indicator */}
+        <div className="potion-nothing-clock-row">
+          <span
+            className={`potion-nothing-led is-lg${
+              isRunning ? ' is-blinking' : ' is-lit'
+            }`}
             aria-hidden="true"
-          >
-            {/* 60 subtle dot-matrix ticks around outer perimeter */}
-            {Array.from({ length: 60 }, (_, i) => {
-              const a = (i / 60) * 2 * Math.PI - Math.PI / 2;
-              const rTick = 144;
-              const cx = 156 + rTick * Math.cos(a);
-              const cy = 156 + rTick * Math.sin(a);
-              const isMajor = i % 5 === 0;
-              const isPassed = i / 60 <= progress;
-              return (
-                <circle
-                  key={i}
-                  cx={cx}
-                  cy={cy}
-                  r={isMajor ? 2 : 1.15}
-                  className={`potion-nothing-tick${isPassed && progress > 0 ? ' is-passed' : ''}`}
-                />
-              );
-            })}
-
-            {/* Track circle */}
-            <circle
-              cx="156"
-              cy="156"
-              r={radius}
-              className="potion-nothing-track"
-            />
-
-            {/* Animated progress arc */}
-            <circle
-              cx="156"
-              cy="156"
-              r={radius}
-              className={`potion-nothing-arc${mode === 'break' ? ' is-break' : ''}`}
-              strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-              transform="rotate(-90 156 156)"
-            />
-
-            {/* Orbiting glowing dot indicator */}
-            {(isRunning || progress > 0) && (
-              <circle
-                cx={dotX}
-                cy={dotY}
-                r={isRunning ? 5.2 : 4}
-                className={`potion-nothing-orb${mode === 'break' ? ' is-break' : ''}`}
-              />
-            )}
-          </svg>
-
-          {/* Center Pixel Time Readout */}
-          <div className="potion-nothing-center">
-            <div className="potion-nothing-status">
-              <span
-                className={`potion-nothing-led${isRunning ? ' is-blinking' : isPaused ? ' is-lit' : ''}`}
-              />
-              <span>
-                {isRunning
-                  ? mode === 'focus'
-                    ? 'FOCUSING'
-                    : 'ON BREAK'
-                  : isPaused
-                  ? 'PAUSED'
-                  : 'READY'}
-              </span>
-            </div>
-
-            <div className="potion-nothing-time">{formatClock(remainingSeconds)}</div>
-
-            <div className="potion-nothing-sessions">
-              {Array.from({ length: 4 }, (_, i) => (
-                <span
-                  key={i}
-                  className={`potion-session-pip${i < sessionsCompleted % 4 || (sessionsCompleted > 0 && sessionsCompleted % 4 === 0) ? ' is-done' : ''}`}
-                />
-              ))}
-            </div>
-          </div>
+          />
+          <div className="potion-nothing-time">{formatClock(remainingSeconds)}</div>
         </div>
 
-        {/* Tactile Controls: Play / Pause / Resume, Reset, Skip */}
+        {/* Controls */}
         <div className="potion-nothing-controls">
           <button
             type="button"
