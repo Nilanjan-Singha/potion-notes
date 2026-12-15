@@ -3,11 +3,17 @@ import {
   markdownToBlocks,
   type EditorJSData,
 } from 'nextgen-block-editor';
-import type { NoteKind, OutlineItem, WhiteboardSceneData } from '../types';
+import type {
+  DatabaseSceneData,
+  NoteKind,
+  OutlineItem,
+  WhiteboardSceneData,
+} from '../types';
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const WHITEBOARD_RE = /\n?<!--\s*potion-whiteboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+const DATABASE_RE = /\n?<!--\s*potion-database:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -32,6 +38,25 @@ export interface DecodedNote {
   tags: string[];
   data: EditorJSData;
   whiteboardData?: WhiteboardSceneData;
+  databaseData?: DatabaseSceneData;
+}
+
+export function createDefaultDatabase(): DatabaseSceneData {
+  return {
+    columns: [
+      { id: 'c1', name: 'Text 1', type: 'text' },
+      { id: 'c2', name: 'Text 2', type: 'text' },
+      { id: 'c3', name: 'Text 3', type: 'select' },
+      { id: 'c4', name: 'Text 4', type: 'number' },
+      { id: 'c5', name: 'Text 5', type: 'date' },
+    ],
+    rows: Array.from({ length: 5 }, (_, i) => ({
+      id: `r-${Date.now()}-${i}`,
+      cells: {},
+    })),
+    rowHeight: 'medium',
+    striped: false,
+  };
 }
 
 function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: string } {
@@ -41,7 +66,12 @@ function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: 
   const fmBlock = fmMatch[1];
   const body = raw.slice(fmMatch[0].length);
   const kindMatch = fmBlock.match(/^type:\s*(\w+)/m);
-  const kind: NoteKind = kindMatch && kindMatch[1] === 'whiteboard' ? 'whiteboard' : 'note';
+  const kind: NoteKind =
+    kindMatch && kindMatch[1] === 'whiteboard'
+      ? 'whiteboard'
+      : kindMatch && kindMatch[1] === 'database'
+      ? 'database'
+      : 'note';
 
   const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
   const tags = tagsMatch
@@ -55,7 +85,7 @@ function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: 
 }
 
 /**
- * Decodes a local .md file into { kind, tags, data, whiteboardData }.
+ * Decodes a local .md file into { kind, tags, data, whiteboardData, databaseData }.
  */
 export function decodeNoteDocument(raw: string): DecodedNote {
   if (!raw || !raw.trim()) {
@@ -83,6 +113,28 @@ export function decodeNoteDocument(raw: string): DecodedNote {
       tags,
       data: { blocks: [] },
       whiteboardData,
+    };
+  }
+
+  // Dedicated full-canvas Database file
+  const dbMatch = body.match(DATABASE_RE);
+  if (kind === 'database' || dbMatch) {
+    let databaseData: DatabaseSceneData = createDefaultDatabase();
+    if (dbMatch && dbMatch[1]) {
+      try {
+        const parsed = JSON.parse(fromBase64Utf8(dbMatch[1])) as DatabaseSceneData;
+        if (parsed && Array.isArray(parsed.columns) && Array.isArray(parsed.rows)) {
+          databaseData = parsed;
+        }
+      } catch {
+        // start default if corrupted
+      }
+    }
+    return {
+      kind: 'database',
+      tags,
+      data: { blocks: [] },
+      databaseData,
     };
   }
 
@@ -135,6 +187,29 @@ export function encodeWhiteboardContent(
     })
   );
   return `${fmLines.join('\n')}<!-- potion-whiteboard:${payload} -->\n`;
+}
+
+export function encodeDatabaseContent(
+  db: DatabaseSceneData,
+  tags: string[] = ['Database']
+): string {
+  const fmLines = ['---', 'type: database'];
+  if (tags.length > 0) fmLines.push(`tags: [${tags.join(', ')}]`);
+  fmLines.push('---', '');
+
+  // Human-readable Markdown table preview
+  const visibleCols = db.columns.filter((c) => !c.hidden);
+  const headerLine = `| ${visibleCols.map((c) => c.name.replace(/\|/g, '\\|')).join(' | ')} |`;
+  const sepLine = `| ${visibleCols.map(() => '---').join(' | ')} |`;
+  const rowLines = db.rows.map(
+    (r) =>
+      `| ${visibleCols
+        .map((c) => String(r.cells[c.id] ?? '').replace(/\|/g, '\\|'))
+        .join(' | ')} |`
+  );
+
+  const payload = toBase64Utf8(JSON.stringify(db));
+  return `${fmLines.join('\n')}${headerLine}\n${sepLine}\n${rowLines.join('\n')}\n\n<!-- potion-database:${payload} -->\n`;
 }
 
 export function decodeNoteContent(raw: string): EditorJSData {

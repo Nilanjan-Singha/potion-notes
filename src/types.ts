@@ -5,7 +5,28 @@ export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
-export type NoteKind = 'note' | 'whiteboard';
+export type NoteKind = 'note' | 'whiteboard' | 'database';
+
+export type DatabaseFieldType = 'text' | 'select' | 'number' | 'checkbox' | 'date';
+
+export interface DatabaseColumn {
+  id: string;
+  name: string;
+  type: DatabaseFieldType;
+  hidden?: boolean;
+}
+
+export interface DatabaseRow {
+  id: string;
+  cells: Record<string, string | boolean>;
+}
+
+export interface DatabaseSceneData {
+  columns: DatabaseColumn[];
+  rows: DatabaseRow[];
+  rowHeight?: 'compact' | 'medium' | 'tall';
+  striped?: boolean;
+}
 
 export interface WhiteboardSceneData {
   elements: readonly Record<string, unknown>[];
@@ -75,6 +96,7 @@ export interface NoteTab {
   tags: string[];
   data: EditorJSData;
   whiteboardData?: WhiteboardSceneData;
+  databaseData?: DatabaseSceneData;
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;

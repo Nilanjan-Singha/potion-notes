@@ -3,6 +3,7 @@ import type { EditorJSData } from 'nextgen-block-editor';
 import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
+  DatabaseSceneData,
   NoteTab,
   NoteViewMode,
   PotionConfig,
@@ -12,7 +13,9 @@ import type {
   WhiteboardSceneData,
 } from './types';
 import {
+  createDefaultDatabase,
   decodeNoteDocument,
+  encodeDatabaseContent,
   encodeNoteContent,
   encodeWhiteboardContent,
   extractNoteStats,
@@ -28,6 +31,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { EditPencilIcon, PreviewEyeIcon } from './components/Icons';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
+const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
 
 const SPACE_COLORS = ['#d9a441', '#4ade80', '#60a5fa', '#c084fc', '#fb7185', '#34d399'];
 
@@ -143,6 +147,7 @@ export const App: React.FC = () => {
         tags: decoded.tags,
         data: decoded.data,
         whiteboardData: decoded.whiteboardData,
+        databaseData: decoded.databaseData,
         mtimeMs: res.mtimeMs,
         birthtimeMs: res.birthtimeMs,
         loaded: true,
@@ -436,28 +441,68 @@ export const App: React.FC = () => {
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
-  const handleCreateDatabase = useCallback(
-    (folderPath?: string | null) => {
-      void handleCreateNote(folderPath, 'Untitled Database', {
-        tags: ['Database'],
-        data: {
-          blocks: [
-            {
-              type: 'table',
-              data: {
-                withHeadings: true,
-                content: [
-                  ['Name', 'Status', 'Priority', 'Notes'],
-                  ['', '', '', ''],
-                  ['', '', '', ''],
-                ],
-              },
-            },
-          ],
-        },
-      });
+  const handleChangeDatabaseData = useCallback(
+    (dbData: DatabaseSceneData) => {
+      if (!activeTab || activeTab.kind !== 'database') return;
+      const targetPath = activeTab.path;
+      const tags = activeTab.tags;
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === targetPath ? { ...t, databaseData: dbData, dirty: true } : t
+        )
+      );
+      setSaveState('saving');
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          const serialized = encodeDatabaseContent(dbData, tags);
+          const res = await api.writeNote(targetPath, serialized);
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.path === targetPath ? { ...t, dirty: false, mtimeMs: res.mtimeMs } : t
+            )
+          );
+        } finally {
+          setSaveState('saved');
+        }
+      }, 350);
     },
-    [handleCreateNote]
+    [activeTab, api]
+  );
+
+  const handleCreateDatabase = useCallback(
+    async (folderPath?: string | null) => {
+      if (!config.vaultPath) {
+        setShowOnboarding(true);
+        return;
+      }
+      const initialDb = createDefaultDatabase();
+      const initialTags = ['Database'];
+      const created = await api.createNote({
+        folderPath: folderPath ?? activeSpaceRootPath,
+        title: 'Untitled Database',
+        initialContent: encodeDatabaseContent(initialDb, initialTags),
+      });
+      await refreshTree();
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'database',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: { blocks: [] },
+        databaseData: initialDb,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabPath(created.path);
+      setShowHome(false);
+    },
+    [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
   const handleCreateDailyNote = useCallback(() => {
@@ -708,7 +753,7 @@ export const App: React.FC = () => {
         onNewNote={() => void handleCreateNote(null)}
         onNewDailyNote={handleCreateDailyNote}
         onNewWhiteboard={() => void handleCreateWhiteboard(null)}
-        onNewDatabase={() => handleCreateDatabase(null)}
+        onNewDatabase={() => void handleCreateDatabase(null)}
         onNewFolder={() => void handleCreateFolder(null)}
         onWindowControl={(action) => void api.windowControl(action)}
       />
@@ -774,7 +819,7 @@ export const App: React.FC = () => {
             onOpenNote={(p) => void openNote(p)}
             onCreateNote={(folder) => void handleCreateNote(folder)}
             onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
-            onCreateDatabase={(folder) => handleCreateDatabase(folder)}
+            onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
           />
         ) : activeTab.kind === 'whiteboard' ? (
@@ -794,6 +839,32 @@ export const App: React.FC = () => {
               onChangeMode={handleChangeMode}
               onChangeScene={handleChangeWhiteboardScene}
               onRenameBoard={async (newTitle) => {
+                await handleRenameEntry(activeTab.path, newTitle);
+              }}
+              onTogglePin={() => {
+                setTabs((prev) =>
+                  prev.map((t) => (t.path === activeTab.path ? { ...t, pinned: !t.pinned } : t))
+                );
+              }}
+              onToggleStar={() => handleToggleBookmark(activeTab.path)}
+            />
+          </Suspense>
+        ) : activeTab.kind === 'database' ? (
+          <Suspense
+            fallback={
+              <main className="potion-workspace">
+                <div className="potion-empty-state">
+                  <p>Loading database…</p>
+                </div>
+              </main>
+            }
+          >
+            <DatabaseCanvas
+              tab={activeTab}
+              isStarred={config.bookmarks.includes(activeTab.path)}
+              onChangeMode={handleChangeMode}
+              onChangeDatabase={handleChangeDatabaseData}
+              onRenameDatabase={async (newTitle) => {
                 await handleRenameEntry(activeTab.path, newTitle);
               }}
               onTogglePin={() => {

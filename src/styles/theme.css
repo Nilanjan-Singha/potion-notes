@@ -1332,6 +1332,338 @@ html, body, #root {
 .potion-step-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--border-strong); transition: width 180ms ease; }
 .potion-step-dot.is-active { width: 20px; background: var(--accent); }
 
+/* ─── Dedicated Full-Canvas Database Grid Workspace ──────────── */
+.potion-db-workspace {
+  overflow: hidden;
+}
+
+.potion-db-toolbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.potion-db-toolbar-left,
+.potion-db-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.potion-db-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.potion-db-vsep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+  margin: 0 4px;
+}
+
+.potion-db-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.2px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.potion-db-action-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-db-action-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.potion-db-action-btn.is-primary {
+  color: var(--text-primary);
+  font-weight: 550;
+}
+
+.potion-db-action-btn.is-active {
+  background: var(--bg-active);
+  color: var(--accent);
+}
+
+.potion-db-action-btn.is-danger {
+  color: var(--danger);
+}
+
+.potion-db-search-inline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.potion-db-search-inline input {
+  width: 120px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.potion-db-popover {
+  position: absolute;
+  top: 42px;
+  right: 14px;
+  width: 245px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-popover);
+  backdrop-filter: blur(var(--blur-modal)) saturate(160%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-glass);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-db-popover-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.potion-db-field-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.potion-db-mini-select {
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.potion-db-grid-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-canvas);
+}
+
+.potion-db-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.potion-db-table th,
+.potion-db-table td {
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0;
+  vertical-align: middle;
+}
+
+.potion-db-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 36px;
+  background: var(--bg-sidebar);
+  font-weight: 500;
+  text-align: left;
+}
+
+.potion-db-index-col {
+  width: 44px;
+  text-align: center !important;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  position: relative;
+}
+
+.potion-db-row-check {
+  display: none;
+  cursor: pointer;
+}
+
+.potion-db-table tbody tr:hover .potion-db-row-num,
+.potion-db-table tbody tr.is-selected .potion-db-row-num {
+  display: none;
+}
+
+.potion-db-table tbody tr:hover .potion-db-row-check,
+.potion-db-table tbody tr.is-selected .potion-db-row-check {
+  display: inline-block;
+}
+
+.potion-db-table tbody tr.is-selected {
+  background: var(--accent-soft);
+}
+
+.potion-db-grid-scroll.is-striped .potion-db-table tbody tr:nth-child(even) {
+  background: var(--bg-hover);
+}
+
+.potion-db-col-header {
+  min-width: 170px;
+  width: 195px;
+}
+
+.potion-db-col-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 100%;
+}
+
+.potion-db-type-badge {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.potion-db-type-badge:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-db-col-name-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.8px;
+  font-weight: 550;
+  font-family: var(--font-sans);
+}
+
+.potion-db-add-col-th {
+  width: 48px;
+  border-right: none !important;
+}
+
+.potion-db-add-col-btn {
+  width: 100%;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-db-add-col-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-db-grid-scroll.row-compact .potion-db-cell { height: 30px; }
+.potion-db-grid-scroll.row-medium .potion-db-cell { height: 36px; }
+.potion-db-grid-scroll.row-tall .potion-db-cell { height: 48px; }
+
+.potion-db-cell-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+
+.potion-db-cell-input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--bg-hover);
+}
+
+.potion-db-select-cell {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.potion-db-checkbox-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-db-filler-cell {
+  border-right: none !important;
+}
+
+.potion-db-group-row td {
+  padding: 7px 12px !important;
+  background: var(--bg-sidebar);
+}
+
+.potion-db-add-row-tr {
+  height: 34px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.potion-db-add-row-tr:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.potion-db-add-row-label {
+  padding-left: 10px !important;
+  font-size: 12.5px;
+  border-right: none !important;
+}
+
 /* ─── Dedicated Full-Canvas Excalidraw Whiteboard ────────────── */
 .potion-whiteboard-workspace {
   overflow: hidden;
