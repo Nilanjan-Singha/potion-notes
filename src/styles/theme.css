@@ -6912,9 +6912,14 @@ body {
   opacity: 0.36;
 }
 
-.potion-workspace > * {
+.potion-workspace > :not(.potion-modal-backdrop):not(.potion-context-backdrop):not(.potion-lightbox) {
   position: relative;
   z-index: 1;
+}
+
+.potion-modal-backdrop {
+  position: fixed !important;
+  z-index: 9990 !important;
 }
 
 /* Frosted macOS Vibrancy Chrome */
@@ -7137,7 +7142,7 @@ body {
 
 .potion-amb-hero {
   position: relative;
-  height: 98px;
+  height: 118px;
   padding: 11px 12px;
   display: flex;
   align-items: flex-start;
@@ -7145,10 +7150,19 @@ body {
   overflow: hidden;
 }
 
+.potion-amb-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .potion-amb-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(10, 10, 16, 0.08) 0%, var(--bg-popover) 100%);
+  background: linear-gradient(to bottom, rgba(10, 10, 16, 0.16) 0%, var(--bg-popover) 100%);
 }
 
 .potion-amb-pill {
