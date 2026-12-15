@@ -39,6 +39,7 @@ interface SidebarProps {
   activePath: string | null;
   bookmarks: string[];
   taskCount: number;
+  reminderCount: number;
   focusTimer: FocusTimerState;
   searchOpen: boolean;
   searchQuery: string;
@@ -91,6 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activePath,
   bookmarks,
   taskCount,
+  reminderCount,
   focusTimer,
   searchOpen,
   searchQuery,
@@ -474,6 +476,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <BellIcon size={14} />
           <span className="potion-nav-action-label">Reminders</span>
+          {reminderCount > 0 && <span className="potion-count-badge">{reminderCount}</span>}
         </button>
 
         <button

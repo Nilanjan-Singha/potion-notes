@@ -28,6 +28,7 @@ import { NoteCanvas } from './components/NoteCanvas';
 import { HomeView } from './components/HomeView';
 import { TasksView, type PotionTask } from './components/TasksView';
 import { CalendarView, type CalendarEvent } from './components/CalendarView';
+import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -130,6 +131,25 @@ export const App: React.FC = () => {
     setCalendarEvents(next);
     try {
       localStorage.setItem('potion_calendar_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const [reminders, setReminders] = useState<PotionReminder[]>(() => {
+    try {
+      const raw = localStorage.getItem('potion_reminders_v1');
+      if (raw) return JSON.parse(raw) as PotionReminder[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const handleChangeReminders = useCallback((next: PotionReminder[]) => {
+    setReminders(next);
+    try {
+      localStorage.setItem('potion_reminders_v1', JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -852,6 +872,7 @@ export const App: React.FC = () => {
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
               taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
+              reminderCount={reminders.filter((r) => r.spaceId === activeSpace.id && !r.done).length}
               focusTimer={focusTimer}
               searchOpen={searchOpen}
               searchQuery={searchQuery}
@@ -928,12 +949,11 @@ export const App: React.FC = () => {
         ) : activeView === 'focus' ? (
           <FocusView timer={focusTimer} />
         ) : activeView === 'reminders' ? (
-          <main className="potion-workspace">
-            <div className="potion-empty-state">
-              <h2>Reminders</h2>
-              <p>Time-based &amp; note-linked reminders — coming in the next milestone.</p>
-            </div>
-          </main>
+          <RemindersView
+            space={activeSpace}
+            reminders={reminders}
+            onChangeReminders={handleChangeReminders}
+          />
         ) : activeTab?.kind === 'whiteboard' ? (
           <Suspense
             fallback={
