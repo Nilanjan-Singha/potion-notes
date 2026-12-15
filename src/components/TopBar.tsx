@@ -168,13 +168,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Enhanced Top-Right Quick Noting Bar with Labels */}
+      {/* Clean Top-Right Utility Bar (all canvases live under + New) */}
       <div className="potion-topbar-right">
         <button
           ref={rightNewBtnRef}
           type="button"
           className="potion-quick-tool-btn is-primary"
-          title="Create New Potion Item"
+          title="Create New Document, Whiteboard, Database, Moodboard, Reader, or Folder"
           onClick={() => openMenuAt(rightNewBtnRef.current)}
         >
           <PlusIcon size={13} />
@@ -183,82 +183,38 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           type="button"
-          className="potion-quick-tool-btn"
-          title="Open Today's Daily Note"
-          onClick={onNewDailyNote}
-        >
-          <CalendarIcon size={13} />
-          <span>Daily</span>
-        </button>
-
-        <button
-          type="button"
-          className="potion-quick-tool-btn"
-          title="New Full-Canvas Whiteboard"
-          onClick={onNewWhiteboard}
-        >
-          <WhiteboardIcon size={13} />
-          <span>Board</span>
-        </button>
-
-        <button
-          type="button"
-          className="potion-quick-tool-btn"
-          title="New Full-Canvas Database Table"
-          onClick={onNewDatabase}
-        >
-          <TableIcon size={13} />
-          <span>Table</span>
-        </button>
-
-        <button
-          type="button"
-          className="potion-quick-tool-btn"
-          title="New Moodboard Canvas"
-          onClick={onNewMoodboard}
-        >
-          <MoodboardIcon size={13} />
-          <span>Mood</span>
-        </button>
-
-        <button
-          type="button"
-          className="potion-quick-tool-btn"
-          title="New PDF & Article Reader"
-          onClick={onNewReader}
-        >
-          <BookOpenIcon size={13} />
-          <span>Reader</span>
-        </button>
-
-        <button
-          type="button"
-          className={`potion-quick-tool-btn${showHome ? ' is-active' : ''}`}
-          title="All Docs Grid"
+          className={`potion-icon-btn${showHome ? ' is-active' : ''}`}
+          title="All Docs (Home)"
           onClick={onToggleHome}
         >
-          <GridIcon size={13} />
-          <span>Docs</span>
+          <GridIcon size={15} />
         </button>
 
         <button
           type="button"
-          className="potion-quick-tool-btn"
+          className="potion-icon-btn"
           title="Search Workspace (Ctrl+F)"
           onClick={onQuickSearch}
         >
-          <SearchIcon size={13} />
-          <span>Search</span>
+          <SearchIcon size={15} />
         </button>
 
         <button
           type="button"
-          className={`potion-quick-tool-btn${splitOpen ? ' is-active' : ''}`}
+          className={`potion-icon-btn${splitOpen ? ' is-active' : ''}`}
           title="Toggle Split Pane (Ctrl+Shift+\)"
           onClick={onToggleSplit}
         >
-          <SplitPaneIcon size={13} />
-          <span>Split</span>
+          <SplitPaneIcon size={15} />
+        </button>
+
+        <button
+          type="button"
+          className="potion-icon-btn"
+          title="New PDF & Article Reader"
+          onClick={onNewReader}
+        >
+          <BookOpenIcon size={15} />
         </button>
 
         <button
