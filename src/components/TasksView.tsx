@@ -17,6 +17,7 @@ export interface PotionTask {
   column: TaskColumnId;
   title: string;
   note?: string;
+  dueDate?: string; // YYYY-MM-DD
   tags: string[];
   tint: TaskCardTint;
   progress: number; // 0..100
@@ -44,6 +45,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
   const [creatingCol, setCreatingCol] = useState<TaskColumnId | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftNote, setDraftNote] = useState('');
+  const [draftDueDate, setDraftDueDate] = useState('');
   const [draftTags, setDraftTags] = useState('');
   const [draftTint, setDraftTint] = useState<TaskCardTint>('blue');
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
       column: creatingCol,
       title,
       note: draftNote.trim() || undefined,
+      dueDate: draftDueDate || undefined,
       tags: parsedTags,
       tint: draftTint,
       progress: creatingCol === 'done' ? 100 : 0,
@@ -102,6 +105,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
     onChangeTasks([newTask, ...tasks]);
     setDraftTitle('');
     setDraftNote('');
+    setDraftDueDate('');
     setDraftTags('');
     setCreatingCol(null);
   };
@@ -229,6 +233,9 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
 
                             <div className="potion-task-title">{task.title}</div>
                             {task.note && <div className="potion-task-note">{task.note}</div>}
+                            {task.dueDate && (
+                              <div className="potion-task-due-chip">Due {task.dueDate}</div>
+                            )}
 
                             {task.subtasks.length > 0 && (
                               <div className="potion-task-subtasks">
@@ -334,6 +341,13 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                 placeholder="Tags (comma-separated, e.g. design, client)…"
                 value={draftTags}
                 onChange={(e) => setDraftTags(e.target.value)}
+              />
+              <input
+                type="date"
+                className="potion-modal-input"
+                aria-label="Due date (optional)"
+                value={draftDueDate}
+                onChange={(e) => setDraftDueDate(e.target.value)}
               />
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>

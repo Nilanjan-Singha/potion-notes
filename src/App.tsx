@@ -614,6 +614,61 @@ export const App: React.FC = () => {
     [api, config.vaultPath, activeSpaceRootPath, refreshTree]
   );
 
+  const handleOpenEventNote = useCallback(
+    async (ev: CalendarEvent) => {
+      if (ev.linkedNotePath) {
+        try {
+          await api.readNote(ev.linkedNotePath);
+          await openNote(ev.linkedNotePath);
+          return;
+        } catch {
+          // linked file was deleted/moved; create fresh below
+        }
+      }
+      if (!config.vaultPath) return;
+      const noteTitle = `${ev.date} — ${ev.title}`;
+      const initialTags = ['Meeting'];
+      const initialData: EditorJSData = {
+        blocks: [
+          { type: 'header', data: { text: 'Agenda', level: 2 } },
+          { type: 'paragraph', data: { text: '' } },
+          { type: 'header', data: { text: 'Notes', level: 2 } },
+          { type: 'paragraph', data: { text: '' } },
+          { type: 'header', data: { text: 'Action Items', level: 2 } },
+          { type: 'checklist', data: { items: [{ text: '', checked: false }] } },
+        ],
+      };
+      const created = await api.createNote({
+        folderPath: activeSpaceRootPath,
+        title: noteTitle,
+        initialContent: encodeNoteContent(initialData, initialTags),
+      });
+      await refreshTree();
+      handleChangeCalendarEvents(
+        calendarEvents.map((item) =>
+          item.id === ev.id ? { ...item, linkedNotePath: created.path } : item
+        )
+      );
+      const newTab: NoteTab = {
+        path: created.path,
+        name: created.name,
+        relPath: created.relPath,
+        kind: 'note',
+        pinned: false,
+        mode: 'edit',
+        tags: initialTags,
+        data: initialData,
+        mtimeMs: created.mtimeMs,
+        birthtimeMs: created.mtimeMs,
+        loaded: true,
+      };
+      setTabs((prev) => [...prev, newTab]);
+      setActiveTabPath(created.path);
+      setActiveView('editor');
+    },
+    [api, config.vaultPath, activeSpaceRootPath, openNote, refreshTree, calendarEvents, handleChangeCalendarEvents]
+  );
+
   const handleCreateDailyNote = useCallback(() => {
     const today = new Date().toISOString().slice(0, 10);
     void handleCreateNote(null, today, {
@@ -1087,7 +1142,11 @@ export const App: React.FC = () => {
           <CalendarView
             space={activeSpace}
             events={calendarEvents}
+            tasks={tasks}
+            reminders={reminders}
             onChangeEvents={handleChangeCalendarEvents}
+            onOpenEventNote={handleOpenEventNote}
+            onNavigateView={(v) => setActiveView(v)}
             onOpenDailyNote={(dateIso) => {
               void handleCreateNote(null, dateIso, {
                 tags: ['Daily'],

@@ -2926,6 +2926,106 @@ html, body, #root {
   border-left: 3px solid transparent;
 }
 
+.potion-cal-allday-row {
+  display: grid;
+  grid-template-columns: 56px repeat(7, 1fr);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.potion-cal-allday-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 6px 8px 6px 0;
+  text-align: right;
+}
+
+.potion-cal-allday-cell {
+  border-left: 1px solid var(--border-subtle);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.potion-cal-sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: none;
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+}
+
+.potion-cal-sync-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-cal-sync-chip.is-task {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.potion-cal-sync-chip.is-task.is-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.potion-cal-sync-chip.is-rem {
+  background: rgba(96, 165, 250, 0.18);
+  color: #60a5fa;
+}
+
+.potion-cal-sync-chip.is-rem.color-rose { background: rgba(251, 113, 133, 0.18); color: #fb7185; }
+.potion-cal-sync-chip.is-rem.color-amber { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
+.potion-cal-sync-chip.is-rem.color-emerald { background: rgba(52, 211, 153, 0.18); color: #34d399; }
+.potion-cal-sync-chip.is-rem.color-violet { background: rgba(167, 139, 250, 0.18); color: #a78bfa; }
+
+.potion-cal-rem-block {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: none;
+  border-left: 3px solid #60a5fa;
+  background: rgba(96, 165, 250, 0.2);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.potion-cal-rem-block.color-rose { border-left-color: #fb7185; background: rgba(251, 113, 133, 0.2); }
+.potion-cal-rem-block.color-amber { border-left-color: #fbbf24; background: rgba(251, 191, 36, 0.2); }
+.potion-cal-rem-block.color-emerald { border-left-color: #34d399; background: rgba(52, 211, 153, 0.2); }
+.potion-cal-rem-block.color-violet { border-left-color: #a78bfa; background: rgba(167, 139, 250, 0.2); }
+
+.potion-task-due-chip {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--text-secondary);
+}
+
 /* ─── Weihu-Style Tasks Kanban Board ─────────────────────────── */
 .potion-tasks-wrap {
   flex: 1;

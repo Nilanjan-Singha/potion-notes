@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import type { PotionSpace } from '../types';
-import { ChevronRightIcon, CloseIcon, PlusIcon } from './Icons';
+import type { PotionTask } from './TasksView';
+import type { PotionReminder } from './RemindersView';
+import { BellIcon, CheckCircleIcon, ChevronRightIcon, CloseIcon, FileTextIcon, PlusIcon } from './Icons';
 
 export type CalendarColor = 'orange' | 'emerald' | 'blue' | 'violet';
 
@@ -13,13 +15,18 @@ export interface CalendarEvent {
   durationHours: number; // 1..4
   color: CalendarColor;
   category: string;
+  linkedNotePath?: string;
 }
 
 interface CalendarViewProps {
   space: PotionSpace;
   events: CalendarEvent[];
+  tasks: PotionTask[];
+  reminders: PotionReminder[];
   onChangeEvents: (next: CalendarEvent[]) => void;
   onOpenDailyNote: (dateIso: string) => void;
+  onOpenEventNote: (event: CalendarEvent) => Promise<void>;
+  onNavigateView: (view: 'tasks' | 'reminders') => void;
 }
 
 const CATEGORIES: { id: string; label: string; color: CalendarColor; hex: string }[] = [
@@ -69,11 +76,22 @@ function formatHour(h: number): string {
   return `${h} AM`;
 }
 
+function parseTimeToHourFloat(timeStr: string): number | null {
+  if (!timeStr || !timeStr.includes(':')) return null;
+  const [hh, mm] = timeStr.split(':').map(Number);
+  if (Number.isNaN(hh)) return null;
+  return hh + (Number.isNaN(mm) ? 0 : mm / 60);
+}
+
 export const CalendarView: React.FC<CalendarViewProps> = ({
   space,
   events,
+  tasks,
+  reminders,
   onChangeEvents,
   onOpenDailyNote,
+  onOpenEventNote,
+  onNavigateView,
 }) => {
   const todayIso = toIsoDate(new Date());
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
@@ -98,6 +116,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     () => events.filter((ev) => ev.spaceId === space.id),
     [events, space.id]
   );
+
+  const spaceTasksWithDue = useMemo(
+    () => tasks.filter((t) => t.spaceId === space.id && Boolean(t.dueDate)),
+    [tasks, space.id]
+  );
+
+  const spaceRemindersWithDate = useMemo(
+    () => reminders.filter((r) => r.spaceId === space.id && Boolean(r.dueDate) && !r.done),
+    [reminders, space.id]
+  );
+
+  const hasAnyAllDayThisWeek = useMemo(() => {
+    const isos = new Set(weekDays.map((w) => w.iso));
+    const hasTask = spaceTasksWithDue.some((t) => t.dueDate && isos.has(t.dueDate));
+    const hasAllDayRem = spaceRemindersWithDate.some(
+      (r) => isos.has(r.dueDate) && !r.dueTime
+    );
+    return hasTask || hasAllDayRem;
+  }, [weekDays, spaceTasksWithDue, spaceRemindersWithDate]);
 
   const shiftWeek = (deltaWeeks: number) => {
     const next = new Date(anchorDate);
@@ -152,6 +189,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     [spaceEvents, todayIso]
   );
 
+  const todayReminders = useMemo(
+    () => spaceRemindersWithDate.filter((r) => r.dueDate === todayIso),
+    [spaceRemindersWithDate, todayIso]
+  );
+
+  const todayTasks = useMemo(
+    () => spaceTasksWithDue.filter((t) => t.dueDate === todayIso && t.column !== 'done'),
+    [spaceTasksWithDue, todayIso]
+  );
+
   const currentYear = anchorDate.getFullYear();
   const years = useMemo(
     () => Array.from({ length: 11 }, (_, i) => currentYear - 5 + i),
@@ -168,7 +215,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Main Weekly Time-Grid */}
       <section className="potion-cal-main">
         <div className="potion-cal-topbar">
-          {/* Quick Month & Year Dropdown Navigators */}
           <div className="potion-cal-picker-group">
             <select
               className="potion-cal-select"
@@ -247,6 +293,47 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           })}
         </div>
 
+        {/* All-Day Synced Tasks & Untimed Reminders Row */}
+        {hasAnyAllDayThisWeek && (
+          <div className="potion-cal-allday-row">
+            <div className="potion-cal-allday-label">All-day</div>
+            {weekDays.map((day) => {
+              const dayTasks = spaceTasksWithDue.filter((t) => t.dueDate === day.iso);
+              const dayAllDayRems = spaceRemindersWithDate.filter(
+                (r) => r.dueDate === day.iso && !r.dueTime
+              );
+              return (
+                <div key={day.iso} className="potion-cal-allday-cell">
+                  {dayTasks.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`potion-cal-sync-chip is-task${t.column === 'done' ? ' is-done' : ''}`}
+                      title={`Task: ${t.title} (click to open Tasks)`}
+                      onClick={() => onNavigateView('tasks')}
+                    >
+                      <CheckCircleIcon size={11} />
+                      <span>{t.title}</span>
+                    </button>
+                  ))}
+                  {dayAllDayRems.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`potion-cal-sync-chip is-rem color-${r.color}`}
+                      title={`Reminder: ${r.title} (click to open Reminders)`}
+                      onClick={() => onNavigateView('reminders')}
+                    >
+                      <BellIcon size={11} />
+                      <span>{r.title}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Scrollable Hourly Grid */}
         <div className="potion-cal-grid-scroll">
           <div className="potion-cal-grid-inner">
@@ -260,6 +347,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
             {weekDays.map((day) => {
               const dayEvents = spaceEvents.filter((ev) => ev.date === day.iso);
+              const dayTimedRems = spaceRemindersWithDate.filter(
+                (r) => r.dueDate === day.iso && Boolean(r.dueTime)
+              );
               const isToday = day.iso === todayIso;
               return (
                 <div key={day.iso} className="potion-cal-col">
@@ -278,6 +368,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <div className="potion-cal-now-line" style={{ top: nowTopPx }} />
                   )}
 
+                  {/* Scheduled Calendar Events (Click to open linked meeting note!) */}
                   {dayEvents.map((ev) => {
                     const top = (ev.startHour - 7) * 54 + 2;
                     const height = Math.max(24, ev.durationHours * 54 - 4);
@@ -285,16 +376,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <div
                         key={ev.id}
                         className={`potion-cal-event color-${ev.color}`}
-                        style={{ top, height }}
-                        onClick={(e) => e.stopPropagation()}
+                        style={{ top, height, cursor: 'pointer' }}
+                        title="Click to open linked meeting note"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void onOpenEventNote(ev);
+                        }}
                       >
                         <div className="potion-cal-event-head">
-                          <span className="potion-cal-event-title">{ev.title}</span>
+                          <span className="potion-cal-event-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <FileTextIcon size={10} />
+                            {ev.title}
+                          </span>
                           <button
                             type="button"
                             className="potion-cal-event-del"
                             title="Remove event"
-                            onClick={() => deleteEvent(ev.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteEvent(ev.id);
+                            }}
                           >
                             ×
                           </button>
@@ -305,6 +406,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </div>
                     );
                   })}
+
+                  {/* Synced Timed Reminders */}
+                  {dayTimedRems.map((rem) => {
+                    const hFloat = parseTimeToHourFloat(rem.dueTime);
+                    if (hFloat === null || hFloat < 7 || hFloat > 23) return null;
+                    const top = (hFloat - 7) * 54 + 2;
+                    return (
+                      <button
+                        key={rem.id}
+                        type="button"
+                        className={`potion-cal-rem-block color-${rem.color}`}
+                        style={{ top }}
+                        title={`Reminder at ${rem.dueTime}: ${rem.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNavigateView('reminders');
+                        }}
+                      >
+                        <BellIcon size={10} />
+                        <span className="potion-cal-event-title">{rem.title}</span>
+                        <span style={{ fontSize: 10, opacity: 0.75 }}>{rem.dueTime}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               );
             })}
@@ -312,23 +437,63 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </section>
 
-      {/* Right Context Panel */}
+      {/* Right Context Panel (Unified Today's Events + Reminders + Tasks) */}
       <aside className="potion-cal-right">
         <div className="potion-inspector-section">
           <h4>Today’s Schedule</h4>
-          {todayEvents.length === 0 ? (
+          {todayEvents.length === 0 && todayReminders.length === 0 && todayTasks.length === 0 ? (
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              No upcoming events today. Click any time slot on the grid to add one.
+              All clear today. Click any time slot to add an event, or click an event to open its
+              meeting note.
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {todayEvents.map((ev) => (
-                <div key={ev.id} className={`potion-cal-agenda-item color-${ev.color}`}>
+                <button
+                  key={ev.id}
+                  type="button"
+                  className={`potion-cal-agenda-item color-${ev.color}`}
+                  style={{ border: 'none', textAlign: 'left', cursor: 'pointer' }}
+                  title="Open linked meeting note"
+                  onClick={() => void onOpenEventNote(ev)}
+                >
                   <div style={{ fontSize: 12.5, fontWeight: 600 }}>{ev.title}</div>
                   <div style={{ fontSize: 11, opacity: 0.75 }}>
-                    {formatHour(ev.startHour)} – {formatHour(ev.startHour + ev.durationHours)}
+                    {formatHour(ev.startHour)} – {formatHour(ev.startHour + ev.durationHours)} · Open note
                   </div>
-                </div>
+                </button>
+              ))}
+
+              {todayReminders.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="potion-cal-agenda-item color-blue"
+                  style={{ border: 'none', textAlign: 'left', cursor: 'pointer' }}
+                  onClick={() => onNavigateView('reminders')}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <BellIcon size={11} /> {r.title}
+                  </div>
+                  <div style={{ fontSize: 11, opacity: 0.75 }}>
+                    Reminder{r.dueTime ? ` · ${r.dueTime}` : ''}
+                  </div>
+                </button>
+              ))}
+
+              {todayTasks.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="potion-cal-agenda-item color-emerald"
+                  style={{ border: 'none', textAlign: 'left', cursor: 'pointer' }}
+                  onClick={() => onNavigateView('tasks')}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <CheckCircleIcon size={11} /> {t.title}
+                  </div>
+                  <div style={{ fontSize: 11, opacity: 0.75 }}>Task due today</div>
+                </button>
               ))}
             </div>
           )}
@@ -365,7 +530,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </aside>
 
-      {/* New Event Modal (Properly Sized Inputs) */}
+      {/* New Event Modal */}
       {draftSlot && (
         <div className="potion-modal-backdrop" onClick={() => setDraftSlot(null)}>
           <form
