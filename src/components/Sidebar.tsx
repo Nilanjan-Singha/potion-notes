@@ -41,6 +41,8 @@ interface SidebarProps {
   bookmarks: string[];
   taskCount: number;
   reminderCount: number;
+  archivedCount: number;
+  deletedCount: number;
   focusTimer: FocusTimerState;
   searchOpen: boolean;
   searchQuery: string;
@@ -59,6 +61,7 @@ interface SidebarProps {
   onCreateFolder: (parentPath?: string | null) => void;
   onRenameEntry: (targetPath: string, newName: string) => Promise<void>;
   onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
+  onArchiveEntry: (targetPath: string) => Promise<void>;
   onDeleteEntry: (targetPath: string) => Promise<void>;
   onToggleBookmark: (filePath: string) => void;
   onRevealInExplorer: (targetPath: string) => void;
@@ -95,6 +98,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   bookmarks,
   taskCount,
   reminderCount,
+  archivedCount,
+  deletedCount,
   focusTimer,
   searchOpen,
   searchQuery,
@@ -113,6 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCreateFolder,
   onRenameEntry,
   onMoveEntry,
+  onArchiveEntry,
   onDeleteEntry,
   onToggleBookmark,
   onRevealInExplorer,
@@ -588,25 +594,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               type="button"
-              className="potion-nav-action"
+              className={`potion-nav-action${activeView === 'archived' ? ' is-active' : ''}`}
               style={{ height: 27, fontSize: 12.4 }}
-              onClick={() => onSelectView('all-docs')}
+              onClick={() => onSelectView('archived')}
             >
               <ArchiveIcon size={13} />
               <span className="potion-nav-action-label">Archived</span>
-              <span className="potion-count-badge">0</span>
+              <span className="potion-count-badge">{archivedCount}</span>
             </button>
 
             <button
               type="button"
-              className="potion-nav-action"
+              className={`potion-nav-action${activeView === 'deleted' ? ' is-active' : ''}`}
               style={{ height: 27, fontSize: 12.4 }}
-              title="Deleted items move safely to your system Recycle Bin"
-              onClick={onChooseVault}
+              onClick={() => onSelectView('deleted')}
             >
               <TrashIcon size={13} />
               <span className="potion-nav-action-label">Deleted</span>
-              <span className="potion-count-badge">0</span>
+              <span className="potion-count-badge">{deletedCount}</span>
             </button>
           </div>
         )}
@@ -828,6 +833,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="potion-menu-sep" />
               <button
                 type="button"
+                className="potion-menu-item"
+                onClick={() => {
+                  const p = contextMenu.node.path;
+                  setContextMenu(null);
+                  void onArchiveEntry(p);
+                }}
+              >
+                <ArchiveIcon size={13} /> Archive
+              </button>
+              <button
+                type="button"
                 className="potion-menu-item is-danger"
                 onClick={() => {
                   const p = contextMenu.node.path;
@@ -835,7 +851,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   void onDeleteEntry(p);
                 }}
               >
-                Delete
+                <TrashIcon size={13} /> Move to Deleted
               </button>
             </div>
           </div>,

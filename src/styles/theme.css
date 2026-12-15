@@ -2275,6 +2275,17 @@ html, body, #root {
   background: var(--bg-hover);
 }
 
+.potion-lib-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
 /* ─── Nothing OS Pixel Focus Timer & Mini Sidebar Card ───────── */
 :root {
   --font-nothing: 'DotGothic16', 'Cascadia Code', 'Consolas', monospace;

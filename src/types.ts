@@ -12,7 +12,16 @@ export type WorkspaceView =
   | 'calendar'
   | 'reminders'
   | 'focus'
+  | 'archived'
+  | 'deleted'
   | 'editor';
+
+export interface LibraryItem {
+  path: string;
+  name: string;
+  originalRelPath: string;
+  timestampMs: number;
+}
 
 export type DatabaseFieldType = 'text' | 'select' | 'number' | 'checkbox' | 'date';
 
@@ -158,6 +167,13 @@ export interface PotionAPI {
     targetFolderPath: string | null
   ) => Promise<{ oldPath: string; newPath: string; relPath: string }>;
   deleteEntry: (targetPath: string) => Promise<{ ok: boolean }>;
+  archiveEntry: (targetPath: string) => Promise<{ ok: boolean }>;
+  listArchived: () => Promise<LibraryItem[]>;
+  restoreArchived: (archivedPath: string) => Promise<{ ok: boolean; restoredPath: string }>;
+  listTrash: () => Promise<LibraryItem[]>;
+  restoreTrash: (trashPath: string) => Promise<{ ok: boolean; restoredPath: string }>;
+  deletePermanently: (targetPath: string) => Promise<{ ok: boolean }>;
+  emptyTrash: () => Promise<{ ok: boolean }>;
   searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
   revealInExplorer: (targetPath: string) => Promise<void>;
   windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;

@@ -452,17 +452,140 @@ ipcMain.handle('potion:move-entry', async (_event, { sourcePath, targetFolderPat
   };
 });
 
+async function getLibraryMeta(bucketDir) {
+  const metaPath = path.join(bucketDir, 'manifest.json');
+  try {
+    return JSON.parse(await fsp.readFile(metaPath, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+async function saveLibraryMeta(bucketDir, meta) {
+  await fsp.mkdir(bucketDir, { recursive: true });
+  await fsp.writeFile(path.join(bucketDir, 'manifest.json'), JSON.stringify(meta, null, 2), 'utf8');
+}
+
+async function moveToBucket(vaultPath, safePath, bucketName) {
+  const bucketDir = path.join(vaultPath, bucketName);
+  await fsp.mkdir(bucketDir, { recursive: true });
+  const baseName = path.basename(safePath);
+  const storedName = `${Date.now()}__${baseName}`;
+  const destPath = path.join(bucketDir, storedName);
+  const originalRelPath = path.relative(vaultPath, safePath).replace(/\\/g, '/');
+
+  await fsp.rename(safePath, destPath);
+  const meta = await getLibraryMeta(bucketDir);
+  meta[storedName] = {
+    name: baseName.replace(/\.(md|markdown|txt)$/i, ''),
+    originalRelPath,
+    timestampMs: Date.now(),
+  };
+  await saveLibraryMeta(bucketDir, meta);
+  return { ok: true };
+}
+
+async function listBucket(vaultPath, bucketName) {
+  if (!vaultPath) return [];
+  const bucketDir = path.join(vaultPath, bucketName);
+  if (!fs.existsSync(bucketDir)) return [];
+  const meta = await getLibraryMeta(bucketDir);
+  const entries = await fsp.readdir(bucketDir).catch(() => []);
+  const items = [];
+  for (const entryName of entries) {
+    if (entryName === 'manifest.json') continue;
+    const fullPath = path.join(bucketDir, entryName);
+    const info = meta[entryName];
+    items.push({
+      path: fullPath,
+      name: info?.name || entryName.replace(/^\d+__/, '').replace(/\.(md|markdown|txt)$/i, ''),
+      originalRelPath: info?.originalRelPath || entryName.replace(/^\d+__/, ''),
+      timestampMs: info?.timestampMs || Date.now(),
+    });
+  }
+  items.sort((a, b) => b.timestampMs - a.timestampMs);
+  return items;
+}
+
+async function restoreFromBucket(vaultPath, storedPath, bucketName) {
+  const bucketDir = path.join(vaultPath, bucketName);
+  const safeStored = assertInsideVault(bucketDir, storedPath);
+  const storedName = path.basename(safeStored);
+  const meta = await getLibraryMeta(bucketDir);
+  const info = meta[storedName];
+  const relTarget = info?.originalRelPath || storedName.replace(/^\d+__/, '');
+  let destPath = assertInsideVault(vaultPath, path.join(vaultPath, relTarget));
+
+  await fsp.mkdir(path.dirname(destPath), { recursive: true });
+  if (fs.existsSync(destPath)) {
+    const ext = path.extname(destPath);
+    const stem = destPath.slice(0, destPath.length - ext.length);
+    destPath = `${stem} (restored)${ext}`;
+  }
+  await fsp.rename(safeStored, destPath);
+  delete meta[storedName];
+  await saveLibraryMeta(bucketDir, meta);
+  return { ok: true, restoredPath: destPath };
+}
+
 ipcMain.handle('potion:delete-entry', async (_event, targetPath) => {
   const { vaultPath } = readConfigSync();
   const safePath = assertInsideVault(vaultPath, targetPath);
   if (safePath === path.resolve(vaultPath)) {
     throw new Error('Cannot delete vault root');
   }
-  try {
-    await shell.trashItem(safePath);
-  } catch {
-    await fsp.rm(safePath, { recursive: true, force: true });
+  return moveToBucket(vaultPath, safePath, '.potion-trash');
+});
+
+ipcMain.handle('potion:archive-entry', async (_event, targetPath) => {
+  const { vaultPath } = readConfigSync();
+  const safePath = assertInsideVault(vaultPath, targetPath);
+  if (safePath === path.resolve(vaultPath)) {
+    throw new Error('Cannot archive vault root');
   }
+  return moveToBucket(vaultPath, safePath, '.potion-archive');
+});
+
+ipcMain.handle('potion:list-archived', async () => {
+  const { vaultPath } = readConfigSync();
+  return listBucket(vaultPath, '.potion-archive');
+});
+
+ipcMain.handle('potion:restore-archived', async (_event, archivedPath) => {
+  const { vaultPath } = readConfigSync();
+  return restoreFromBucket(vaultPath, archivedPath, '.potion-archive');
+});
+
+ipcMain.handle('potion:list-trash', async () => {
+  const { vaultPath } = readConfigSync();
+  return listBucket(vaultPath, '.potion-trash');
+});
+
+ipcMain.handle('potion:restore-trash', async (_event, trashPath) => {
+  const { vaultPath } = readConfigSync();
+  return restoreFromBucket(vaultPath, trashPath, '.potion-trash');
+});
+
+ipcMain.handle('potion:delete-permanently', async (_event, targetPath) => {
+  const { vaultPath } = readConfigSync();
+  const safePath = assertInsideVault(vaultPath, targetPath);
+  await fsp.rm(safePath, { recursive: true, force: true });
+  for (const bucket of ['.potion-trash', '.potion-archive']) {
+    const bucketDir = path.join(vaultPath, bucket);
+    if (safePath.startsWith(bucketDir + path.sep)) {
+      const meta = await getLibraryMeta(bucketDir);
+      delete meta[path.basename(safePath)];
+      await saveLibraryMeta(bucketDir, meta);
+    }
+  }
+  return { ok: true };
+});
+
+ipcMain.handle('potion:empty-trash', async () => {
+  const { vaultPath } = readConfigSync();
+  if (!vaultPath) return { ok: true };
+  const trashDir = path.join(vaultPath, '.potion-trash');
+  await fsp.rm(trashDir, { recursive: true, force: true });
   return { ok: true };
 });
 

@@ -15,6 +15,13 @@ contextBridge.exposeInMainWorld('potion', {
   moveEntry: (sourcePath, targetFolderPath) =>
     ipcRenderer.invoke('potion:move-entry', { sourcePath, targetFolderPath }),
   deleteEntry: (targetPath) => ipcRenderer.invoke('potion:delete-entry', targetPath),
+  archiveEntry: (targetPath) => ipcRenderer.invoke('potion:archive-entry', targetPath),
+  listArchived: () => ipcRenderer.invoke('potion:list-archived'),
+  restoreArchived: (archivedPath) => ipcRenderer.invoke('potion:restore-archived', archivedPath),
+  listTrash: () => ipcRenderer.invoke('potion:list-trash'),
+  restoreTrash: (trashPath) => ipcRenderer.invoke('potion:restore-trash', trashPath),
+  deletePermanently: (targetPath) => ipcRenderer.invoke('potion:delete-permanently', targetPath),
+  emptyTrash: () => ipcRenderer.invoke('potion:empty-trash'),
   searchVault: (query, caseSensitive) => ipcRenderer.invoke('potion:search-vault', { query, caseSensitive }),
   revealInExplorer: (targetPath) => ipcRenderer.invoke('potion:reveal-in-explorer', targetPath),
   windowControl: (action) => ipcRenderer.invoke('potion:window-control', action),

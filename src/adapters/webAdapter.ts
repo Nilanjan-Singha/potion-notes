@@ -31,6 +31,9 @@ interface WebVaultState {
       mtimeMs: number;
       birthtimeMs: number;
       deleted?: boolean;
+      deletedAt?: number;
+      archived?: boolean;
+      archivedAt?: number;
     }
   >;
 }
@@ -121,7 +124,7 @@ function buildTree(state: WebVaultState): VaultNode[] {
   }
 
   for (const [fullPath, entry] of Object.entries(state.files)) {
-    if (entry.deleted) continue;
+    if (entry.deleted || entry.archived) continue;
     const prefix = `${vaultRoot}/`;
     const relPath = fullPath.startsWith(prefix) ? fullPath.slice(prefix.length) : fullPath;
     const segments = relPath.split('/');
@@ -404,9 +407,12 @@ export function createWebAdapter(): PotionAPI {
 
     async deleteEntry(targetPath) {
       const state = loadState();
-      const vaultRoot = state.config.vaultPath || 'Potion Web Vault';
+      const vaultRoot = state.config.vaultPath || 'My Workspace';
+      const now = Date.now();
       if (state.files[targetPath]) {
         state.files[targetPath].deleted = true;
+        state.files[targetPath].deletedAt = now;
+        state.files[targetPath].archived = false;
       } else {
         const rel = targetPath.startsWith(`${vaultRoot}/`)
           ? targetPath.slice(vaultRoot.length + 1)
@@ -415,8 +421,98 @@ export function createWebAdapter(): PotionAPI {
         for (const k of Object.keys(state.files)) {
           if (k.startsWith(`${targetPath}/`)) {
             state.files[k].deleted = true;
+            state.files[k].deletedAt = now;
           }
         }
+      }
+      saveState(state);
+      return { ok: true };
+    },
+
+    async archiveEntry(targetPath) {
+      const state = loadState();
+      const now = Date.now();
+      if (state.files[targetPath]) {
+        state.files[targetPath].archived = true;
+        state.files[targetPath].archivedAt = now;
+        state.files[targetPath].deleted = false;
+      } else {
+        for (const k of Object.keys(state.files)) {
+          if (k.startsWith(`${targetPath}/`)) {
+            state.files[k].archived = true;
+            state.files[k].archivedAt = now;
+          }
+        }
+      }
+      saveState(state);
+      return { ok: true };
+    },
+
+    async listArchived() {
+      const state = loadState();
+      const vaultRoot = state.config.vaultPath || 'My Workspace';
+      return Object.entries(state.files)
+        .filter(([, v]) => v.archived && !v.deleted)
+        .map(([p, v]) => {
+          const rel = p.startsWith(`${vaultRoot}/`) ? p.slice(vaultRoot.length + 1) : p;
+          return {
+            path: p,
+            name: (rel.split('/').pop() || rel).replace(/\.(md|markdown|txt)$/i, ''),
+            originalRelPath: rel,
+            timestampMs: v.archivedAt || v.mtimeMs,
+          };
+        })
+        .sort((a, b) => b.timestampMs - a.timestampMs);
+    },
+
+    async restoreArchived(archivedPath) {
+      const state = loadState();
+      if (state.files[archivedPath]) {
+        state.files[archivedPath].archived = false;
+        delete state.files[archivedPath].archivedAt;
+        saveState(state);
+      }
+      return { ok: true, restoredPath: archivedPath };
+    },
+
+    async listTrash() {
+      const state = loadState();
+      const vaultRoot = state.config.vaultPath || 'My Workspace';
+      return Object.entries(state.files)
+        .filter(([, v]) => v.deleted)
+        .map(([p, v]) => {
+          const rel = p.startsWith(`${vaultRoot}/`) ? p.slice(vaultRoot.length + 1) : p;
+          return {
+            path: p,
+            name: (rel.split('/').pop() || rel).replace(/\.(md|markdown|txt)$/i, ''),
+            originalRelPath: rel,
+            timestampMs: v.deletedAt || v.mtimeMs,
+          };
+        })
+        .sort((a, b) => b.timestampMs - a.timestampMs);
+    },
+
+    async restoreTrash(trashPath) {
+      const state = loadState();
+      if (state.files[trashPath]) {
+        state.files[trashPath].deleted = false;
+        delete state.files[trashPath].deletedAt;
+        saveState(state);
+      }
+      return { ok: true, restoredPath: trashPath };
+    },
+
+    async deletePermanently(targetPath) {
+      const state = loadState();
+      delete state.files[targetPath];
+      saveState(state);
+      return { ok: true };
+    },
+
+    async emptyTrash() {
+      const state = loadState();
+      for (const [k, v] of Object.entries(state.files)) {
+        if (v.deleted) delete state.files[k];
       }
       saveState(state);
       return { ok: true };
@@ -430,7 +526,7 @@ export function createWebAdapter(): PotionAPI {
       const results: SearchResult[] = [];
 
       for (const [fullPath, entry] of Object.entries(state.files)) {
-        if (entry.deleted) continue;
+        if (entry.deleted || entry.archived) continue;
         const relPath = fullPath.startsWith(`${vaultRoot}/`)
           ? fullPath.slice(vaultRoot.length + 1)
           : fullPath;

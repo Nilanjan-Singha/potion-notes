@@ -4,6 +4,7 @@ import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import type {
   DatabaseSceneData,
+  LibraryItem,
   NoteTab,
   NoteViewMode,
   PotionConfig,
@@ -30,6 +31,7 @@ import { TasksView, type PotionTask } from './components/TasksView';
 import { CalendarView, type CalendarEvent } from './components/CalendarView';
 import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
+import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -100,6 +102,8 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
   const [tree, setTree] = useState<VaultNode[]>([]);
+  const [archivedItems, setArchivedItems] = useState<LibraryItem[]>([]);
+  const [trashItems, setTrashItems] = useState<LibraryItem[]>([]);
   const [tabs, setTabs] = useState<NoteTab[]>([]);
   const [activeTabPath, setActiveTabPath] = useState<string | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -202,11 +206,18 @@ export const App: React.FC = () => {
     [api]
   );
 
+  const refreshLibrary = useCallback(async () => {
+    const [arch, tr] = await Promise.all([api.listArchived(), api.listTrash()]);
+    setArchivedItems(arch);
+    setTrashItems(tr);
+  }, [api]);
+
   const refreshTree = useCallback(async () => {
     const nextTree = await api.listTree();
     setTree(nextTree);
+    void refreshLibrary();
     return nextTree;
-  }, [api]);
+  }, [api, refreshLibrary]);
 
   const makeTabFromRead = useCallback(
     (
@@ -299,6 +310,7 @@ export const App: React.FC = () => {
       if (loaded.vaultPath) {
         const t = await api.listTree();
         setTree(t);
+        void refreshLibrary();
         const first = findFirstFile(t);
         if (first) {
           const res = await api.readNote(first);
@@ -756,9 +768,8 @@ export const App: React.FC = () => {
     [api, activeSpaceRootPath, activeTabPath, config.vaultPath, config.bookmarks, updateConfig, refreshTree]
   );
 
-  const handleDeleteEntry = useCallback(
-    async (targetPath: string) => {
-      await api.deleteEntry(targetPath);
+  const closeTabsForPath = useCallback(
+    (targetPath: string) => {
       setTabs((prev) => {
         const next = prev.filter(
           (t) =>
@@ -774,12 +785,66 @@ export const App: React.FC = () => {
         ) {
           setActiveTabPath(next[0]?.path || null);
         }
+        if (
+          splitTabPath === targetPath ||
+          (splitTabPath &&
+            (splitTabPath.startsWith(targetPath + '\\') ||
+              splitTabPath.startsWith(targetPath + '/')))
+        ) {
+          setSplitTabPath(null);
+        }
         return next;
       });
+    },
+    [activeTabPath, splitTabPath]
+  );
+
+  const handleArchiveEntry = useCallback(
+    async (targetPath: string) => {
+      await api.archiveEntry(targetPath);
+      closeTabsForPath(targetPath);
       await refreshTree();
     },
-    [api, activeTabPath, refreshTree]
+    [api, closeTabsForPath, refreshTree]
   );
+
+  const handleDeleteEntry = useCallback(
+    async (targetPath: string) => {
+      await api.deleteEntry(targetPath);
+      closeTabsForPath(targetPath);
+      await refreshTree();
+    },
+    [api, closeTabsForPath, refreshTree]
+  );
+
+  const handleRestoreArchived = useCallback(
+    async (archivedPath: string) => {
+      await api.restoreArchived(archivedPath);
+      await refreshTree();
+    },
+    [api, refreshTree]
+  );
+
+  const handleRestoreTrash = useCallback(
+    async (trashPath: string) => {
+      await api.restoreTrash(trashPath);
+      await refreshTree();
+    },
+    [api, refreshTree]
+  );
+
+  const handleDeletePermanently = useCallback(
+    async (targetPath: string) => {
+      await api.deletePermanently(targetPath);
+      await refreshLibrary();
+    },
+    [api, refreshLibrary]
+  );
+
+  const handleEmptyTrash = useCallback(async () => {
+    await api.emptyTrash();
+    await refreshLibrary();
+  }, [api, refreshLibrary]);
 
   const handleToggleBookmark = useCallback(
     (filePath: string) => {
@@ -958,6 +1023,8 @@ export const App: React.FC = () => {
               bookmarks={config.bookmarks}
               taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
               reminderCount={reminders.filter((r) => r.spaceId === activeSpace.id && !r.done).length}
+              archivedCount={archivedItems.length}
+              deletedCount={trashItems.length}
               focusTimer={focusTimer}
               searchOpen={searchOpen}
               searchQuery={searchQuery}
@@ -979,6 +1046,7 @@ export const App: React.FC = () => {
               onCreateFolder={(parent) => void handleCreateFolder(parent)}
               onRenameEntry={handleRenameEntry}
               onMoveEntry={handleMoveEntry}
+              onArchiveEntry={handleArchiveEntry}
               onDeleteEntry={handleDeleteEntry}
               onToggleBookmark={handleToggleBookmark}
               onRevealInExplorer={(p) => void api.revealInExplorer(p)}
@@ -1039,6 +1107,21 @@ export const App: React.FC = () => {
             space={activeSpace}
             reminders={reminders}
             onChangeReminders={handleChangeReminders}
+          />
+        ) : activeView === 'archived' ? (
+          <LibraryView
+            mode="archived"
+            items={archivedItems}
+            onRestore={handleRestoreArchived}
+            onDeletePermanently={handleDeletePermanently}
+          />
+        ) : activeView === 'deleted' ? (
+          <LibraryView
+            mode="deleted"
+            items={trashItems}
+            onRestore={handleRestoreTrash}
+            onDeletePermanently={handleDeletePermanently}
+            onEmptyTrash={handleEmptyTrash}
           />
         ) : activeTab ? (
           <div className="potion-split-container" ref={splitContainerRef}>
