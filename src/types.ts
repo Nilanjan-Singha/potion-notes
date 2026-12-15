@@ -5,7 +5,34 @@ export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';
 export type NoteViewMode = 'edit' | 'preview';
-export type NoteKind = 'note' | 'whiteboard' | 'database';
+export type NoteKind = 'note' | 'whiteboard' | 'database' | 'moodboard';
+
+export type StickyColor = 'yellow' | 'peach' | 'mint' | 'sky' | 'lavender' | 'rose';
+
+export interface MoodboardCard {
+  id: string;
+  type: 'link' | 'image' | 'sticky';
+  createdAt: number;
+  // Link / social post fields
+  url?: string;
+  platform?: LinkMetadata['platform'];
+  title?: string;
+  description?: string;
+  author?: string;
+  image?: string;
+  favicon?: string;
+  siteName?: string;
+  extra?: LinkMetadata['extra'];
+  loading?: boolean;
+  // Sticky note fields
+  text?: string;
+  color?: StickyColor;
+  tilt?: number;
+}
+
+export interface MoodboardSceneData {
+  cards: MoodboardCard[];
+}
 export type WorkspaceView =
   | 'all-docs'
   | 'tasks'
@@ -128,6 +155,7 @@ export interface NoteTab {
   data: EditorJSData;
   whiteboardData?: WhiteboardSceneData;
   databaseData?: DatabaseSceneData;
+  moodboardData?: MoodboardSceneData;
   mtimeMs: number;
   birthtimeMs?: number;
   dirty?: boolean;

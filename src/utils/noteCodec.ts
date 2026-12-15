@@ -5,6 +5,7 @@ import {
 } from 'nextgen-block-editor';
 import type {
   DatabaseSceneData,
+  MoodboardSceneData,
   NoteKind,
   OutlineItem,
   WhiteboardSceneData,
@@ -14,6 +15,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const WHITEBOARD_RE = /\n?<!--\s*potion-whiteboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 const DATABASE_RE = /\n?<!--\s*potion-database:([A-Za-z0-9+/=]+)\s*-->\s*$/;
+const MOODBOARD_RE = /\n?<!--\s*potion-moodboard:([A-Za-z0-9+/=]+)\s*-->\s*$/;
 
 function toBase64Utf8(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -39,6 +41,7 @@ export interface DecodedNote {
   data: EditorJSData;
   whiteboardData?: WhiteboardSceneData;
   databaseData?: DatabaseSceneData;
+  moodboardData?: MoodboardSceneData;
 }
 
 export function createDefaultDatabase(): DatabaseSceneData {
@@ -71,6 +74,8 @@ function parseFrontmatter(raw: string): { kind: NoteKind; tags: string[]; body: 
       ? 'whiteboard'
       : kindMatch && kindMatch[1] === 'database'
       ? 'database'
+      : kindMatch && kindMatch[1] === 'moodboard'
+      ? 'moodboard'
       : 'note';
 
   const tagsMatch = fmBlock.match(/^tags:\s*\[(.*?)\]/m);
@@ -135,6 +140,28 @@ export function decodeNoteDocument(raw: string): DecodedNote {
       tags,
       data: { blocks: [] },
       databaseData,
+    };
+  }
+
+  // Dedicated full-canvas Moodboard file
+  const mbMatch = body.match(MOODBOARD_RE);
+  if (kind === 'moodboard' || mbMatch) {
+    let moodboardData: MoodboardSceneData = { cards: [] };
+    if (mbMatch && mbMatch[1]) {
+      try {
+        const parsed = JSON.parse(fromBase64Utf8(mbMatch[1])) as MoodboardSceneData;
+        if (parsed && Array.isArray(parsed.cards)) {
+          moodboardData = parsed;
+        }
+      } catch {
+        // start empty if corrupted
+      }
+    }
+    return {
+      kind: 'moodboard',
+      tags,
+      data: { blocks: [] },
+      moodboardData,
     };
   }
 
@@ -210,6 +237,27 @@ export function encodeDatabaseContent(
 
   const payload = toBase64Utf8(JSON.stringify(db));
   return `${fmLines.join('\n')}${headerLine}\n${sepLine}\n${rowLines.join('\n')}\n\n<!-- potion-database:${payload} -->\n`;
+}
+
+export function encodeMoodboardContent(
+  mb: MoodboardSceneData,
+  tags: string[] = ['Moodboard']
+): string {
+  const fmLines = ['---', 'type: moodboard'];
+  if (tags.length > 0) fmLines.push(`tags: [${tags.join(', ')}]`);
+  fmLines.push('---', '');
+
+  const summary = (mb.cards || [])
+    .map((c) => {
+      if (c.type === 'sticky') return `- ${c.text || ''}`;
+      if (c.type === 'link') return `- [${c.title || c.url}](${c.url})`;
+      return `- Image card`;
+    })
+    .join('\n');
+
+  const cleanCards = (mb.cards || []).map(({ loading: _l, ...rest }) => rest);
+  const payload = toBase64Utf8(JSON.stringify({ cards: cleanCards }));
+  return `${fmLines.join('\n')}${summary}\n\n<!-- potion-moodboard:${payload} -->\n`;
 }
 
 export function decodeNoteContent(raw: string): EditorJSData {
