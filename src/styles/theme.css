@@ -1850,6 +1850,259 @@ html, body, #root {
   border-color: var(--border-strong);
 }
 
+/* ─── Weihu-Style Tasks Kanban Board ─────────────────────────── */
+.potion-tasks-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 24px;
+  overflow: hidden;
+  gap: 18px;
+}
+
+.potion-tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.potion-tasks-month {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.potion-tasks-date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.potion-tasks-board-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.potion-kanban-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(235px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.potion-kanban-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  border-radius: 15px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+}
+
+.potion-kanban-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.potion-kanban-col-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.potion-kanban-cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-right: 2px;
+}
+
+.potion-kanban-empty {
+  padding: 24px 12px;
+  border-radius: 11px;
+  border: 1px dashed var(--border-subtle);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.potion-task-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: grab;
+  transition: transform 130ms ease, box-shadow 130ms ease;
+}
+
+.potion-task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Pastel Tinted Cards (Dark Obsidian + Light Cloud variants) */
+.potion-task-card.tint-blue { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.25); --task-accent: #60a5fa; }
+.potion-task-card.tint-violet { background: rgba(139, 92, 246, 0.16); border-color: rgba(167, 139, 250, 0.25); --task-accent: #a78bfa; }
+.potion-task-card.tint-amber { background: rgba(245, 158, 11, 0.15); border-color: rgba(251, 191, 36, 0.24); --task-accent: #fbbf24; }
+.potion-task-card.tint-emerald { background: rgba(16, 185, 129, 0.15); border-color: rgba(52, 211, 153, 0.24); --task-accent: #34d399; }
+.potion-task-card.tint-rose { background: rgba(244, 63, 94, 0.15); border-color: rgba(251, 113, 133, 0.24); --task-accent: #fb7185; }
+.potion-task-card.tint-cyan { background: rgba(6, 182, 212, 0.15); border-color: rgba(34, 211, 238, 0.24); --task-accent: #22d3ee; }
+
+[data-potion-theme='cloud'] .potion-task-card.tint-blue,
+[data-potion-theme='parchment'] .potion-task-card.tint-blue { background: #dbeafe; --task-accent: #2563eb; }
+[data-potion-theme='cloud'] .potion-task-card.tint-violet,
+[data-potion-theme='parchment'] .potion-task-card.tint-violet { background: #ede9fe; --task-accent: #7c3aed; }
+[data-potion-theme='cloud'] .potion-task-card.tint-amber,
+[data-potion-theme='parchment'] .potion-task-card.tint-amber { background: #fef3c7; --task-accent: #d97706; }
+[data-potion-theme='cloud'] .potion-task-card.tint-emerald,
+[data-potion-theme='parchment'] .potion-task-card.tint-emerald { background: #d1fae5; --task-accent: #059669; }
+[data-potion-theme='cloud'] .potion-task-card.tint-rose,
+[data-potion-theme='parchment'] .potion-task-card.tint-rose { background: #ffe4e6; --task-accent: #e11d48; }
+[data-potion-theme='cloud'] .potion-task-card.tint-cyan,
+[data-potion-theme='parchment'] .potion-task-card.tint-cyan { background: #cffafe; --task-accent: #0891b2; }
+
+.potion-task-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.potion-task-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.potion-task-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--task-accent);
+}
+
+[data-potion-theme='cloud'] .potion-task-tag,
+[data-potion-theme='parchment'] .potion-task-tag {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.potion-task-del {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.potion-task-del:hover { color: var(--danger); }
+
+.potion-task-title {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--task-accent);
+}
+
+.potion-task-note {
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.potion-task-subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.potion-task-subitem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.potion-task-subitem span.is-done {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.potion-task-sub-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  padding: 2px 0;
+}
+
+.potion-task-sub-input::placeholder { color: var(--text-muted); }
+
+.potion-task-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.potion-task-dots {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+
+.potion-task-dot {
+  height: 10px;
+  border-radius: 99px;
+  border: none;
+  background: rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  padding: 0;
+}
+
+.potion-task-dot.is-filled {
+  background: var(--task-accent);
+}
+
+.potion-tint-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.potion-tint-swatch.tint-blue { background: #60a5fa; }
+.potion-tint-swatch.tint-violet { background: #a78bfa; }
+.potion-tint-swatch.tint-amber { background: #fbbf24; }
+.potion-tint-swatch.tint-emerald { background: #34d399; }
+.potion-tint-swatch.tint-rose { background: #fb7185; }
+.potion-tint-swatch.tint-cyan { background: #22d3ee; }
+.potion-tint-swatch.is-selected { border-color: var(--text-primary); transform: scale(1.12); }
+
 /* ─── Craft-Style Document Preview Cards + Kintsugi Blue Folders ─ */
 .potion-craft-grid {
   display: grid;

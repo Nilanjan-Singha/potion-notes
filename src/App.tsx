@@ -26,6 +26,7 @@ import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { NoteCanvas } from './components/NoteCanvas';
 import { HomeView } from './components/HomeView';
+import { TasksView, type PotionTask } from './components/TasksView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -92,6 +93,24 @@ export const App: React.FC = () => {
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [tasks, setTasks] = useState<PotionTask[]>(() => {
+    try {
+      const raw = localStorage.getItem('potion_tasks_v1');
+      if (raw) return JSON.parse(raw) as PotionTask[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const handleChangeTasks = useCallback((next: PotionTask[]) => {
+    setTasks(next);
+    try {
+      localStorage.setItem('potion_tasks_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [maximized, setMaximized] = useState(false);
 
@@ -765,7 +784,7 @@ export const App: React.FC = () => {
               tree={spaceTree}
               activePath={activeTabPath}
               bookmarks={config.bookmarks}
-              taskCount={0}
+              taskCount={tasks.filter((t) => t.spaceId === activeSpace.id && t.column !== 'done').length}
               searchOpen={searchOpen}
               searchQuery={searchQuery}
               caseSensitive={caseSensitive}
@@ -813,7 +832,13 @@ export const App: React.FC = () => {
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
           />
-        ) : activeView === 'reminders' || activeView === 'focus' || activeView === 'tasks' || activeView === 'calendar' ? (
+        ) : activeView === 'tasks' ? (
+          <TasksView
+            space={activeSpace}
+            tasks={tasks}
+            onChangeTasks={handleChangeTasks}
+          />
+        ) : activeView === 'reminders' || activeView === 'focus' || activeView === 'calendar' ? (
           <main className="potion-workspace">
             <div className="potion-empty-state">
               <h2 style={{ textTransform: 'capitalize' }}>{activeView}</h2>
