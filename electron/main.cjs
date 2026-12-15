@@ -4,9 +4,10 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const os = require('node:os');
 
-// Keep RAM usage ultra-low on Windows
+// Keep RAM usage ultra-low on Windows & allow YouTube Lofi Center audio playback
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,HardwareMediaKeyHandling');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256');
 
 const CONFIG_PATH = path.join(app.getPath('userData'), 'potion-config.json');
@@ -266,6 +267,21 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => {
     return allowedPerms.has(permission);
   });
+
+  // Inject valid HTTP Referer/Origin for YouTube embeds loaded from Electron file:// origin
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*', '*://*.googlevideo.com/*'] },
+    (details, callback) => {
+      const headers = { ...details.requestHeaders };
+      if (!headers.Referer || headers.Referer.startsWith('file://')) {
+        headers.Referer = 'https://www.youtube.com/';
+      }
+      if (!headers.Origin || headers.Origin === 'null' || headers.Origin.startsWith('file://')) {
+        headers.Origin = 'https://www.youtube.com';
+      }
+      callback({ requestHeaders: headers });
+    }
+  );
 
   createWindow();
   app.on('activate', () => {

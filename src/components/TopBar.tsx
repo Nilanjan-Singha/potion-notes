@@ -556,19 +556,22 @@ export const TopBar: React.FC<TopBarProps> = ({
           document.body
         )}
 
-      {/* Persistent Background YouTube Audio Engine (keeps playing across all views) */}
+      {/* Persistent Background YouTube Audio Engine (keeps playing across all views & Electron) */}
       {ytMounted && (
         <iframe
           ref={ytFrameRef}
           key={`${ytSource.type}:${ytSource.id}`}
           src={ytEmbedUrl}
-          title="Lofi Center Audio"
-          allow="autoplay; encrypted-media"
+          title="Lofi Audio"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media; picture-in-picture"
           style={{
             position: 'fixed',
-            width: 1,
-            height: 1,
-            opacity: 0,
+            left: -9999,
+            top: -9999,
+            width: 240,
+            height: 135,
+            opacity: 0.01,
             pointerEvents: 'none',
             border: 0,
           }}
