@@ -114,6 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [favouritesListOpen, setFavouritesListOpen] = useState(false);
   const [recentListOpen, setRecentListOpen] = useState(false);
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
   const [creatingSpace, setCreatingSpace] = useState(false);
@@ -503,6 +504,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div style={{ paddingLeft: 14, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <button
               type="button"
+              className={`potion-nav-action${favouritesListOpen ? ' is-active' : ''}`}
+              style={{ height: 27, fontSize: 12.4 }}
+              onClick={() => setFavouritesListOpen((v) => !v)}
+            >
+              <StarIcon size={13} filled={bookmarks.length > 0} />
+              <span className="potion-nav-action-label">Favourites</span>
+              <span className="potion-count-badge">{bookmarks.length}</span>
+            </button>
+
+            {favouritesListOpen && bookmarks.length > 0 && (
+              <div style={{ paddingLeft: 14, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {bookmarks.map((bPath) => {
+                  const name =
+                    bPath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || bPath;
+                  const isActive = activeView === 'editor' && bPath === activePath;
+                  return (
+                    <button
+                      key={bPath}
+                      type="button"
+                      className={`potion-nav-action${isActive ? ' is-active' : ''}`}
+                      style={{ height: 25, fontSize: 12 }}
+                      onClick={() => onOpenNote(bPath)}
+                      title={name}
+                    >
+                      <span
+                        className="potion-folder-dot"
+                        style={{ background: hashColor(name) }}
+                      />
+                      <span className="potion-nav-action-label">{name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
               className={`potion-nav-action${recentListOpen ? ' is-active' : ''}`}
               style={{ height: 27, fontSize: 12.4 }}
               onClick={() => setRecentListOpen((v) => !v)}
@@ -562,31 +600,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span className="potion-count-badge">0</span>
             </button>
           </div>
-        )}
-
-        {/* Favourites */}
-        {bookmarks.length > 0 && (
-          <>
-            <div className="potion-section-header" style={{ marginTop: 10 }}>
-              <span>Favourites</span>
-            </div>
-            {bookmarks.map((bPath) => {
-              const name = bPath.split(/[\\/]/).pop()?.replace(/\.(md|markdown|txt)$/i, '') || bPath;
-              const isActive = activeView === 'editor' && bPath === activePath;
-              return (
-                <div
-                  key={bPath}
-                  className={`potion-tree-row${isActive ? ' is-active' : ''}`}
-                  style={{ paddingLeft: 14 }}
-                  onClick={() => onOpenNote(bPath)}
-                  title={name}
-                >
-                  <span className="potion-folder-dot" style={{ background: hashColor(name) }} />
-                  <span className="potion-tree-label">{name}</span>
-                </div>
-              );
-            })}
-          </>
         )}
 
         {/* My Folders (also acts as root drop target to drag items out of folders) */}
