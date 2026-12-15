@@ -11,8 +11,13 @@ export type HighlightColor = 'amber' | 'emerald' | 'sky' | 'rose';
 
 export interface ReaderBlock {
   id: string;
-  tag: 'heading' | 'quote' | 'p';
+  tag: 'heading' | 'h1' | 'h2' | 'h3' | 'h4' | 'quote' | 'p' | 'code' | 'image' | 'list';
   text: string;
+  src?: string;
+  caption?: string;
+  language?: string;
+  items?: string[];
+  ordered?: boolean;
 }
 
 export interface ReaderHighlight {

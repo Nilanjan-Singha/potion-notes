@@ -333,7 +333,8 @@ export async function fetchLinkMetadata(rawUrl) {
 
 /**
  * Extracts a clean, distraction-free reading version of a web article
- * (title, byline, siteName, and ordered headings/paragraphs).
+ * including headings (h1-h4), paragraphs, images + captions, code blocks,
+ * blockquotes, and lists in exact document order.
  */
 export async function fetchArticleContent(rawUrl) {
   let urlObj;
@@ -346,42 +347,186 @@ export async function fetchArticleContent(rawUrl) {
     throw new Error('Only http and https URLs are supported');
   }
 
-  const res = await fetchWithTimeout(urlObj.toString(), {}, 8000);
+  const res = await fetchWithTimeout(urlObj.toString(), {}, 12000);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const html = (await res.text()).slice(0, 350000);
+  const html = (await res.text()).slice(0, 2500000);
   const meta = extractMetaTags(html, urlObj.toString());
 
-  // Prefer <article> or <main>, fallback to <body>
+  // Prefer <article>, then <main>, then <body>
   const articleMatch =
     html.match(/<article[^>]*>([\s\S]*?)<\/article>/i) ||
     html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) ||
     html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
 
   let bodyHtml = articleMatch ? articleMatch[1] : html;
+
+  // Strip non-content elements, duplicate light Shiki code blocks, and built-in TOC lists
   bodyHtml = bodyHtml
-    .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(script|style|noscript|svg|nav|footer|aside|form|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<ul[^>]*id=["']toc-list["'][^>]*>[\s\S]*?<\/ul>/gi, ' ')
+    .replace(/<pre[^>]*class=["'][^"']*github-light[^"']*["'][^>]*>[\s\S]*?<\/pre>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ');
 
   const blocks = [];
-  const blockRe = /<(h1|h2|h3|p|blockquote|li)[^>]*>([\s\S]*?)<\/\1>/gi;
+  let lastCodeText = '';
+  let lastImgSrc = '';
+
+  // Match top-level structural elements in exact document order
+  // Use \b / (?:\s[^>]*)?> so <p> never swallows <picture>
+  const tokenRe =
+    /<pre(?:\s[^>]*)?>[\s\S]*?<\/pre>|<figure(?:\s[^>]*)?>[\s\S]*?<\/figure>|<blockquote(?:\s[^>]*)?>[\s\S]*?<\/blockquote>|<(ul|ol)(?:\s[^>]*)?>[\s\S]*?<\/\1>|<(h[1-4])(?:\s[^>]*)?>[\s\S]*?<\/\2>|<p(?:\s[^>]*)?>[\s\S]*?<\/p>|<img(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+
+  const extractCleanCaption = (imgTag, figHtml = '') => {
+    const capEl = figHtml.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
+    if (capEl) {
+      return decodeEntities(capEl[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+    }
+    const dataCap = imgTag.match(/data-caption="([^"]*)"/i);
+    if (dataCap && dataCap[1]) {
+      return decodeEntities(
+        decodeEntities(dataCap[1])
+          .replace(/<svg[\s\S]*?<\/svg>/gi, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+      ).trim();
+    }
+    const altMatch = imgTag.match(/alt="([^"]*)"/i);
+    if (altMatch && altMatch[1] && altMatch[1] !== 'None' && altMatch[1] !== 'Post cover image') {
+      return decodeEntities(altMatch[1]).trim();
+    }
+    return '';
+  };
+
   let m;
-  while ((m = blockRe.exec(bodyHtml)) !== null && blocks.length < 220) {
-    const tag = m[1].toLowerCase();
-    const text = decodeEntities(m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
-    if (!text) continue;
-    if (tag === 'p' && text.length < 24) continue;
-    if (tag === 'li' && text.length < 12) continue;
-    blocks.push({
-      id: `b-${blocks.length}`,
-      tag: tag === 'h1' || tag === 'h2' || tag === 'h3' ? 'heading' : tag === 'blockquote' ? 'quote' : 'p',
-      text,
-    });
+  while ((m = tokenRe.exec(bodyHtml)) !== null && blocks.length < 1500) {
+    const raw = m[0];
+    const lower = raw.slice(0, 16).toLowerCase();
+
+    // 1. Code block (<pre>)
+    if (lower.startsWith('<pre')) {
+      const langMatch = raw.match(/language-([a-z0-9_+-]+)/i);
+      const codeInner = raw
+        .replace(/<\/span>\s*<span[^>]*class=["'][^"']*line[^"']*["'][^>]*>/gi, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '');
+      const codeText = decodeEntities(codeInner).replace(/^\n+|\n+$/g, '');
+      if (!codeText || codeText === lastCodeText) continue;
+      lastCodeText = codeText;
+      blocks.push({
+        id: `b-${blocks.length}`,
+        tag: 'code',
+        text: codeText,
+        language: langMatch ? langMatch[1] : '',
+      });
+      continue;
+    }
+
+    // 2. Figure (<figure> with image + optional caption)
+    if (lower.startsWith('<figure')) {
+      const imgMatch = raw.match(/<img(?:"[^"]*"|'[^']*'|[^'">])*>/i);
+      if (!imgMatch) continue;
+      const imgTag = imgMatch[0];
+      if (/rounded-full|avatar/i.test(imgTag)) continue;
+      const srcMatch =
+        imgTag.match(/src=["']([^"']+)["']/i) ||
+        imgTag.match(/data-src=["']([^"']+)["']/i) ||
+        imgTag.match(/data-zoom-src=["']([^"']+)["']/i);
+      if (!srcMatch) continue;
+      const absSrc = resolveUrl(urlObj.toString(), decodeEntities(srcMatch[1]));
+      if (!absSrc || absSrc === lastImgSrc) continue;
+      lastImgSrc = absSrc;
+      const caption = extractCleanCaption(imgTag, raw);
+      blocks.push({
+        id: `b-${blocks.length}`,
+        tag: 'image',
+        text: caption,
+        src: absSrc,
+        caption,
+      });
+      continue;
+    }
+
+    // 3. Standalone <img>
+    if (lower.startsWith('<img')) {
+      if (/rounded-full|avatar|w-8|w-10|w-12|h-8|h-10|h-12/i.test(raw)) continue;
+      const srcMatch =
+        raw.match(/src=["']([^"']+)["']/i) ||
+        raw.match(/data-src=["']([^"']+)["']/i) ||
+        raw.match(/data-zoom-src=["']([^"']+)["']/i);
+      if (!srcMatch) continue;
+      const absSrc = resolveUrl(urlObj.toString(), decodeEntities(srcMatch[1]));
+      if (!absSrc || absSrc === lastImgSrc || /favicon|icon/i.test(absSrc)) continue;
+      lastImgSrc = absSrc;
+      const caption = extractCleanCaption(raw);
+      blocks.push({
+        id: `b-${blocks.length}`,
+        tag: 'image',
+        text: caption,
+        src: absSrc,
+        caption,
+      });
+      continue;
+    }
+
+    // 4. Blockquote
+    if (lower.startsWith('<blockquote')) {
+      const text = decodeEntities(raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+      if (text.length < 4) continue;
+      blocks.push({ id: `b-${blocks.length}`, tag: 'quote', text });
+      continue;
+    }
+
+    // 5. Lists (<ul> / <ol>)
+    if (lower.startsWith('<ul') || lower.startsWith('<ol')) {
+      const ordered = lower.startsWith('<ol');
+      const items = [];
+      const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let li;
+      while ((li = liRe.exec(raw)) !== null) {
+        const text = decodeEntities(li[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+        if (text) items.push(text);
+      }
+      if (items.length === 0) continue;
+      blocks.push({
+        id: `b-${blocks.length}`,
+        tag: 'list',
+        text: items.join(' • '),
+        items,
+        ordered,
+      });
+      continue;
+    }
+
+    // 6. Headings (h1-h4)
+    if (/^<h[1-4]\b/i.test(raw)) {
+      const lvl = raw[2];
+      const text = decodeEntities(raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+      if (!text || /^contents$/i.test(text)) continue;
+      // Skip duplicate title H1 at very start
+      if (lvl === '1' && blocks.length <= 1 && meta.title && text.toLowerCase() === meta.title.toLowerCase()) {
+        continue;
+      }
+      blocks.push({
+        id: `b-${blocks.length}`,
+        tag: `h${lvl}`,
+        text,
+      });
+      continue;
+    }
+
+    // 7. Paragraphs (<p>)
+    if (lower.startsWith('<p')) {
+      const text = decodeEntities(raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')).trim();
+      if (text.length < 4) continue;
+      blocks.push({ id: `b-${blocks.length}`, tag: 'p', text });
+    }
   }
 
   const hostLabel = urlObj.hostname.replace(/^www\./, '');
+  const h1Fallback = blocks.find((b) => b.tag === 'h1')?.text;
   return {
     url: urlObj.toString(),
-    title: meta.title || hostLabel,
+    title: meta.title || h1Fallback || hostLabel,
     author: meta.author || '',
     siteName: meta.siteName || hostLabel,
     favicon: meta.favicon || getFallbackFavicon(urlObj),

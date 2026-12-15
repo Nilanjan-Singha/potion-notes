@@ -86,6 +86,9 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
   const [dragActive, setDragActive] = useState(false);
   const [fontSize, setFontSize] = useState(17);
   const [readerFont, setReaderFont] = useState<'serif' | 'sans'>('serif');
+  const [railTab, setRailTab] = useState<'highlights' | 'toc'>('highlights');
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(reader.pdfDataUrl || null);
 
   // Floating selection highlight popup for web articles
@@ -244,6 +247,14 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
       highlights: reader.highlights.filter((h) => h.id !== id),
     });
   };
+
+  const tocHeadings = useMemo(
+    () =>
+      (reader.blocks || []).filter(
+        (b) => b.tag === 'heading' || b.tag === 'h1' || b.tag === 'h2' || b.tag === 'h3' || b.tag === 'h4'
+      ),
+    [reader.blocks]
+  );
 
   const readMins = useMemo(() => {
     const words = (reader.blocks || []).reduce(
@@ -475,11 +486,70 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
                 </div>
 
                 {(reader.blocks || []).map((b) => {
-                  if (b.tag === 'heading') {
+                  if (b.tag === 'h1' || b.tag === 'h2' || b.tag === 'heading') {
                     return (
-                      <h2 key={b.id} className="potion-reader-h2">
+                      <h2 key={b.id} id={`reader-${b.id}`} className="potion-reader-h2">
                         {renderHighlightedText(b.text, reader.highlights)}
                       </h2>
+                    );
+                  }
+                  if (b.tag === 'h3' || b.tag === 'h4') {
+                    return (
+                      <h3 key={b.id} id={`reader-${b.id}`} className="potion-reader-h3">
+                        {renderHighlightedText(b.text, reader.highlights)}
+                      </h3>
+                    );
+                  }
+                  if (b.tag === 'image' && b.src) {
+                    return (
+                      <figure key={b.id} className="potion-reader-figure">
+                        <img
+                          src={b.src}
+                          alt={b.caption || ''}
+                          loading="lazy"
+                          onClick={() => setLightboxImg(b.src || null)}
+                        />
+                        {b.caption && (
+                          <figcaption className="potion-reader-figcaption">
+                            {b.caption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    );
+                  }
+                  if (b.tag === 'code') {
+                    return (
+                      <div key={b.id} className="potion-reader-code-wrap">
+                        <div className="potion-reader-code-head">
+                          <span>{b.language || 'code'}</span>
+                          <button
+                            type="button"
+                            className="potion-reader-copy-btn"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(b.text);
+                              setCopiedCodeId(b.id);
+                              window.setTimeout(() => setCopiedCodeId(null), 1400);
+                            }}
+                          >
+                            {copiedCodeId === b.id ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                        <pre className="potion-reader-pre">
+                          <code>{b.text}</code>
+                        </pre>
+                      </div>
+                    );
+                  }
+                  if (b.tag === 'list' && b.items?.length) {
+                    const ListTag = b.ordered ? 'ol' : 'ul';
+                    return (
+                      <ListTag key={b.id} className="potion-reader-list">
+                        {b.items.map((item, idx) => (
+                          <li key={idx}>
+                            {renderHighlightedText(item, reader.highlights)}
+                          </li>
+                        ))}
+                      </ListTag>
                     );
                   }
                   if (b.tag === 'quote') {
@@ -500,43 +570,82 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
           )}
         </div>
 
-        {/* Right Margin Annotations & Highlights Rail */}
+        {/* Right Margin Annotations & TOC Rail */}
         <aside className="potion-reader-rail">
           <div className="potion-reader-rail-head">
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 650 }}>
+            <div className="potion-segmented">
+              <button
+                type="button"
+                className={railTab === 'highlights' ? 'is-active' : ''}
+                onClick={() => setRailTab('highlights')}
+              >
                 Highlights ({reader.highlights.length})
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Margin notes &amp; quotes
-              </div>
+              </button>
+              <button
+                type="button"
+                className={railTab === 'toc' ? 'is-active' : ''}
+                onClick={() => setRailTab('toc')}
+              >
+                Contents ({tocHeadings.length})
+              </button>
             </div>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="Add Highlight / Page Note"
-              onClick={() => setAddingManual((v) => !v)}
-            >
-              <PlusIcon size={14} />
-            </button>
+            {railTab === 'highlights' && (
+              <button
+                type="button"
+                className="potion-icon-btn"
+                title="Add Highlight / Page Note"
+                onClick={() => setAddingManual((v) => !v)}
+              >
+                <PlusIcon size={14} />
+              </button>
+            )}
           </div>
 
-          {/* 1-Click Extract Highlights to Note */}
-          <button
-            type="button"
-            className="potion-btn-primary"
-            style={{ width: '100%', height: 34, fontSize: 12.2 }}
-            disabled={reader.highlights.length === 0}
-            onClick={() =>
-              void onExtractToNote(
-                reader.title || tab.name,
-                reader.url,
-                reader.highlights
-              )
-            }
-          >
-            <SparklesIcon size={13} /> Extract highlights to Note
-          </button>
+          {railTab === 'toc' ? (
+            <div className="potion-reader-hl-list">
+              {tocHeadings.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '12px 4px' }}>
+                  No headings found in this document.
+                </div>
+              ) : (
+                tocHeadings.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    className="potion-outline-item"
+                    style={{
+                      paddingLeft: h.tag === 'h3' || h.tag === 'h4' ? 16 : 8,
+                      fontSize: 12.2,
+                    }}
+                    onClick={() => {
+                      document
+                        .getElementById(`reader-${h.id}`)
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    {h.text}
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <>
+              {/* 1-Click Extract Highlights to Note */}
+              <button
+                type="button"
+                className="potion-btn-primary"
+                style={{ width: '100%', height: 34, fontSize: 12.2 }}
+                disabled={reader.highlights.length === 0}
+                onClick={() =>
+                  void onExtractToNote(
+                    reader.title || tab.name,
+                    reader.url,
+                    reader.highlights
+                  )
+                }
+              >
+                <SparklesIcon size={13} /> Extract highlights to Note
+              </button>
 
           {/* Manual Quote / PDF Page Note Composer */}
           {addingManual && (
@@ -620,8 +729,21 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
               ))
             )}
           </div>
+            </>
+          )}
         </aside>
       </div>
+
+      {lightboxImg && (
+        <div className="potion-modal-backdrop" onClick={() => setLightboxImg(null)}>
+          <img
+            src={lightboxImg}
+            alt="Zoomed diagram"
+            style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12 }}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
 
       {/* Floating Text Selection Highlighter Popover */}
       {selectionPopup && (
