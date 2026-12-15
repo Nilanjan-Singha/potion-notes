@@ -7,6 +7,7 @@ import {
   type AmbientChannel,
   type AmbientMix,
   type AmbientScene,
+  type YouTubeSource,
 } from '../utils/ambientAudio';
 import { AmbientMixerPopover } from './AmbientMixerPopover';
 import {
@@ -96,11 +97,29 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [ambPos, setAmbPos] = useState<{ top: number; right: number } | null>(null);
   const [ambPlaying, setAmbPlaying] = useState(false);
   const [ambScene, setAmbScene] = useState<AmbientScene>(AMBIENT_SCENES[0]);
+  const [ytSource, setYtSource] = useState<YouTubeSource>({
+    type: 'video',
+    id: AMBIENT_SCENES[0].youtubeId,
+    label: AMBIENT_SCENES[0].name,
+  });
+  const [ytMounted, setYtMounted] = useState(false);
   const [ambVol, setAmbVol] = useState(0.65);
   const [ambMix, setAmbMix] = useState<AmbientMix>({ ...AMBIENT_SCENES[0].mix });
   const ghostBtnRef = useRef<HTMLButtonElement>(null);
   const rightNewBtnRef = useRef<HTMLButtonElement>(null);
   const ambBtnRef = useRef<HTMLButtonElement>(null);
+  const ytFrameRef = useRef<HTMLIFrameElement>(null);
+
+  const sendYtCmd = (func: string, args: unknown[] = []) => {
+    try {
+      ytFrameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func, args }),
+        '*'
+      );
+    } catch {
+      // ignore cross-origin before iframe mounts
+    }
+  };
 
   useEffect(() => {
     if (!createMenuPos && !ambPos) return;
@@ -117,25 +136,38 @@ export const TopBar: React.FC<TopBarProps> = ({
   const toggleAmbPlay = () => {
     if (ambPlaying) {
       ambientEngine.pause();
+      sendYtCmd('pauseVideo');
       setAmbPlaying(false);
     } else {
+      setYtMounted(true);
       ambientEngine.setMasterVolume(ambVol);
       ambientEngine.applyMix(ambMix);
       ambientEngine.start();
+      sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
+      sendYtCmd('playVideo');
       setAmbPlaying(true);
     }
   };
 
   const selectAmbScene = (sc: AmbientScene) => {
     setAmbScene(sc);
+    setYtSource({ type: 'video', id: sc.youtubeId, label: sc.name });
+    setYtMounted(true);
     const nextMix = { ...sc.mix };
     setAmbMix(nextMix);
     ambientEngine.applyMix(nextMix);
-    if (!ambPlaying) {
-      ambientEngine.setMasterVolume(ambVol);
-      ambientEngine.start();
-      setAmbPlaying(true);
-    }
+    ambientEngine.setMasterVolume(ambVol);
+    ambientEngine.start();
+    setAmbPlaying(true);
+  };
+
+  const loadCustomYouTube = (src: YouTubeSource) => {
+    setYtSource(src);
+    setYtMounted(true);
+    ambientEngine.setMasterVolume(ambVol);
+    ambientEngine.applyMix(ambMix);
+    ambientEngine.start();
+    setAmbPlaying(true);
   };
 
   const shuffleAmbScene = () => {
@@ -147,6 +179,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const changeAmbVol = (v: number) => {
     setAmbVol(v);
     ambientEngine.setMasterVolume(v);
+    sendYtCmd('setVolume', [Math.round(v * 100)]);
   };
 
   const changeAmbChannel = (ch: AmbientChannel, val: number) => {
@@ -158,6 +191,15 @@ export const TopBar: React.FC<TopBarProps> = ({
       setAmbPlaying(true);
     }
   };
+
+  const ytEmbedUrl =
+    ytSource.type === 'playlist'
+      ? `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(
+          ytSource.id
+        )}&autoplay=1&loop=1&enablejsapi=1`
+      : `https://www.youtube.com/embed/${encodeURIComponent(
+          ytSource.id
+        )}?autoplay=1&loop=1&playlist=${encodeURIComponent(ytSource.id)}&enablejsapi=1`;
 
   const openMenuAt = (el: HTMLElement | null) => {
     if (!el) return;
@@ -500,7 +542,30 @@ export const TopBar: React.FC<TopBarProps> = ({
           document.body
         )}
 
-      {/* Portaled macOS Ambient Soundscape Mixer Popover */}
+      {/* Persistent Background YouTube Audio Engine (keeps playing across all views) */}
+      {ytMounted && (
+        <iframe
+          ref={ytFrameRef}
+          key={`${ytSource.type}:${ytSource.id}`}
+          src={ytEmbedUrl}
+          title="Lofi Center Audio"
+          allow="autoplay; encrypted-media"
+          style={{
+            position: 'fixed',
+            width: 1,
+            height: 1,
+            opacity: 0,
+            pointerEvents: 'none',
+            border: 0,
+          }}
+          onLoad={() => {
+            sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
+            if (!ambPlaying) sendYtCmd('pauseVideo');
+          }}
+        />
+      )}
+
+      {/* Portaled Theme-Matched Lofi Center Popover */}
       {ambPos &&
         createPortal(
           <div className="potion-context-backdrop" onClick={() => setAmbPos(null)}>
@@ -515,17 +580,26 @@ export const TopBar: React.FC<TopBarProps> = ({
               <AmbientMixerPopover
                 playing={ambPlaying}
                 scene={ambScene}
+                ytSource={ytSource}
                 volume={ambVol}
                 mix={ambMix}
                 onTogglePlay={toggleAmbPlay}
                 onSelectScene={selectAmbScene}
                 onShuffleScene={shuffleAmbScene}
+                onLoadYouTube={loadCustomYouTube}
                 onChangeVolume={changeAmbVol}
                 onChangeChannel={changeAmbChannel}
                 onResetMix={() => {
-                  const next = { ...ambScene.mix };
-                  setAmbMix(next);
-                  ambientEngine.applyMix(next);
+                  const zero: AmbientMix = {
+                    rain: 0,
+                    fireplace: 0,
+                    wind: 0,
+                    waves: 0,
+                    river: 0,
+                    noise: 0,
+                  };
+                  setAmbMix(zero);
+                  ambientEngine.applyMix(zero);
                 }}
               />
             </div>

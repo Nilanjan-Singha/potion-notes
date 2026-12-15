@@ -6,47 +6,91 @@ export interface AmbientScene {
   id: string;
   name: string;
   subtitle: string;
+  youtubeId: string;
   gradient: string;
   accentTint: string;
   mix: AmbientMix;
+}
+
+export interface YouTubeSource {
+  type: 'video' | 'playlist';
+  id: string;
+  label: string;
+}
+
+export function parseYouTubeInput(raw: string): YouTubeSource | null {
+  const s = raw.trim();
+  if (!s) return null;
+  try {
+    const url = new URL(s.startsWith('http') ? s : `https://${s}`);
+    const listId = url.searchParams.get('list');
+    const vId = url.searchParams.get('v');
+    if (listId && !vId) {
+      return { type: 'playlist', id: listId, label: 'YouTube Playlist' };
+    }
+    if (vId) {
+      return { type: 'video', id: vId, label: 'YouTube Stream' };
+    }
+    if (url.hostname.includes('youtu.be')) {
+      const seg = url.pathname.split('/').filter(Boolean)[0];
+      if (seg) return { type: 'video', id: seg, label: 'YouTube Stream' };
+    }
+    const parts = url.pathname.split('/').filter(Boolean);
+    if ((parts[0] === 'live' || parts[0] === 'embed' || parts[0] === 'shorts') && parts[1]) {
+      return { type: 'video', id: parts[1], label: 'YouTube Stream' };
+    }
+    if (listId) {
+      return { type: 'playlist', id: listId, label: 'YouTube Playlist' };
+    }
+  } catch {
+    // Allow raw 11-char YouTube ID
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) {
+      return { type: 'video', id: s, label: 'YouTube Stream' };
+    }
+  }
+  return null;
 }
 
 export const AMBIENT_SCENES: AmbientScene[] = [
   {
     id: 'night-tokyo',
     name: 'Night Tokyo',
-    subtitle: 'Wet streets, neon-lit windows',
+    subtitle: 'Lofi hip hop · beats to relax/study',
+    youtubeId: 'jfKfPfyJRdk',
     gradient:
       'linear-gradient(160deg, #1b1145 0%, #5b247a 36%, #d96ba0 68%, #2a1f3d 100%)',
     accentTint: 'rgba(139, 92, 246, 0.22)',
-    mix: { rain: 0.62, fireplace: 0.12, wind: 0.18, waves: 0, river: 0, noise: 0.14 },
+    mix: { rain: 0.32, fireplace: 0, wind: 0, waves: 0, river: 0, noise: 0 },
   },
   {
     id: 'rainbound',
-    name: 'Rainbound',
-    subtitle: 'Midnight cabin downpour',
+    name: 'Synthwave',
+    subtitle: 'Midnight neon · chill synth beats',
+    youtubeId: '4xDzrJKXOOY',
     gradient:
       'linear-gradient(160deg, #0b162c 0%, #1c355e 45%, #2b5876 80%, #121c2b 100%)',
     accentTint: 'rgba(56, 189, 248, 0.2)',
-    mix: { rain: 0.8, fireplace: 0.25, wind: 0.22, waves: 0, river: 0.15, noise: 0 },
+    mix: { rain: 0.45, fireplace: 0, wind: 0.12, waves: 0, river: 0, noise: 0 },
   },
   {
     id: 'zen-cafe',
     name: 'Zen Café',
-    subtitle: 'Warm rain & gentle hum',
+    subtitle: 'Warm jazz & coffee shop lofi',
+    youtubeId: 'HuFYqnbVbzY',
     gradient:
       'linear-gradient(160deg, #2d1e17 0%, #6f4e37 45%, #c19a6b 82%, #241914 100%)',
     accentTint: 'rgba(217, 164, 65, 0.22)',
-    mix: { rain: 0.35, fireplace: 0.32, wind: 0, waves: 0, river: 0.12, noise: 0.38 },
+    mix: { rain: 0.2, fireplace: 0.18, wind: 0, waves: 0, river: 0, noise: 0 },
   },
   {
     id: 'cozy-room',
     name: 'Cozy Room',
-    subtitle: 'Crackling hearth & ocean breeze',
+    subtitle: 'Quiet sleep & deep focus ambient',
+    youtubeId: '28KRPhVzCus',
     gradient:
       'linear-gradient(160deg, #3b1d1a 0%, #8c3b2b 42%, #e09f5a 78%, #291614 100%)',
     accentTint: 'rgba(249, 115, 22, 0.22)',
-    mix: { rain: 0.15, fireplace: 0.72, wind: 0.1, waves: 0.28, river: 0, noise: 0.08 },
+    mix: { rain: 0.15, fireplace: 0.48, wind: 0, waves: 0, river: 0, noise: 0 },
   },
 ];
 

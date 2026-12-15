@@ -1,19 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AMBIENT_SCENES,
+  parseYouTubeInput,
   type AmbientChannel,
   type AmbientMix,
   type AmbientScene,
+  type YouTubeSource,
 } from '../utils/ambientAudio';
 
 interface AmbientMixerPopoverProps {
   playing: boolean;
   scene: AmbientScene;
+  ytSource: YouTubeSource;
   volume: number;
   mix: AmbientMix;
   onTogglePlay: () => void;
   onSelectScene: (scene: AmbientScene) => void;
   onShuffleScene: () => void;
+  onLoadYouTube: (source: YouTubeSource) => void;
   onChangeVolume: (vol: number) => void;
   onChangeChannel: (ch: AmbientChannel, val: number) => void;
   onResetMix: () => void;
@@ -31,36 +35,53 @@ const CHANNELS: { id: AmbientChannel; label: string; glyph: string }[] = [
 export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
   playing,
   scene,
+  ytSource,
   volume,
   mix,
   onTogglePlay,
   onSelectScene,
   onShuffleScene,
+  onLoadYouTube,
   onChangeVolume,
   onChangeChannel,
   onResetMix,
 }) => {
+  const [urlDraft, setUrlDraft] = useState('');
+  const [urlErr, setUrlErr] = useState('');
+
+  const handleLoadUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseYouTubeInput(urlDraft);
+    if (!parsed) {
+      setUrlErr('Paste a valid YouTube video or playlist link.');
+      return;
+    }
+    setUrlErr('');
+    setUrlDraft('');
+    onLoadYouTube(parsed);
+  };
+
   return (
-    <div
-      className="potion-amb-popover"
-      style={{ ['--amb-tint' as string]: scene.accentTint }}
-      onClick={(e) => e.stopPropagation()}
-    >
+    <div className="potion-amb-popover" onClick={(e) => e.stopPropagation()}>
       {/* Top Hero Scene Banner */}
       <div className="potion-amb-hero" style={{ background: scene.gradient }}>
         <div className="potion-amb-hero-scrim" />
         <div className="potion-amb-pill">
           <span className={`potion-amb-live-dot${playing ? ' is-on' : ''}`} />
-          <span>{playing ? 'Now Playing' : 'Paused'}</span>
+          <span>{playing ? 'Lofi Center · Playing' : 'Lofi Center'}</span>
         </div>
-        <div className="potion-amb-hero-glow" />
+        <span className="potion-amb-yt-chip">YouTube</span>
       </div>
 
       {/* Scene Title + Play Controls */}
       <div className="potion-amb-body">
         <div className="potion-amb-head-row">
           <div style={{ minWidth: 0 }}>
-            <div className="potion-amb-title">{scene.name}</div>
+            <div className="potion-amb-title">
+              {ytSource.label === 'YouTube Playlist' || ytSource.label === 'YouTube Stream'
+                ? ytSource.label
+                : scene.name}
+            </div>
             <div className="potion-amb-sub">{scene.subtitle}</div>
           </div>
 
@@ -68,7 +89,7 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
             <button
               type="button"
               className="potion-amb-round-btn"
-              title="Shuffle Scene"
+              title="Shuffle Lofi Station"
               onClick={onShuffleScene}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -82,22 +103,40 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
             <button
               type="button"
               className={`potion-amb-play-btn${playing ? ' is-playing' : ''}`}
-              title={playing ? 'Pause Soundscape' : 'Play Soundscape'}
+              title={playing ? 'Pause Lofi Center' : 'Play Lofi Center'}
               onClick={onTogglePlay}
             >
               {playing ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="6" y="4" width="4.2" height="16" rx="1.2" />
                   <rect x="13.8" y="4" width="4.2" height="16" rx="1.2" />
                 </svg>
               ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
                 </svg>
               )}
             </button>
           </div>
         </div>
+
+        {/* Custom YouTube Link or Playlist */}
+        <form className="potion-amb-yt-form" onSubmit={handleLoadUrl}>
+          <input
+            type="text"
+            className="potion-amb-yt-input"
+            placeholder="Paste YouTube video or playlist URL…"
+            value={urlDraft}
+            onChange={(e) => {
+              setUrlDraft(e.target.value);
+              if (urlErr) setUrlErr('');
+            }}
+          />
+          <button type="submit" className="potion-amb-yt-btn">
+            Play
+          </button>
+        </form>
+        {urlErr && <div className="potion-amb-yt-err">{urlErr}</div>}
 
         {/* Master Volume */}
         <div className="potion-amb-vol-row">
@@ -115,14 +154,16 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
 
         {/* Change Scene Strip */}
         <div className="potion-amb-sec-head">
-          <span>Change scene</span>
+          <span>Stations</span>
         </div>
         <div className="potion-amb-scenes">
           {AMBIENT_SCENES.map((sc) => (
             <button
               key={sc.id}
               type="button"
-              className={`potion-amb-scene-card${sc.id === scene.id ? ' is-active' : ''}`}
+              className={`potion-amb-scene-card${
+                ytSource.id === sc.youtubeId ? ' is-active' : ''
+              }`}
               style={{ background: sc.gradient }}
               onClick={() => onSelectScene(sc)}
             >
@@ -131,11 +172,11 @@ export const AmbientMixerPopover: React.FC<AmbientMixerPopoverProps> = ({
           ))}
         </div>
 
-        {/* Ambient Channels Mixer */}
-        <div className="potion-amb-sec-head" style={{ marginTop: 14 }}>
-          <span>Ambient</span>
+        {/* Ambient Layer Mixer */}
+        <div className="potion-amb-sec-head" style={{ marginTop: 13 }}>
+          <span>Ambient Layers</span>
           <button type="button" className="potion-amb-reset" onClick={onResetMix}>
-            Reset mix
+            Mute layers
           </button>
         </div>
 
