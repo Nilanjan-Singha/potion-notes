@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { PotionSpace, VaultFolderNode, VaultNode } from '../types';
 import { formatRelativeTime } from '../utils/noteCodec';
+import { DocCardSnapshot } from './DocCardSnapshot';
 import {
   BookOpenIcon,
   FileTextIcon,
@@ -64,16 +65,6 @@ function detectKind(
   return 'note';
 }
 
-function cleanExcerpt(raw: string): string {
-  return raw
-    .replace(/^---[\s\S]*?---\s*/m, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/^#+\s+/gm, '')
-    .replace(/[*_`>]/g, '')
-    .trim()
-    .slice(0, 260);
-}
-
 export const HomeView: React.FC<HomeViewProps> = ({
   space,
   tree,
@@ -128,22 +119,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
     });
   }, [tree, currentFolder, filter, sort, query, bookmarks]);
 
-  // Lazily fetch content previews for visible file cards (Craft-style sheet previews)
+  // Lazily fetch content previews for visible file cards (keyed by path + mtimeMs so edits refresh live)
   useEffect(() => {
     let cancelled = false;
     const filesToLoad = activeItems
-      .filter((n) => n.type === 'file' && !(n.path in previews))
+      .filter((n) => n.type === 'file' && !(`${n.path}::${n.mtimeMs}` in previews))
       .slice(0, 24);
     if (filesToLoad.length === 0) return;
 
     (async () => {
       const updates: Record<string, string> = {};
       for (const node of filesToLoad) {
-        if (cancelled) return;
+        if (cancelled || node.type !== 'file') return;
+        const cacheKey = `${node.path}::${node.mtimeMs}`;
         try {
-          updates[node.path] = await onReadPreview(node.path);
+          updates[cacheKey] = await onReadPreview(node.path);
         } catch {
-          updates[node.path] = '';
+          updates[cacheKey] = '';
         }
       }
       if (!cancelled && Object.keys(updates).length > 0) {
@@ -387,9 +379,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   );
                 }
 
-                const raw = previews[node.path] || '';
+                const raw = previews[`${node.path}::${node.mtimeMs}`] || '';
                 const kind = detectKind(node.name, raw);
-                const excerpt = cleanExcerpt(raw);
                 const starred = bookmarks.includes(node.path);
 
                 return (
@@ -425,6 +416,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <TableIcon size={11} />
                         ) : kind === 'moodboard' ? (
                           <MoodboardIcon size={11} />
+                        ) : kind === 'reader' ? (
+                          <BookOpenIcon size={11} />
                         ) : (
                           <FileTextIcon size={11} />
                         )}
@@ -435,47 +428,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="potion-craft-preview">
-                      {kind === 'whiteboard' ? (
-                        <div className="potion-craft-visual is-board">
-                          <WhiteboardIcon size={24} />
-                          <span>Whiteboard Canvas</span>
-                        </div>
-                      ) : kind === 'moodboard' ? (
-                        <div className="potion-craft-visual is-board">
-                          <MoodboardIcon size={24} />
-                          <span>Moodboard</span>
-                        </div>
-                      ) : kind === 'reader' ? (
-                        <div className="potion-craft-visual is-board">
-                          <BookOpenIcon size={24} />
-                          <span>Reader</span>
-                        </div>
-                      ) : kind === 'database' ? (
-                        <div className="potion-craft-visual is-db">
-                          <div className="potion-mini-table">
-                            <div className="potion-mini-row is-head">
-                              <span />
-                              <span />
-                              <span />
-                            </div>
-                            <div className="potion-mini-row">
-                              <span />
-                              <span />
-                              <span />
-                            </div>
-                            <div className="potion-mini-row">
-                              <span />
-                              <span />
-                              <span />
-                            </div>
-                          </div>
-                        </div>
-                      ) : excerpt ? (
-                        <p className="potion-craft-excerpt">{excerpt}</p>
-                      ) : (
-                        <p className="potion-craft-excerpt is-empty">Empty note — click to write…</p>
-                      )}
+                    <div className={`potion-craft-preview is-${kind}`}>
+                      <DocCardSnapshot raw={raw} />
                     </div>
                   </button>
                 );
@@ -500,7 +454,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     </button>
                   );
                 }
-                const kind = detectKind(node.name, previews[node.path]);
+                const kind = detectKind(node.name, previews[`${node.path}::${node.mtimeMs}`]);
                 return (
                   <button
                     key={node.path}
