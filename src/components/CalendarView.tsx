@@ -29,6 +29,21 @@ const CATEGORIES: { id: string; label: string; color: CalendarColor; hex: string
   { id: 'meetings', label: 'Meetings', color: 'violet', hex: '#8b5cf6' },
 ];
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 7); // 7 AM .. 10 PM
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -62,12 +77,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 }) => {
   const todayIso = toIsoDate(new Date());
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
-  const [visibleCats, setVisibleCats] = useState<Record<string, boolean>>({
-    work: true,
-    focus: true,
-    personal: true,
-    meetings: true,
-  });
 
   const [draftSlot, setDraftSlot] = useState<{ date: string; hour: number } | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
@@ -85,29 +94,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     [monday]
   );
 
-  // Mini month calendar days
-  const miniMonthDays = useMemo(() => {
-    const first = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-    const startOffset = (first.getDay() + 6) % 7; // Monday = 0
-    const start = new Date(first);
-    start.setDate(first.getDate() - startOffset);
-    return Array.from({ length: 42 }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      return {
-        date: d,
-        iso: toIsoDate(d),
-        inMonth: d.getMonth() === anchorDate.getMonth(),
-      };
-    });
-  }, [anchorDate]);
-
   const spaceEvents = useMemo(
-    () =>
-      events.filter(
-        (ev) => ev.spaceId === space.id && visibleCats[ev.category] !== false
-      ),
-    [events, space.id, visibleCats]
+    () => events.filter((ev) => ev.spaceId === space.id),
+    [events, space.id]
   );
 
   const shiftWeek = (deltaWeeks: number) => {
@@ -116,9 +105,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setAnchorDate(next);
   };
 
-  const shiftMonth = (deltaMonths: number) => {
+  const setMonth = (monthIndex: number) => {
     const next = new Date(anchorDate);
-    next.setMonth(next.getMonth() + deltaMonths);
+    next.setDate(1);
+    next.setMonth(monthIndex);
+    setAnchorDate(next);
+  };
+
+  const setYear = (year: number) => {
+    const next = new Date(anchorDate);
+    next.setDate(1);
+    next.setFullYear(year);
     setAnchorDate(next);
   };
 
@@ -155,10 +152,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     [spaceEvents, todayIso]
   );
 
-  const monthHeading = anchorDate.toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
+  const currentYear = anchorDate.getFullYear();
+  const years = useMemo(
+    () => Array.from({ length: 11 }, (_, i) => currentYear - 5 + i),
+    [currentYear]
+  );
 
   const now = new Date();
   const currentHourFloat = now.getHours() + now.getMinutes() / 60;
@@ -167,82 +165,38 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <main className="potion-workspace potion-cal-workspace">
-      {/* Left Cron Mini-Calendar & Calendars Rail */}
-      <aside className="potion-cal-left">
-        <div className="potion-mini-cal-head">
-          <span>
-            {anchorDate.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
-          </span>
-          <div style={{ display: 'flex', gap: 2 }}>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              style={{ width: 22, height: 22 }}
-              onClick={() => shiftMonth(-1)}
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              className="potion-icon-btn"
-              style={{ width: 22, height: 22 }}
-              onClick={() => shiftMonth(1)}
-            >
-              ›
-            </button>
-          </div>
-        </div>
-
-        <div className="potion-mini-cal-grid">
-          {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
-            <span key={d} className="potion-mini-cal-dow">
-              {d}
-            </span>
-          ))}
-          {miniMonthDays.map((d) => {
-            const isToday = d.iso === todayIso;
-            const isSelectedWeek = weekDays.some((w) => w.iso === d.iso);
-            return (
-              <button
-                key={d.iso}
-                type="button"
-                className={`potion-mini-cal-day${d.inMonth ? '' : ' is-out'}${
-                  isToday ? ' is-today' : ''
-                }${isSelectedWeek && !isToday ? ' is-week' : ''}`}
-                onClick={() => setAnchorDate(d.date)}
-              >
-                {d.date.getDate()}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="potion-sidebar-divider" style={{ margin: '14px 0' }} />
-
-        <div className="potion-section-header" style={{ padding: '0 4px 6px' }}>
-          <span>{space.name} Calendars</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {CATEGORIES.map((cat) => (
-            <label key={cat.id} className="potion-cal-cat-row">
-              <input
-                type="checkbox"
-                checked={visibleCats[cat.id] !== false}
-                onChange={() =>
-                  setVisibleCats((prev) => ({ ...prev, [cat.id]: !prev[cat.id] }))
-                }
-              />
-              <span className="potion-folder-dot" style={{ background: cat.hex }} />
-              <span>{cat.label}</span>
-            </label>
-          ))}
-        </div>
-      </aside>
-
-      {/* Center Cron Weekly Time-Grid */}
+      {/* Main Weekly Time-Grid */}
       <section className="potion-cal-main">
         <div className="potion-cal-topbar">
-          <h2 className="potion-cal-month-title">{monthHeading}</h2>
+          {/* Quick Month & Year Dropdown Navigators */}
+          <div className="potion-cal-picker-group">
+            <select
+              className="potion-cal-select"
+              value={anchorDate.getMonth()}
+              aria-label="Select month"
+              onChange={(e) => setMonth(Number(e.target.value))}
+            >
+              {MONTHS.map((m, idx) => (
+                <option key={m} value={idx}>
+                  {m}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="potion-cal-select"
+              value={currentYear}
+              aria-label="Select year"
+              onChange={(e) => setYear(Number(e.target.value))}
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               type="button"
@@ -296,7 +250,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {/* Scrollable Hourly Grid */}
         <div className="potion-cal-grid-scroll">
           <div className="potion-cal-grid-inner">
-            {/* Time Gutter */}
             <div className="potion-cal-gutter">
               {HOURS.map((h) => (
                 <div key={h} className="potion-cal-hour-label">
@@ -305,7 +258,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               ))}
             </div>
 
-            {/* 7 Day Columns */}
             {weekDays.map((day) => {
               const dayEvents = spaceEvents.filter((ev) => ev.date === day.iso);
               const isToday = day.iso === todayIso;
@@ -360,7 +312,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </section>
 
-      {/* Right Cron Context Panel */}
+      {/* Right Context Panel */}
       <aside className="potion-cal-right">
         <div className="potion-inspector-section">
           <h4>Today’s Schedule</h4>
@@ -413,19 +365,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </aside>
 
-      {/* New Event Modal */}
+      {/* New Event Modal (Properly Sized Inputs) */}
       {draftSlot && (
         <div className="potion-modal-backdrop" onClick={() => setDraftSlot(null)}>
           <form
             className="potion-modal"
-            style={{ maxWidth: 400 }}
+            style={{ maxWidth: 420 }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleCreateEvent}
           >
             <div className="potion-modal-header">
               <div>
-                <div style={{ fontSize: 14.5, fontWeight: 700 }}>Schedule Event</div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>Schedule Event</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {draftSlot.date} · {formatHour(draftSlot.hour)}
                 </div>
               </div>
@@ -441,14 +393,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <input
                 type="text"
                 autoFocus
-                className="potion-settings-search"
+                className="potion-modal-input"
                 placeholder="Event title…"
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <select
-                  className="potion-home-select"
+                  className="potion-modal-select"
                   value={draftCategory}
                   onChange={(e) => setDraftCategory(e.target.value)}
                 >
@@ -459,7 +411,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   ))}
                 </select>
                 <select
-                  className="potion-home-select"
+                  className="potion-modal-select"
                   value={draftDuration}
                   onChange={(e) => setDraftDuration(Number(e.target.value))}
                 >

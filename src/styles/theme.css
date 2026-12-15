@@ -2973,6 +2973,72 @@ html, body, #root {
 
 .potion-settings-search:focus { border-color: var(--accent); }
 
+.potion-modal-input,
+.potion-modal-select {
+  width: 100%;
+  height: 38px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 130ms ease, box-shadow 130ms ease;
+}
+
+.potion-modal-input:focus,
+.potion-modal-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.potion-cal-picker-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.potion-cal-select {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  font-family: var(--font-display);
+  cursor: pointer;
+  outline: none;
+}
+
+.potion-cal-select:hover,
+.potion-cal-select:focus {
+  border-color: var(--border-strong);
+}
+
+.potion-kanban-empty-btn {
+  width: 100%;
+  padding: 28px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.potion-kanban-empty-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
 .potion-block-group {
   display: flex;
   flex-direction: column;

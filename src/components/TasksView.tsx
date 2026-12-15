@@ -157,46 +157,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
   return (
     <main className="potion-workspace">
       <div className="potion-tasks-wrap">
-        {/* Top Weihu-Style Board Header */}
-        <div className="potion-tasks-header">
-          <div>
-            <div className="potion-tasks-month">{monthLabel}</div>
-            <div className="potion-tasks-date">Today is {dateLabel}</div>
-          </div>
-
-          <div className="potion-tasks-board-label">
-            <strong>Board</strong>
-            <span style={{ color: 'var(--text-muted)' }}>— {space.name} Tasks</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {allTags.length > 0 && (
-              <select
-                className="potion-home-select"
-                value={filterTag}
-                onChange={(e) => setFilterTag(e.target.value)}
-                aria-label="Filter tasks by tag"
-              >
-                <option value="">All tags</option>
-                {allTags.map((tag) => (
-                  <option key={tag} value={tag}>
-                    #{tag}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button
-              type="button"
-              className="potion-btn-primary"
-              style={{ height: 34, fontSize: 12.5 }}
-              onClick={() => setCreatingCol('todo')}
-            >
-              <PlusIcon size={14} /> Create task
-            </button>
-          </div>
-        </div>
-
-        {/* 4-Column Kanban Grid */}
+        {/* 4-Column Kanban Grid (click any column box or + to add a task) */}
         <div className="potion-kanban-grid">
           {COLUMNS.map((col) => {
             const colTasks = spaceTasks.filter((t) => t.column === col.id);
@@ -229,88 +190,101 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
 
                 <div className="potion-kanban-cards">
                   {colTasks.length === 0 ? (
-                    <div className="potion-kanban-empty">Drop a task here or click +</div>
+                    <button
+                      type="button"
+                      className="potion-kanban-empty-btn"
+                      onClick={() => setCreatingCol(col.id)}
+                    >
+                      + Click to add task
+                    </button>
                   ) : (
-                    colTasks.map((task) => {
-                      const filledDots = Math.round(task.progress / 10);
-                      return (
-                        <div
-                          key={task.id}
-                          draggable
-                          onDragStart={() => setDraggedId(task.id)}
-                          onDragEnd={() => setDraggedId(null)}
-                          className={`potion-task-card tint-${task.tint}`}
-                        >
-                          <div className="potion-task-card-top">
-                            <div className="potion-task-tags">
-                              {task.tags.map((tag) => (
-                                <span key={tag} className="potion-task-tag">
-                                  #{tag}
-                                </span>
-                              ))}
-                            </div>
-                            <button
-                              type="button"
-                              className="potion-task-del"
-                              title="Delete task"
-                              onClick={() => deleteTask(task.id)}
-                            >
-                              <CloseIcon size={11} />
-                            </button>
-                          </div>
-
-                          <div className="potion-task-title">{task.title}</div>
-                          {task.note && <div className="potion-task-note">{task.note}</div>}
-
-                          {/* Subtasks */}
-                          {task.subtasks.length > 0 && (
-                            <div className="potion-task-subtasks">
-                              {task.subtasks.map((s) => (
-                                <label key={s.id} className="potion-task-subitem">
-                                  <input
-                                    type="checkbox"
-                                    checked={s.done}
-                                    onChange={() => toggleSubtask(task.id, s.id)}
-                                  />
-                                  <span className={s.done ? 'is-done' : ''}>{s.text}</span>
-                                </label>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Quick add subtask */}
-                          <input
-                            type="text"
-                            className="potion-task-sub-input"
-                            placeholder="+ Add checklist item…"
-                            value={subtaskDrafts[task.id] || ''}
-                            onChange={(e) =>
-                              setSubtaskDrafts((p) => ({ ...p, [task.id]: e.target.value }))
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') addSubtask(task.id);
-                            }}
-                          />
-
-                          {/* Dotted Progress Bar (Signature Weihu Style) */}
-                          <div className="potion-task-progress-head">
-                            <span>Progress</span>
-                            <span>{task.progress}%</span>
-                          </div>
-                          <div className="potion-task-dots" aria-label={`Progress ${task.progress}%`}>
-                            {Array.from({ length: 10 }, (_, idx) => (
+                    <>
+                      {colTasks.map((task) => {
+                        const filledDots = Math.round(task.progress / 10);
+                        return (
+                          <div
+                            key={task.id}
+                            draggable
+                            onDragStart={() => setDraggedId(task.id)}
+                            onDragEnd={() => setDraggedId(null)}
+                            className={`potion-task-card tint-${task.tint}`}
+                          >
+                            <div className="potion-task-card-top">
+                              <div className="potion-task-tags">
+                                {task.tags.map((tag) => (
+                                  <span key={tag} className="potion-task-tag">
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
                               <button
-                                key={idx}
                                 type="button"
-                                className={`potion-task-dot${idx < filledDots ? ' is-filled' : ''}`}
-                                title={`Set ${(idx + 1) * 10}%`}
-                                onClick={() => setTaskProgress(task.id, (idx + 1) * 10)}
-                              />
-                            ))}
+                                className="potion-task-del"
+                                title="Delete task"
+                                onClick={() => deleteTask(task.id)}
+                              >
+                                <CloseIcon size={11} />
+                              </button>
+                            </div>
+
+                            <div className="potion-task-title">{task.title}</div>
+                            {task.note && <div className="potion-task-note">{task.note}</div>}
+
+                            {task.subtasks.length > 0 && (
+                              <div className="potion-task-subtasks">
+                                {task.subtasks.map((s) => (
+                                  <label key={s.id} className="potion-task-subitem">
+                                    <input
+                                      type="checkbox"
+                                      checked={s.done}
+                                      onChange={() => toggleSubtask(task.id, s.id)}
+                                    />
+                                    <span className={s.done ? 'is-done' : ''}>{s.text}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            )}
+
+                            <input
+                              type="text"
+                              className="potion-task-sub-input"
+                              placeholder="+ Add checklist item…"
+                              value={subtaskDrafts[task.id] || ''}
+                              onChange={(e) =>
+                                setSubtaskDrafts((p) => ({ ...p, [task.id]: e.target.value }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') addSubtask(task.id);
+                              }}
+                            />
+
+                            <div className="potion-task-progress-head">
+                              <span>Progress</span>
+                              <span>{task.progress}%</span>
+                            </div>
+                            <div className="potion-task-dots" aria-label={`Progress ${task.progress}%`}>
+                              {Array.from({ length: 10 }, (_, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  className={`potion-task-dot${idx < filledDots ? ' is-filled' : ''}`}
+                                  title={`Set ${(idx + 1) * 10}%`}
+                                  onClick={() => setTaskProgress(task.id, (idx + 1) * 10)}
+                                />
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
+                        );
+                      })}
+                      <button
+                        type="button"
+                        className="potion-kanban-empty-btn"
+                        style={{ padding: '10px 12px' }}
+                        onClick={() => setCreatingCol(col.id)}
+                      >
+                        + Add task
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -319,7 +293,7 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
         </div>
       </div>
 
-      {/* Create Task Glass Modal */}
+      {/* Create Task Glass Modal (Properly Sized Textboxes) */}
       {creatingCol && (
         <div className="potion-modal-backdrop" onClick={() => setCreatingCol(null)}>
           <form
@@ -342,30 +316,30 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
               <input
                 type="text"
                 autoFocus
-                className="potion-settings-search"
+                className="potion-modal-input"
                 placeholder="Task title…"
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
               />
               <input
                 type="text"
-                className="potion-settings-search"
+                className="potion-modal-input"
                 placeholder="Short note (optional)…"
                 value={draftNote}
                 onChange={(e) => setDraftNote(e.target.value)}
               />
               <input
                 type="text"
-                className="potion-settings-search"
+                className="potion-modal-input"
                 placeholder="Tags (comma-separated, e.g. design, client)…"
                 value={draftTags}
                 onChange={(e) => setDraftTags(e.target.value)}
               />
               <div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 6 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
                   Card color
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 9 }}>
                   {TINTS.map((tint) => (
                     <button
                       key={tint}
