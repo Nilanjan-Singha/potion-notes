@@ -644,6 +644,11 @@ ipcMain.handle('potion:reveal-in-explorer', (_event, targetPath) => {
   }
 });
 
+ipcMain.handle('potion:fetch-metadata', async (_event, rawUrl) => {
+  const { fetchLinkMetadata } = await import('../server/metadataEngine.mjs');
+  return fetchLinkMetadata(rawUrl);
+});
+
 ipcMain.handle('potion:window-control', (_event, action) => {
   if (!mainWindow) return { maximized: false };
   if (action === 'minimize') mainWindow.minimize();

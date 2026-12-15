@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "dev:electron": "node scripts/dev-electron.mjs",
+    "server:meta": "node server/metadataServer.mjs",
     "build:renderer": "tsc -b && vite build",
     "build": "npm run build:renderer",
     "start": "npm run build:renderer && electron .",
@@ -37,6 +38,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "server/**/*",
       "build/icon.png",
       "!node_modules/**/*"
     ],

@@ -16,6 +16,21 @@ export type WorkspaceView =
   | 'deleted'
   | 'editor';
 
+export interface LinkMetadata {
+  url: string;
+  platform: 'web' | 'x' | 'youtube' | 'github' | 'reddit' | 'instagram' | 'linkedin' | 'figma' | 'image';
+  title: string;
+  description: string;
+  author: string;
+  image: string;
+  favicon: string;
+  siteName: string;
+  extra?: {
+    language?: string;
+    stars?: number;
+  };
+}
+
 export interface LibraryItem {
   path: string;
   name: string;
@@ -176,6 +191,7 @@ export interface PotionAPI {
   emptyTrash: () => Promise<{ ok: boolean }>;
   searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
   revealInExplorer: (targetPath: string) => Promise<void>;
+  fetchMetadata: (url: string) => Promise<LinkMetadata>;
   windowControl: (action: 'minimize' | 'maximize' | 'close') => Promise<{ maximized: boolean }>;
   onWindowState: (callback: (state: { maximized: boolean }) => void) => () => void;
 }

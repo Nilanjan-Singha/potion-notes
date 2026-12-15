@@ -555,6 +555,12 @@ export function createWebAdapter(): PotionAPI {
       // No-op in web preview mode
     },
 
+    async fetchMetadata(url) {
+      const res = await fetch(`/api/metadata?url=${encodeURIComponent(url)}`);
+      if (!res.ok) throw new Error('Failed to fetch metadata');
+      return res.json();
+    },
+
     async windowControl() {
       return { maximized: false };
     },
