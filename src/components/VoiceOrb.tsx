@@ -13,19 +13,6 @@ interface VoiceOrbProps {
 
 type OrbState = 'idle' | 'listening' | 'transcribing';
 
-// 5x5 Nothing dot-matrix coordinates (distance from center for audio-reactive ripple)
-const MATRIX_DOTS = Array.from({ length: 25 }, (_, i) => {
-  const row = Math.floor(i / 5);
-  const col = i % 5;
-  const dist = Math.hypot(row - 2, col - 2);
-  // Subtle mic/orb glyph shape in idle state
-  const isIdleCore =
-    (col === 2 && row >= 1 && row <= 3) ||
-    (row === 2 && (col === 1 || col === 3)) ||
-    (row === 1 && (col === 1 || col === 3));
-  return { i, row, col, dist, isIdleCore };
-});
-
 interface SpeechRecognitionLike {
   continuous: boolean;
   interimResults: boolean;
@@ -47,12 +34,13 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   onOpenVoiceSettings,
 }) => {
   const [orbState, setOrbState] = useState<OrbState>('idle');
-  const [audioLevel, setAudioLevel] = useState(0);
   const [interimText, setInterimText] = useState('');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [lastClip, setLastClip] = useState('');
 
+  const orbCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const audioLevelRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -61,6 +49,92 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const transcriptAccRef = useRef('');
+
+  // Render the Nothing OS halftone concentric dot-matrix orb on HiDPI canvas
+  useEffect(() => {
+    const canvas = orbCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = 60;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let animId = 0;
+    let phase = 0;
+
+    const draw = () => {
+      const level = audioLevelRef.current;
+      phase += orbState === 'listening' ? 0.09 + level * 0.14 : orbState === 'transcribing' ? 0.11 : 0.025;
+
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = size / 2 - 1.5;
+
+      // Pure matte black circular background
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+      ctx.fillStyle = '#050507';
+      ctx.fill();
+
+      // Halftone square-grid dots modulated by concentric Gaussian ring wave
+      const step = 3.1;
+      const baseRingR =
+        orbState === 'listening'
+          ? 0.42 + level * 0.2 + Math.sin(phase) * 0.05
+          : orbState === 'transcribing'
+          ? 0.25 + ((phase * 0.18) % 0.65)
+          : 0.44 + Math.sin(phase) * 0.035;
+      const ringWidth = orbState === 'listening' ? 0.14 + level * 0.06 : 0.13;
+
+      for (let y = step / 2; y < size; y += step) {
+        for (let x = step / 2; x < size; x += step) {
+          const dist = Math.hypot(x - cx, y - cy);
+          const norm = dist / maxR;
+          if (norm > 0.96) continue;
+
+          // Gaussian ring intensity (exact halftone wave falloff)
+          const delta = norm - baseRingR;
+          const ringGlow = Math.exp(-(delta * delta) / (2 * ringWidth * ringWidth));
+          // Secondary subtle outer ripple
+          const outerFalloff = Math.max(0, 1 - norm) * 0.28;
+          const intensity = Math.min(1, ringGlow * 1.08 + outerFalloff * 0.55);
+
+          if (intensity < 0.06) continue;
+          const dotR = intensity * (step * 0.56);
+
+          ctx.beginPath();
+          ctx.arc(x, y, dotR, 0, Math.PI * 2);
+          ctx.fillStyle =
+            orbState === 'listening' && ringGlow > 0.72
+              ? `rgba(255, ${Math.round(255 - level * 140)}, ${Math.round(255 - level * 140)}, ${0.4 + intensity * 0.6})`
+              : `rgba(255, 255, 255, ${0.22 + intensity * 0.78})`;
+          ctx.fill();
+        }
+      }
+
+      // Centered core orb dot (soft neutral grey when idle, Nothing Red when recording)
+      const coreR = orbState === 'listening' ? 4.4 + level * 2.2 : 4.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      ctx.fillStyle =
+        orbState === 'listening'
+          ? '#ff2d2d'
+          : orbState === 'transcribing'
+          ? '#d9a441'
+          : 'rgba(158, 162, 172, 0.82)';
+      ctx.fill();
+
+      animId = requestAnimationFrame(draw);
+    };
+
+    animId = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(animId);
+  }, [orbState]);
 
   const cleanupAudioMeter = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -75,7 +149,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
-    setAudioLevel(0);
+    audioLevelRef.current = 0;
   };
 
   useEffect(() => {
@@ -112,7 +186,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
           let sum = 0;
           for (let i = 0; i < data.length; i += 1) sum += data[i];
           const avg = sum / data.length / 255;
-          setAudioLevel(Math.min(1, avg * 2.2));
+          audioLevelRef.current = Math.min(1, avg * 2.4);
           rafRef.current = requestAnimationFrame(tick);
         };
         rafRef.current = requestAnimationFrame(tick);
@@ -366,7 +440,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
         </div>
       )}
 
-      {/* Nothing OS Pixel Dot-Matrix Voice Orb */}
+      {/* Nothing OS Halftone Concentric Dot-Matrix Voice Orb */}
       <button
         type="button"
         className={`potion-voice-orb is-${orbState}`}
@@ -380,26 +454,7 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
         aria-label="Voice Dictation Orb"
         onClick={handleOrbClick}
       >
-        <span className="potion-voice-ring" />
-        <span className="potion-voice-matrix" aria-hidden="true">
-          {MATRIX_DOTS.map((d) => {
-            const activeThreshold = 2.9 - audioLevel * 2.6;
-            const lit =
-              orbState === 'listening'
-                ? d.dist <= activeThreshold || (d.row === 2 && d.col === 2)
-                : orbState === 'transcribing'
-                ? (d.row + d.col) % 2 === 0
-                : d.isIdleCore;
-            return (
-              <span
-                key={d.i}
-                className={`potion-voice-dot${lit ? ' is-lit' : ''}${
-                  orbState === 'listening' && d.dist < 1.5 ? ' is-hot' : ''
-                }`}
-              />
-            );
-          })}
-        </span>
+        <canvas ref={orbCanvasRef} className="potion-voice-canvas" />
       </button>
     </div>
   );
