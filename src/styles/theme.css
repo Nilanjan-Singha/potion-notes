@@ -1980,6 +1980,11 @@ html, body, #root {
   cursor: pointer;
 }
 
+.potion-home-select option {
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+}
+
 .potion-home-filters {
   display: flex;
   align-items: center;
@@ -5680,6 +5685,32 @@ html, body, #root {
 
 .potion-kb-topbar {
   gap: 10px;
+}
+
+.potion-wb-title-input {
+  flex: 1;
+  min-width: 120px;
+  max-width: 340px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 650;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.potion-wb-title-input:hover {
+  background: var(--bg-hover);
+}
+
+.potion-wb-title-input:focus {
+  background: var(--bg-input);
+  border-color: var(--accent);
 }
 
 .potion-kb-controls {
