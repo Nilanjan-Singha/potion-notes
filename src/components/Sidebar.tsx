@@ -108,15 +108,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     [allFiles]
   );
 
-  const isFolderOpen = (node: VaultNode, depth: number) => {
-    if (node.path in expanded) return expanded[node.path];
-    // Open the first branch by default for instant visual clarity
-    return depth < 2 && node.name.toLowerCase().includes('equal') || node.name.toLowerCase().includes('ux audit');
+  const isFolderOpen = (node: VaultNode) => {
+    return !!expanded[node.path];
   };
 
-  const toggleFolder = (node: VaultNode, depth: number) => {
-    const currentlyOpen = isFolderOpen(node, depth);
-    setExpanded((prev) => ({ ...prev, [node.path]: !currentlyOpen }));
+  const toggleFolder = (node: VaultNode) => {
+    setExpanded((prev) => ({ ...prev, [node.path]: !prev[node.path] }));
   };
 
   const startRename = (node: VaultNode) => {
@@ -142,13 +139,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       const padLeft = 8 + depth * 13;
 
       if (node.type === 'folder') {
-        const isOpen = isFolderOpen(node, depth);
+        const isOpen = isFolderOpen(node);
         return (
           <React.Fragment key={node.path}>
             <div
               className="potion-tree-row"
               style={{ paddingLeft: padLeft }}
-              onClick={() => toggleFolder(node, depth)}
+              onClick={() => toggleFolder(node)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setContextMenu({ x: e.clientX, y: e.clientY, node });

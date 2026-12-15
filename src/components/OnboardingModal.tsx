@@ -33,13 +33,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onFinish,
 }) => {
   const [step, setStep] = useState<0 | 1 | 2>(0);
-  const [seedStarter, setSeedStarter] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const handleChoose = async () => {
     setBusy(true);
     try {
-      await onSelectFolder(seedStarter);
+      await onSelectFolder(false);
     } finally {
       setBusy(false);
     }
@@ -48,7 +47,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const handleDefault = async () => {
     setBusy(true);
     try {
-      await onUseDefaultFolder(seedStarter);
+      await onUseDefaultFolder(false);
     } finally {
       setBusy(false);
     }
@@ -181,25 +180,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   Use Documents/Potion Vault
                 </button>
               </div>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 12.5,
-                  color: 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  marginTop: 4,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={seedStarter}
-                  onChange={(e) => setSeedStarter(e.target.checked)}
-                />
-                Create starter folders (Journal, Projects, Reference) & welcome note if folder is empty
-              </label>
             </div>
           )}
 

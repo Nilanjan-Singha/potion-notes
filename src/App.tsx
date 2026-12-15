@@ -35,16 +35,13 @@ const DEFAULT_CONFIG: PotionConfig = {
 
 function findFirstFile(nodes: VaultNode[]): string | null {
   for (const node of nodes) {
-    if (node.type === 'file' && /essentials of navigation/i.test(node.name)) return node.path;
+    if (node.type === 'file') return node.path;
   }
   for (const node of nodes) {
     if (node.type === 'folder') {
       const found = findFirstFile(node.children);
       if (found) return found;
     }
-  }
-  for (const node of nodes) {
-    if (node.type === 'file') return node.path;
   }
   return null;
 }

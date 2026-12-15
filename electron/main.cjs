@@ -299,22 +299,15 @@ ipcMain.handle('potion:select-vault', async (_event, options = {}) => {
   }
 
   const vaultPath = result.filePaths[0];
-  if (options.seedStarter) {
-    await seedStarterVault(vaultPath);
-  }
-
   const cfg = readConfigSync();
   const recent = [vaultPath, ...(cfg.recentVaults || []).filter((p) => p !== vaultPath)].slice(0, 6);
   const next = writeConfigSync({ vaultPath, recentVaults: recent });
   return { vaultPath, config: next };
 });
 
-ipcMain.handle('potion:use-default-vault', async (_event, { seedStarter = true } = {}) => {
+ipcMain.handle('potion:use-default-vault', async () => {
   const vaultPath = path.join(os.homedir(), 'Documents', 'Potion Vault');
   await fsp.mkdir(vaultPath, { recursive: true });
-  if (seedStarter) {
-    await seedStarterVault(vaultPath);
-  }
   const cfg = readConfigSync();
   const recent = [vaultPath, ...(cfg.recentVaults || []).filter((p) => p !== vaultPath)].slice(0, 6);
   const next = writeConfigSync({ vaultPath, recentVaults: recent });

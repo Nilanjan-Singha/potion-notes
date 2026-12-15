@@ -19,11 +19,11 @@ import type {
   VaultNode,
 } from '../types';
 
-const STORAGE_KEY = 'potion_web_vault_v2';
+const STORAGE_KEY = 'potion_web_vault_v3';
 
 interface WebVaultState {
   config: PotionConfig;
-  folders: string[]; // relative folder paths e.g. "Equal. Product Design Agency/UX audit & Nav Architecture"
+  folders: string[];
   files: Record<
     string,
     {
@@ -35,18 +35,8 @@ interface WebVaultState {
   >;
 }
 
-const NOW = Date.now();
-const HOUR = 3600 * 1000;
-const DAY = 24 * HOUR;
-
-function createSeedState(): WebVaultState {
-  const vaultPath = 'Potion Web Vault';
-  const defaultNavPath =
-    `${vaultPath}/Equal. Product Design Agency/UX audit & Nav Architecture/The Essentials of Navigation Architecture.md`;
-  const fav1 = `${vaultPath}/Design inspiration/How to work with Design systems.md`;
-  const fav2 = `${vaultPath}/Something to read/Typography. Chapter 1. Lesson 3.md`;
-  const fav3 = `${vaultPath}/Personal stuff/Technical task for UX Designer.md`;
-
+function createEmptyState(): WebVaultState {
+  const vaultPath = 'My Workspace';
   return {
     config: {
       vaultPath,
@@ -56,113 +46,10 @@ function createSeedState(): WebVaultState {
       font: 'sans',
       measure: 'standard',
       glassIntensity: 'medium',
-      bookmarks: [fav1, fav2, fav3],
+      bookmarks: [],
     },
-    folders: [
-      'Equal. Product Design Agency',
-      'Equal. Product Design Agency/Estimate. OlderVoid team',
-      'Equal. Product Design Agency/UX audit & Nav Architecture',
-      'Personal stuff',
-      'Design inspiration',
-      'Something to read',
-      'Draft',
-    ],
-    files: {
-      [defaultNavPath]: {
-        birthtimeMs: NOW - 2 * DAY,
-        mtimeMs: NOW - 12 * HOUR,
-        content: `---
-tags: [Design Thinking, UI/UX Design]
----
-
-> In the ever-evolving landscape of digital design, navigation architecture stands as a cornerstone of user experience (UX). It is the blueprint that guides users through an application or website, ensuring that they can find information quickly and efficiently.
-
-## What is Navigation Architecture?
-
-Navigation architecture refers to the structure and organization of a website or application's navigation system. It encompasses the hierarchy of content, the placement of navigational elements, and the pathways that users take to access different sections of the digital product. Effective navigation architecture is crucial for enhancing usability and improving the overall user experience.
-
-## Why is Navigation Architecture Important?
-
-1. **User Experience:** Good navigation architecture ensures that users can find what they are looking for without frustration. It reduces the *cognitive load* and makes the interaction with the digital product intuitive and enjoyable.
-2. **Engagement and Retention:** When users can navigate easily, they are more likely to stay longer, explore more content, and return in the future. Poor navigation, on the other hand, can lead to higher bounce rates and lower user retention.
-3. **Discoverability:** Clear hierarchy paired with fast search and Obsidian-style tabs lets power users move effortlessly between deep folders and quick notes.
-`,
-      },
-      [`${vaultPath}/Equal. Product Design Agency/UX audit & Nav Architecture/UX audit.md`]: {
-        birthtimeMs: NOW - 4 * DAY,
-        mtimeMs: NOW - 18 * HOUR,
-        content: `---
-tags: [UX Audit, Research]
----
-
-## Key Audit Findings
-
-- Consolidate primary navigation into 4 clear top-level sections.
-- Introduce instant keyboard search (\`Ctrl+F\`) and recent notes (\`Ctrl+R\`).
-- Preserve reading focus with a dedicated **Preview** mode toggle (\`Ctrl+E\`).
-`,
-      },
-      [`${vaultPath}/Equal. Product Design Agency/Dribbble shots.md`]: {
-        birthtimeMs: NOW - 5 * DAY,
-        mtimeMs: NOW - 2 * DAY,
-        content: `---
-tags: [Visual, Inspiration]
----
-
-## Visual Direction Notes
-
-- Deep obsidian matte surfaces with subtle liquid-glass translucency on sidebars.
-- Warm amber callout accents for key insights and highlights.
-- Crisp 1px hairline borders that separate structure without visual noise.
-`,
-      },
-      [fav1]: {
-        birthtimeMs: NOW - 6 * DAY,
-        mtimeMs: NOW - 1 * DAY,
-        content: `---
-tags: [Design Systems]
----
-
-## Core Token Architecture
-
-Keep spacing, elevation, and typography tokens minimal so components stay lightweight and consistent across desktop and web previews.
-`,
-      },
-      [fav2]: {
-        birthtimeMs: NOW - 7 * DAY,
-        mtimeMs: NOW - 3 * DAY,
-        content: `---
-tags: [Typography]
----
-
-## Rhythm & Measure
-
-Optimal reading measure lives between 65 and 75 characters per line, paired with generous line height (1.7+) and crisp contrast.
-`,
-      },
-      [fav3]: {
-        birthtimeMs: NOW - 3 * DAY,
-        mtimeMs: NOW - 8 * HOUR,
-        content: `---
-tags: [Hiring, UX]
----
-
-## Take-home Prompt
-
-Design a calm, local-first notes application that combines editorial clarity with power-user tabs and keyboard navigation.
-`,
-      },
-      [`${vaultPath}/Draft/Untitled Architecture Draft.md`]: {
-        birthtimeMs: NOW - 1 * DAY,
-        mtimeMs: NOW - 3 * HOUR,
-        content: `---
-tags: [Draft]
----
-
-Quick rough notes on plugin architecture and local Markdown sync.
-`,
-      },
-    },
+    folders: [],
+    files: {},
   };
 }
 
@@ -178,9 +65,9 @@ function loadState(): WebVaultState {
   } catch {
     // ignore corrupted local storage
   }
-  const seeded = createSeedState();
-  saveState(seeded);
-  return seeded;
+  const fresh = createEmptyState();
+  saveState(fresh);
+  return fresh;
 }
 
 function saveState(state: WebVaultState): void {
