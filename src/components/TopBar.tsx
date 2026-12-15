@@ -20,6 +20,7 @@ import {
   GridIcon,
   HeadphonesIcon,
   KanbanIcon,
+  MicIcon,
   MoodboardIcon,
   MoreHorizontalIcon,
   PinIcon,
@@ -47,6 +48,8 @@ interface TopBarProps {
   tabs: NoteTab[];
   activeTabPath: string | null;
   maximized: boolean;
+  dictationState?: 'idle' | 'listening' | 'transcribing';
+  onToggleDictation?: () => void;
   onToggleLeft: () => void;
   onToggleRight: () => void;
   onToggleSplit: () => void;
@@ -76,6 +79,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   tabs,
   activeTabPath,
   maximized,
+  dictationState = 'idle',
+  onToggleDictation,
   onToggleLeft,
   onToggleRight,
   onToggleSplit,
@@ -372,6 +377,31 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <BookOpenIcon size={15} />
         </button>
+
+        {onToggleDictation && (
+          <button
+            type="button"
+            className={`potion-icon-btn potion-mic-btn${
+              dictationState === 'listening'
+                ? ' is-recording'
+                : dictationState === 'transcribing'
+                ? ' is-active'
+                : ''
+            }`}
+            title={
+              dictationState === 'listening'
+                ? 'Stop Voice Dictation'
+                : dictationState === 'transcribing'
+                ? 'Transcribing audio…'
+                : 'Start Voice Dictation'
+            }
+            aria-label="Voice Dictation"
+            onClick={onToggleDictation}
+          >
+            <MicIcon size={15} />
+            {dictationState === 'listening' && <span className="potion-mic-rec-dot" />}
+          </button>
+        )}
 
         <button
           ref={ambBtnRef}

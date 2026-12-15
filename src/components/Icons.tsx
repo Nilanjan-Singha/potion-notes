@@ -393,6 +393,14 @@ export const HeadphonesIcon: React.FC<IconProps> = ({ size = 15, className }) =>
   </svg>
 );
 
+export const MicIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="9" y="2.5" width="6" height="11" rx="3" />
+    <path d="M5.5 10.5a6.5 6.5 0 0 0 13 0" />
+    <path d="M12 17v4M9 21h6" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

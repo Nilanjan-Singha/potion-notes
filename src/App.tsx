@@ -62,6 +62,7 @@ import {
   WhiteboardIcon,
 } from './components/Icons';
 import { useFocusTimer } from './hooks/useFocusTimer';
+import { useVoiceDictation } from './hooks/useVoiceDictation';
 import {
   buildDailyJournalNote,
   getLocalDateIso,
@@ -504,6 +505,31 @@ export const App: React.FC = () => {
     },
     [api]
   );
+
+  const voiceDictation = useVoiceDictation({
+    provider: config.voiceProvider || 'browser',
+    elevenLabsKey: config.apiKeys?.elevenLabsKey,
+    language: config.voiceLanguage || 'en-US',
+    hasActiveNote: Boolean(activeView === 'editor' && activeTab && activeTab.kind === 'note'),
+    onDictatedText: (text) => {
+      if (!activeTab || activeTab.kind !== 'note') return;
+      const nextData: EditorJSData = {
+        ...activeTab.data,
+        blocks: [
+          ...(activeTab.data.blocks || []),
+          { type: 'paragraph', data: { text } },
+        ],
+      };
+      setTabs((prev) =>
+        prev.map((t) =>
+          t.path === activeTab.path
+            ? { ...t, data: nextData, dirty: true, dictationRev: (t.dictationRev || 0) + 1 }
+            : t
+        )
+      );
+      scheduleWrite(activeTab.path, () => encodeNoteContent(nextData, activeTab.tags));
+    },
+  });
 
   const handleChangeNoteDataFor = useCallback(
     (targetPath: string, data: EditorJSData, tags: string[]) => {
@@ -1387,6 +1413,8 @@ export const App: React.FC = () => {
         tabs={tabs}
         activeTabPath={activeTabPath}
         maximized={maximized}
+        dictationState={voiceDictation.state}
+        onToggleDictation={voiceDictation.toggle}
         onToggleLeft={() => {
           if (isDockLayout) {
             void updateConfig({ layoutMode: 'classic' });
@@ -2241,30 +2269,17 @@ export const App: React.FC = () => {
       />
 
       <VoiceOrb
-        provider={config.voiceProvider || 'browser'}
-        elevenLabsKey={config.apiKeys?.elevenLabsKey}
-        language={config.voiceLanguage || 'en-US'}
-        hasActiveNote={Boolean(activeView === 'editor' && activeTab && activeTab.kind === 'note')}
         aiOpen={showAiChat}
         onToggleAi={() => setShowAiChat((v) => !v)}
-        onDictatedText={(text) => {
-          if (!activeTab || activeTab.kind !== 'note') return;
-          const nextData: EditorJSData = {
-            ...activeTab.data,
-            blocks: [
-              ...(activeTab.data.blocks || []),
-              { type: 'paragraph', data: { text } },
-            ],
-          };
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.path === activeTab.path
-                ? { ...t, data: nextData, dirty: true, dictationRev: (t.dictationRev || 0) + 1 }
-                : t
-            )
-          );
-          scheduleWrite(activeTab.path, () => encodeNoteContent(nextData, activeTab.tags));
-        }}
+        dictationState={voiceDictation.state}
+        dictationProvider={config.voiceProvider || 'browser'}
+        dictationClock={voiceDictation.clockStr}
+        dictationInterim={voiceDictation.interimText}
+        dictationError={voiceDictation.errorMsg}
+        dictationClip={voiceDictation.lastClip}
+        onClearDictationError={voiceDictation.clearError}
+        onClearDictationClip={voiceDictation.clearClip}
+        onStopDictation={voiceDictation.toggle}
         onCreateVoiceNote={(text) => {
           const title = `Voice Note ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).replace(/:/g, '-')}`;
           void handleCreateNote(null, title, {
