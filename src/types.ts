@@ -48,6 +48,10 @@ export interface ReaderSceneData {
   blocks?: ReaderBlock[];
   pdfName?: string;
   pdfDataUrl?: string;
+  pdfStorageKey?: string;
+  pdfLocalPath?: string;
+  pdfPage?: number;
+  articleScrollTop?: number;
   highlights: ReaderHighlight[];
 }
 

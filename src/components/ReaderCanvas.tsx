@@ -7,6 +7,13 @@ import type {
   ReaderSceneData,
 } from '../types';
 import {
+  getArticleScroll,
+  getCachedPdfUrl,
+  loadPdfBlobUrl,
+  savePdfBlob,
+  setArticleScroll,
+} from '../utils/pdfStore';
+import {
   BookOpenIcon,
   CloseIcon,
   FileTextIcon,
@@ -89,7 +96,10 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
   const [railTab, setRailTab] = useState<'highlights' | 'toc'>('highlights');
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
-  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(reader.pdfDataUrl || null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(
+    () => reader.pdfDataUrl || getCachedPdfUrl(reader.pdfStorageKey)
+  );
+  const [pdfPageDraft, setPdfPageDraft] = useState<string>(String(reader.pdfPage || 1));
 
   // Floating selection highlight popup for web articles
   const [selectionPopup, setSelectionPopup] = useState<{
@@ -112,7 +122,45 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
     setTitleDraft(tab.name);
     setSelectionPopup(null);
     setErrorMsg('');
-  }, [tab.path, tab.name]);
+    setPdfPageDraft(String(reader.pdfPage || 1));
+  }, [tab.path, tab.name, reader.pdfPage]);
+
+  // Restore persisted PDF from in-memory cache or IndexedDB whenever switching tabs/views/canvases
+  useEffect(() => {
+    if (reader.sourceType !== 'pdf') return;
+    if (reader.pdfDataUrl) {
+      setPdfBlobUrl(reader.pdfDataUrl);
+      return;
+    }
+    const key = reader.pdfStorageKey;
+    if (!key) {
+      setPdfBlobUrl(null);
+      return;
+    }
+    const instant = getCachedPdfUrl(key);
+    if (instant) {
+      setPdfBlobUrl(instant);
+      return;
+    }
+    let cancelled = false;
+    void loadPdfBlobUrl(key).then((url) => {
+      if (!cancelled) setPdfBlobUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab.path, reader.sourceType, reader.pdfStorageKey, reader.pdfDataUrl]);
+
+  // Restore article scroll position across view/canvas switches
+  useEffect(() => {
+    if (reader.sourceType !== 'article' || !articleRef.current) return;
+    const saved = getArticleScroll(tab.path) || reader.articleScrollTop || 0;
+    if (saved > 0) {
+      requestAnimationFrame(() => {
+        if (articleRef.current) articleRef.current.scrollTop = saved;
+      });
+    }
+  }, [tab.path, reader.sourceType, reader.articleScrollTop]);
 
   const handleLoadUrl = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,22 +191,33 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
     }
   };
 
-  const handleLoadPdfFile = (file: File) => {
-    if (pdfBlobUrl && pdfBlobUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(pdfBlobUrl);
-    }
-    const blobUrl = URL.createObjectURL(file);
+  const handleLoadPdfFile = async (file: File) => {
+    const storageKey = reader.pdfStorageKey || `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const blobUrl = await savePdfBlob(storageKey, file);
     setPdfBlobUrl(blobUrl);
+    const localPath = (file as File & { path?: string }).path;
     const cleanName = file.name.replace(/\.pdf$/i, '');
+    setPdfPageDraft('1');
     onChangeReader({
       ...reader,
       sourceType: 'pdf',
       title: cleanName,
       pdfName: file.name,
+      pdfStorageKey: storageKey,
+      pdfLocalPath: localPath || reader.pdfLocalPath,
+      pdfPage: 1,
       pdfDataUrl: blobUrl,
     });
     if (tab.name.startsWith('Untitled')) {
       void onRenameReader(cleanName.slice(0, 72));
+    }
+  };
+
+  const setPdfPage = (nextPage: number) => {
+    const safe = Math.max(1, Math.floor(nextPage || 1));
+    setPdfPageDraft(String(safe));
+    if (safe !== (reader.pdfPage || 1)) {
+      onChangeReader({ ...reader, pdfPage: safe });
     }
   };
 
@@ -170,7 +229,7 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
       (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
     );
     if (pdf) {
-      handleLoadPdfFile(pdf);
+      void handleLoadPdfFile(pdf);
       return;
     }
     const droppedUrl =
@@ -343,6 +402,47 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
             </div>
           )}
 
+          {reader.sourceType === 'pdf' && pdfBlobUrl && (
+            <div
+              className="potion-pdf-page-stepper"
+              title={
+                reader.pdfLocalPath
+                  ? `Saved page · ${reader.pdfLocalPath}`
+                  : 'Saved page number (preserved when switching views)'
+              }
+            >
+              <button
+                type="button"
+                aria-label="Previous page"
+                onClick={() => setPdfPage((reader.pdfPage || 1) - 1)}
+              >
+                ‹
+              </button>
+              <span className="potion-pdf-page-label">Pg</span>
+              <input
+                type="number"
+                min={1}
+                className="potion-pdf-page-input"
+                value={pdfPageDraft}
+                onChange={(e) => setPdfPageDraft(e.target.value)}
+                onBlur={() => setPdfPage(Number(pdfPageDraft))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    setPdfPage(Number(pdfPageDraft));
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                aria-label="Next page"
+                onClick={() => setPdfPage((reader.pdfPage || 1) + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
+
           {reader.sourceType !== 'empty' && (
             <button
               type="button"
@@ -379,7 +479,7 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
         style={{ display: 'none' }}
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) handleLoadPdfFile(f);
+          if (f) void handleLoadPdfFile(f);
           e.target.value = '';
         }}
       />
@@ -430,7 +530,8 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
           ) : reader.sourceType === 'pdf' ? (
             pdfBlobUrl ? (
               <iframe
-                src={pdfBlobUrl}
+                key={`${pdfBlobUrl}#page=${reader.pdfPage || 1}`}
+                src={`${pdfBlobUrl}#page=${reader.pdfPage || 1}`}
                 title={reader.pdfName || 'PDF Document'}
                 className="potion-pdf-frame"
               />
@@ -455,6 +556,7 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
             <div
               className="potion-reader-article-scroll"
               onMouseUp={handleArticleMouseUp}
+              onScroll={(e) => setArticleScroll(tab.path, e.currentTarget.scrollTop)}
               ref={articleRef}
             >
               <article
