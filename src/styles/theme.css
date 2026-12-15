@@ -28,6 +28,7 @@
 
 /* ─── Obsidian Editorial Dark (Default — matches new reference image) ─── */
 [data-potion-theme='obsidian'] {
+  color-scheme: dark;
   --bg-ambient: radial-gradient(110% 90% at 10% 0%, rgba(44, 46, 56, 0.55) 0%, rgba(25, 25, 28, 0.94) 48%, rgba(21, 21, 24, 0.98) 100%);
   --bg-chrome: rgba(30, 30, 34, 0.86);
   --bg-sidebar: rgba(33, 33, 37, 0.84);
@@ -5371,8 +5372,8 @@ html, body, #root {
 }
 
 .potion-modal-select {
-  appearance: none;
-  -webkit-appearance: none;
+  appearance: none !important;
+  -webkit-appearance: none !important;
   padding: 0 32px 0 12px;
   line-height: 36px;
   cursor: pointer;
@@ -5737,7 +5738,7 @@ html, body, #root {
 }
 
 .potion-kb-col {
-  width: 288px;
+  width: 248px;
   max-height: 100%;
   display: flex;
   flex-direction: column;

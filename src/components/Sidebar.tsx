@@ -739,17 +739,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <HelpCircleIcon size={14} />
           <span className="potion-nav-action-label">Help &amp; Support</span>
         </button>
-        <button
-          type="button"
-          className="potion-vault-chip"
-          title="Switch Local Notes Folder"
-          onClick={onChooseVault}
-        >
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {vaultName || 'Choose Vault'}
-          </span>
-          <ChevronsUpDownIcon size={12} />
-        </button>
       </div>
 
       {contextMenu &&
