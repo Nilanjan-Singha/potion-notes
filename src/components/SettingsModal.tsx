@@ -28,6 +28,7 @@ type SettingsSection =
   | 'general'
   | 'appearance'
   | 'blocks'
+  | 'integrations'
   | 'storage'
   | 'hotkeys'
   | 'about';
@@ -39,6 +40,7 @@ const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }
       { id: 'general', label: 'General' },
       { id: 'appearance', label: 'Appearance' },
       { id: 'blocks', label: 'Editor & Blocks' },
+      { id: 'integrations', label: 'API Integrations' },
       { id: 'storage', label: 'Files & Cloud Storage' },
       { id: 'hotkeys', label: 'Hotkeys' },
     ],
@@ -126,6 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {section === 'general' && 'General'}
               {section === 'appearance' && 'Appearance'}
               {section === 'blocks' && 'Editor & Blocks'}
+              {section === 'integrations' && 'API Integrations'}
               {section === 'storage' && 'Files & Cloud Storage'}
               {section === 'hotkeys' && 'Hotkeys'}
               {section === 'about' && 'About Potion'}
@@ -395,6 +398,92 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     })}
                   </div>
                 ))}
+              </div>
+            )}
+
+            {section === 'integrations' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">
+                      AniList GraphQL (Anime)
+                      <span className="potion-essential-pill">Ready · No Key Needed</span>
+                    </div>
+                    <div className="potion-setting-desc">
+                      Live anime search, high-res covers, episode counts, and scores via
+                      graphql.anilist.co.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">TMDB API Key (Movies &amp; TV)</div>
+                    <div className="potion-setting-desc">
+                      Paste your free TMDB v3 API key or Read Access Bearer token from
+                      themoviedb.org/settings/api to fetch movie &amp; TV posters and metadata.
+                    </div>
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="Enter TMDB API key or Bearer token…"
+                    value={config.apiKeys?.tmdbKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), tmdbKey: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">
+                      RAWG API Key (Games)
+                      <span className="potion-essential-pill">Steam Fallback Active</span>
+                    </div>
+                    <div className="potion-setting-desc">
+                      Optional key from rawg.io/apidocs for rich multi-platform game metadata.
+                      Without a key, Potion automatically falls back to Steam Store search.
+                    </div>
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="Enter RAWG API key (optional)…"
+                    value={config.apiKeys?.rawgKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), rawgKey: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-info">
+                    <div className="potion-setting-name">
+                      Google Books API Key (Books)
+                      <span className="potion-essential-pill">OpenLibrary Active</span>
+                    </div>
+                    <div className="potion-setting-desc">
+                      Optional Google Books key for richer book synopses. Without a key, Potion uses
+                      OpenLibrary automatically with zero setup.
+                    </div>
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="Enter Google Books API key (optional)…"
+                    value={config.apiKeys?.googleBooksKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), googleBooksKey: e.target.value },
+                      })
+                    }
+                  />
+                </div>
               </div>
             )}
 
