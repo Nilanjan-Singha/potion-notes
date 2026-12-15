@@ -1,6 +1,26 @@
 import type { EditorJSData } from 'nextgen-block-editor';
 
-export type PotionTheme = 'cloud' | 'obsidian' | 'parchment';
+export type PotionTheme =
+  | 'obsidian'
+  | 'macos-dark'
+  | 'macos-light'
+  | 'catppuccin-mocha'
+  | 'cloud'
+  | 'parchment'
+  | 'nord'
+  | 'midnight';
+
+export const DARK_THEMES: PotionTheme[] = [
+  'obsidian',
+  'macos-dark',
+  'catppuccin-mocha',
+  'nord',
+  'midnight',
+];
+
+export function isDarkPotionTheme(theme: PotionTheme): boolean {
+  return DARK_THEMES.includes(theme);
+}
 export type PotionFont = 'sans' | 'serif' | 'mono';
 export type PotionMeasure = 'narrow' | 'standard' | 'wide';
 export type GlassIntensity = 'low' | 'medium' | 'high' | 'off';

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Excalidraw, WelcomeScreen } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
-import type { NoteTab, NoteViewMode, PotionTheme, WhiteboardSceneData } from '../types';
+import { isDarkPotionTheme, type NoteTab, type NoteViewMode, type PotionTheme, type WhiteboardSceneData } from '../types';
 import {
   EditPencilIcon,
   FolderIcon,
@@ -42,9 +42,9 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
   const segments = tab.relPath.replace(/\.(md|markdown|txt)$/i, '').split('/').filter(Boolean);
   const folderSegments = segments.slice(0, -1);
-  const excalidrawTheme = theme === 'obsidian' ? 'dark' : 'light';
+  const excalidrawTheme = isDarkPotionTheme(theme) ? 'dark' : 'light';
   const defaultBg =
-    theme === 'obsidian' ? '#f8f9fa' : theme === 'parchment' ? '#fbf8f2' : '#ffffff';
+    isDarkPotionTheme(theme) ? '#f8f9fa' : theme === 'parchment' ? '#fbf8f2' : '#ffffff';
 
   const commitTitle = () => {
     const clean = titleDraft.trim();

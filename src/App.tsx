@@ -2,8 +2,9 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import type { EditorJSData } from 'nextgen-block-editor';
 import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
-import type {
-  DatabaseSceneData,
+import {
+  isDarkPotionTheme,
+  type DatabaseSceneData,
   KanbanSceneData,
   LibraryItem,
   MediaTrackerItem,
@@ -237,7 +238,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const root = document.documentElement;
-    const isDark = config.theme === 'obsidian';
+    const isDark = isDarkPotionTheme(config.theme);
     root.setAttribute('data-potion-theme', config.theme);
     root.setAttribute('data-potion-font', config.font);
     root.setAttribute('data-potion-measure', config.measure);

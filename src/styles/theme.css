@@ -105,6 +105,206 @@
   --shadow-glass: 0 14px 36px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* ─── macOS Sequoia Dark (Pure Apple Dark Mode) ──────────────── */
+[data-potion-theme='macos-dark'] {
+  color-scheme: dark;
+  --bg-ambient: radial-gradient(120% 95% at 20% 0%, rgba(10, 132, 255, 0.12) 0%, rgba(28, 28, 30, 0.96) 52%, #18181a 100%);
+  --bg-chrome: rgba(38, 38, 40, 0.82);
+  --bg-sidebar: rgba(36, 36, 38, 0.78);
+  --bg-canvas: #1c1c1e;
+  --bg-tab-active: rgba(52, 52, 56, 0.92);
+  --bg-tab-hover: rgba(255, 255, 255, 0.06);
+  --bg-input: rgba(20, 20, 22, 0.72);
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-active: rgba(10, 132, 255, 0.22);
+  --bg-pill: rgba(255, 255, 255, 0.07);
+  --bg-pill-active: rgba(68, 68, 72, 0.92);
+  --bg-modal: rgba(38, 38, 40, 0.88);
+  --bg-popover: rgba(44, 44, 46, 0.92);
+
+  --callout-bg: rgba(10, 132, 255, 0.13);
+  --callout-border: #0a84ff;
+  --callout-text: #d6e9ff;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --specular-top: rgba(255, 255, 255, 0.11);
+
+  --text-primary: rgba(255, 255, 255, 0.94);
+  --text-secondary: rgba(235, 235, 245, 0.68);
+  --text-muted: rgba(235, 235, 245, 0.44);
+  --text-faint: rgba(235, 235, 245, 0.28);
+
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --accent-hover: #409cff;
+  --success: #30d158;
+  --danger: #ff453a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 22px 54px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* ─── macOS Sequoia Light (Pure Apple Light Mode) ────────────── */
+[data-potion-theme='macos-light'] {
+  color-scheme: light;
+  --bg-ambient: linear-gradient(180deg, #f5f5f7 0%, #efeff4 100%);
+  --bg-chrome: rgba(246, 246, 248, 0.84);
+  --bg-sidebar: rgba(242, 242, 247, 0.82);
+  --bg-canvas: #ffffff;
+  --bg-tab-active: rgba(255, 255, 255, 0.98);
+  --bg-tab-hover: rgba(0, 0, 0, 0.045);
+  --bg-input: rgba(255, 255, 255, 0.92);
+  --bg-hover: rgba(0, 0, 0, 0.048);
+  --bg-active: rgba(0, 122, 255, 0.12);
+  --bg-pill: rgba(118, 118, 128, 0.12);
+  --bg-pill-active: #ffffff;
+  --bg-modal: rgba(249, 249, 251, 0.92);
+  --bg-popover: rgba(255, 255, 255, 0.94);
+
+  --callout-bg: rgba(0, 122, 255, 0.08);
+  --callout-border: #007aff;
+  --callout-text: #1c3d66;
+
+  --border-subtle: rgba(0, 0, 0, 0.075);
+  --border-strong: rgba(0, 0, 0, 0.14);
+  --specular-top: rgba(255, 255, 255, 0.95);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #515154;
+  --text-muted: #86868b;
+  --text-faint: #aeaeb2;
+
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, 0.13);
+  --accent-hover: #0066d6;
+  --success: #34c759;
+  --danger: #ff3b30;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 16px 38px rgba(0, 0, 0, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ─── Catppuccin Mocha (Official Pastel Dark Palette) ────────── */
+[data-potion-theme='catppuccin-mocha'] {
+  color-scheme: dark;
+  --bg-ambient: radial-gradient(120% 95% at 15% 0%, rgba(203, 166, 247, 0.13) 0%, #1e1e2e 54%, #181825 100%);
+  --bg-chrome: rgba(24, 24, 37, 0.88);
+  --bg-sidebar: rgba(24, 24, 37, 0.86);
+  --bg-canvas: #1e1e2e;
+  --bg-tab-active: #313244;
+  --bg-tab-hover: rgba(205, 214, 244, 0.06);
+  --bg-input: rgba(17, 17, 27, 0.78);
+  --bg-hover: rgba(205, 214, 244, 0.075);
+  --bg-active: rgba(203, 166, 247, 0.18);
+  --bg-pill: rgba(49, 50, 68, 0.72);
+  --bg-pill-active: #45475a;
+  --bg-modal: rgba(30, 30, 46, 0.94);
+  --bg-popover: rgba(30, 30, 46, 0.96);
+
+  --callout-bg: rgba(203, 166, 247, 0.13);
+  --callout-border: #cba6f7;
+  --callout-text: #f5e0dc;
+
+  --border-subtle: rgba(180, 190, 254, 0.09);
+  --border-strong: rgba(180, 190, 254, 0.17);
+  --specular-top: rgba(205, 214, 244, 0.08);
+
+  --text-primary: #cdd6f4;
+  --text-secondary: #bac2de;
+  --text-muted: #9399b2;
+  --text-faint: #6c7086;
+
+  --accent: #cba6f7;
+  --accent-soft: rgba(203, 166, 247, 0.18);
+  --accent-hover: #d8bcfa;
+  --success: #a6e3a1;
+  --danger: #f38ba8;
+
+  --shadow-sm: 0 1px 2px rgba(17, 17, 27, 0.44), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 22px 54px rgba(17, 17, 27, 0.62), inset 0 1px 0 rgba(205, 214, 244, 0.1);
+}
+
+/* ─── Nord Frost (Arctic Slate Dark) ─────────────────────────── */
+[data-potion-theme='nord'] {
+  color-scheme: dark;
+  --bg-ambient: radial-gradient(120% 90% at 15% 0%, rgba(136, 192, 208, 0.12) 0%, #242933 55%, #1f242d 100%);
+  --bg-chrome: rgba(46, 52, 64, 0.86);
+  --bg-sidebar: rgba(41, 46, 57, 0.86);
+  --bg-canvas: #242933;
+  --bg-tab-active: #2e3440;
+  --bg-tab-hover: rgba(216, 222, 233, 0.06);
+  --bg-input: rgba(31, 36, 45, 0.78);
+  --bg-hover: rgba(216, 222, 233, 0.07);
+  --bg-active: rgba(136, 192, 208, 0.16);
+  --bg-pill: rgba(216, 222, 233, 0.07);
+  --bg-pill-active: #3b4252;
+  --bg-modal: rgba(46, 52, 64, 0.94);
+  --bg-popover: rgba(46, 52, 64, 0.96);
+
+  --callout-bg: rgba(136, 192, 208, 0.13);
+  --callout-border: #88c0d0;
+  --callout-text: #d8dee9;
+
+  --border-subtle: rgba(216, 222, 233, 0.08);
+  --border-strong: rgba(216, 222, 233, 0.16);
+  --specular-top: rgba(236, 239, 244, 0.07);
+
+  --text-primary: #eceff4;
+  --text-secondary: #c5cedb;
+  --text-muted: #8b95a7;
+  --text-faint: #616e88;
+
+  --accent: #88c0d0;
+  --accent-soft: rgba(136, 192, 208, 0.18);
+  --accent-hover: #8fbcbb;
+  --success: #a3be8c;
+  --danger: #bf616a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 20px 52px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(236, 239, 244, 0.09);
+}
+
+/* ─── Midnight OLED (True Pitch Black) ───────────────────────── */
+[data-potion-theme='midnight'] {
+  color-scheme: dark;
+  --bg-ambient: radial-gradient(120% 90% at 50% 0%, rgba(167, 139, 250, 0.1) 0%, #090a0e 58%, #050608 100%);
+  --bg-chrome: rgba(12, 13, 18, 0.9);
+  --bg-sidebar: rgba(13, 14, 19, 0.88);
+  --bg-canvas: #08090c;
+  --bg-tab-active: #14161e;
+  --bg-tab-hover: rgba(255, 255, 255, 0.05);
+  --bg-input: rgba(18, 20, 26, 0.85);
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(167, 139, 250, 0.18);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-pill-active: #1d202b;
+  --bg-modal: rgba(15, 16, 22, 0.94);
+  --bg-popover: rgba(17, 19, 26, 0.96);
+
+  --callout-bg: rgba(167, 139, 250, 0.12);
+  --callout-border: #a78bfa;
+  --callout-text: #ddd6fe;
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --specular-top: rgba(255, 255, 255, 0.07);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #a1a8b8;
+  --text-muted: #646c7e;
+  --text-faint: #3f4654;
+
+  --accent: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --accent-hover: #c4b5fd;
+  --success: #34d399;
+  --danger: #fb7185;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--specular-top);
+  --shadow-glass: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
 /* ─── Parchment Glass (Warm Editorial) ───────────────────────── */
 [data-potion-theme='parchment'] {
   --bg-ambient: radial-gradient(120% 90% at 14% 0%, rgba(245, 222, 188, 0.45) 0%, rgba(246, 240, 230, 0.8) 50%, rgba(249, 245, 238, 0.94) 100%);

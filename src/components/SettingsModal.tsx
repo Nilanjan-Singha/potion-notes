@@ -326,50 +326,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <div className="potion-setting-row is-stacked">
+                <div className="potion-setting-row">
                   <div className="potion-setting-info">
                     <div className="potion-setting-name">Color theme</div>
                     <div className="potion-setting-desc">
-                      Switch between Obsidian Dark editorial, Cloud Glass light, or warm Parchment.
+                      Pick from macOS Sequoia, Catppuccin Mocha, Obsidian Dark, Nord Frost, Midnight OLED, Cloud Glass, or Warm Parchment.
                     </div>
                   </div>
-                  <div className="potion-theme-grid" style={{ width: '100%', marginTop: 8 }}>
-                    {(
-                      [
-                        {
-                          id: 'obsidian' as PotionTheme,
-                          label: 'Obsidian Dark',
-                          desc: 'Matte dark editorial',
-                          swatch: 'linear-gradient(135deg, #242429 0%, #17171a 60%, #26221a 100%)',
-                        },
-                        {
-                          id: 'cloud' as PotionTheme,
-                          label: 'Cloud Glass',
-                          desc: 'Luminous light frost',
-                          swatch: 'linear-gradient(135deg, #e7eefb 0%, #ffffff 60%, #edf1f7 100%)',
-                        },
-                        {
-                          id: 'parchment' as PotionTheme,
-                          label: 'Parchment',
-                          desc: 'Warm paper linen',
-                          swatch: 'linear-gradient(135deg, #f3e5cf 0%, #fdfbf7 60%, #f4ede2 100%)',
-                        },
-                      ]
-                    ).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`potion-theme-card${config.theme === item.id ? ' is-selected' : ''}`}
-                        onClick={() => onUpdate({ theme: item.id })}
-                      >
-                        <div className="potion-theme-swatch" style={{ background: item.swatch }} />
-                        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {item.label}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.desc}</div>
-                      </button>
-                    ))}
-                  </div>
+                  <select
+                    className="potion-modal-select"
+                    style={{ width: 210 }}
+                    value={config.theme}
+                    onChange={(e) => onUpdate({ theme: e.target.value as PotionTheme })}
+                    aria-label="Select color theme"
+                  >
+                    <option value="obsidian">Obsidian Dark</option>
+                    <option value="macos-dark">macOS Sequoia Dark</option>
+                    <option value="macos-light">macOS Sequoia Light</option>
+                    <option value="catppuccin-mocha">Catppuccin Mocha</option>
+                    <option value="nord">Nord Frost</option>
+                    <option value="midnight">Midnight OLED</option>
+                    <option value="cloud">Cloud Glass</option>
+                    <option value="parchment">Warm Parchment</option>
+                  </select>
                 </div>
 
                 <div className="potion-setting-row">

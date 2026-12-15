@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BlockEditor, BlockRenderer, type EditorJSData } from 'nextgen-block-editor';
-import type { NoteTab, NoteViewMode, PotionTheme } from '../types';
+import { isDarkPotionTheme, type NoteTab, type NoteViewMode, type PotionTheme } from '../types';
 import { encodeNoteContent, formatRelativeTime } from '../utils/noteCodec';
 import {
   EditPencilIcon,
@@ -74,7 +74,7 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
 
   const segments = tab.relPath.replace(/\.(md|markdown|txt)$/i, '').split('/').filter(Boolean);
   const folderSegments = segments.slice(0, -1);
-  const editorTheme = theme === 'obsidian' ? 'dark' : 'light';
+  const editorTheme = isDarkPotionTheme(theme) ? 'dark' : 'light';
   const effectiveEnabledBlocks = React.useMemo(() => {
     const set = new Set<string>(
       enabledBlocks.map((b) => (b === 'checklist' ? 'todo' : b))
