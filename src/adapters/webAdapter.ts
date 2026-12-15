@@ -324,6 +324,84 @@ export function createWebAdapter(): PotionAPI {
       return { oldPath: targetPath, newPath: newFull, name: clean, relPath: newRel };
     },
 
+    async moveEntry(sourcePath, targetFolderPath) {
+      const state = loadState();
+      const vaultRoot = state.config.vaultPath || 'My Workspace';
+      const destDir = targetFolderPath || vaultRoot;
+
+      if (sourcePath === destDir || destDir.startsWith(`${sourcePath}/`)) {
+        return {
+          oldPath: sourcePath,
+          newPath: sourcePath,
+          relPath: sourcePath.startsWith(`${vaultRoot}/`)
+            ? sourcePath.slice(vaultRoot.length + 1)
+            : sourcePath,
+        };
+      }
+
+      const baseName = sourcePath.split('/').pop() || '';
+      const newPath = `${destDir}/${baseName}`;
+
+      if (newPath === sourcePath) {
+        return {
+          oldPath: sourcePath,
+          newPath,
+          relPath: newPath.startsWith(`${vaultRoot}/`) ? newPath.slice(vaultRoot.length + 1) : newPath,
+        };
+      }
+
+      // Single file move
+      if (state.files[sourcePath]) {
+        state.files[newPath] = state.files[sourcePath];
+        delete state.files[sourcePath];
+        const relDestDir = destDir.startsWith(`${vaultRoot}/`)
+          ? destDir.slice(vaultRoot.length + 1)
+          : '';
+        if (relDestDir && !state.folders.includes(relDestDir)) {
+          state.folders.push(relDestDir);
+        }
+        saveState(state);
+        return {
+          oldPath: sourcePath,
+          newPath,
+          relPath: newPath.startsWith(`${vaultRoot}/`) ? newPath.slice(vaultRoot.length + 1) : newPath,
+        };
+      }
+
+      // Folder move (including nested subfolders & files)
+      const oldRel = sourcePath.startsWith(`${vaultRoot}/`)
+        ? sourcePath.slice(vaultRoot.length + 1)
+        : sourcePath;
+      const newRel = newPath.startsWith(`${vaultRoot}/`)
+        ? newPath.slice(vaultRoot.length + 1)
+        : newPath;
+
+      state.folders = Array.from(
+        new Set(
+          state.folders.map((f) =>
+            f === oldRel
+              ? newRel
+              : f.startsWith(`${oldRel}/`)
+              ? `${newRel}${f.slice(oldRel.length)}`
+              : f
+          )
+        )
+      );
+      if (!state.folders.includes(newRel)) state.folders.push(newRel);
+
+      const nextFiles: WebVaultState['files'] = {};
+      for (const [k, v] of Object.entries(state.files)) {
+        if (k.startsWith(`${sourcePath}/`)) {
+          nextFiles[`${newPath}${k.slice(sourcePath.length)}`] = v;
+        } else {
+          nextFiles[k] = v;
+        }
+      }
+      state.files = nextFiles;
+      saveState(state);
+      return { oldPath: sourcePath, newPath, relPath: newRel };
+    },
+
     async deleteEntry(targetPath) {
       const state = loadState();
       const vaultRoot = state.config.vaultPath || 'Potion Web Vault';

@@ -53,6 +53,7 @@ interface SidebarProps {
   onCreateNote: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
   onRenameEntry: (targetPath: string, newName: string) => Promise<void>;
+  onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
   onDeleteEntry: (targetPath: string) => Promise<void>;
   onToggleBookmark: (filePath: string) => void;
   onRevealInExplorer: (targetPath: string) => void;
@@ -103,6 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCreateNote,
   onCreateFolder,
   onRenameEntry,
+  onMoveEntry,
   onDeleteEntry,
   onToggleBookmark,
   onRevealInExplorer,
@@ -118,6 +120,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [newSpaceName, setNewSpaceName] = useState('');
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  const [draggingPath, setDraggingPath] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -163,11 +167,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       if (node.type === 'folder') {
         const isOpen = isFolderOpen(node);
+        const isOver = dropTarget === node.path;
         return (
           <React.Fragment key={node.path}>
             <div
-              className="potion-tree-row"
+              className={`potion-tree-row${isOver ? ' is-drop-target' : ''}`}
               style={{ paddingLeft: padLeft }}
+              draggable={!isRenaming}
+              onDragStart={(e) => {
+                e.stopPropagation();
+                e.dataTransfer.setData('text/potion-path', node.path);
+                e.dataTransfer.effectAllowed = 'move';
+                setDraggingPath(node.path);
+              }}
+              onDragEnd={() => {
+                setDraggingPath(null);
+                setDropTarget(null);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (draggingPath && draggingPath !== node.path) {
+                  setDropTarget(node.path);
+                }
+              }}
+              onDragLeave={() => {
+                if (dropTarget === node.path) setDropTarget(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const src = e.dataTransfer.getData('text/potion-path') || draggingPath;
+                setDraggingPath(null);
+                setDropTarget(null);
+                if (src && src !== node.path) {
+                  setExpanded((prev) => ({ ...prev, [node.path]: true }));
+                  void onMoveEntry(src, node.path);
+                }
+              }}
               onClick={() => toggleFolder(node)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -210,6 +247,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           key={node.path}
           className={`potion-tree-row${isActive ? ' is-active' : ''}`}
           style={{ paddingLeft: padLeft + 13 }}
+          draggable={!isRenaming}
+          onDragStart={(e) => {
+            e.stopPropagation();
+            e.dataTransfer.setData('text/potion-path', node.path);
+            e.dataTransfer.effectAllowed = 'move';
+            setDraggingPath(node.path);
+          }}
+          onDragEnd={() => {
+            setDraggingPath(null);
+            setDropTarget(null);
+          }}
           onClick={() => onOpenNote(node.path)}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -541,8 +589,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </>
         )}
 
-        {/* My Folders */}
-        <div className="potion-section-header" style={{ marginTop: 12 }}>
+        {/* My Folders (also acts as root drop target to drag items out of folders) */}
+        <div
+          className={`potion-section-header${dropTarget === '__ROOT__' ? ' is-drop-target' : ''}`}
+          style={{ marginTop: 12 }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (draggingPath) setDropTarget('__ROOT__');
+          }}
+          onDragLeave={() => {
+            if (dropTarget === '__ROOT__') setDropTarget(null);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const src = e.dataTransfer.getData('text/potion-path') || draggingPath;
+            setDraggingPath(null);
+            setDropTarget(null);
+            if (src) void onMoveEntry(src, null);
+          }}
+        >
           <span>My Folders</span>
           <button
             type="button"
@@ -561,6 +626,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ) : (
           renderTree(tree)
+        )}
+
+        {draggingPath && (
+          <div
+            className="potion-root-dropzone"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDropTarget('__ROOT__');
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const src = e.dataTransfer.getData('text/potion-path') || draggingPath;
+              setDraggingPath(null);
+              setDropTarget(null);
+              if (src) void onMoveEntry(src, null);
+            }}
+          >
+            Drop here to move to top level
+          </div>
         )}
       </div>
 

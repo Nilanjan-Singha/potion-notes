@@ -24,6 +24,7 @@ interface HomeViewProps {
   onCreateWhiteboard: (folderPath?: string | null) => void;
   onCreateDatabase: (folderPath?: string | null) => void;
   onCreateFolder: (parentPath?: string | null) => void;
+  onMoveEntry: (sourcePath: string, targetFolderPath: string | null) => Promise<void>;
 }
 
 type FilterType = 'all' | 'files' | 'folders' | 'favourites';
@@ -70,6 +71,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onCreateWhiteboard,
   onCreateDatabase,
   onCreateFolder,
+  onMoveEntry,
 }) => {
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [filter, setFilter] = useState<FilterType>('all');
@@ -77,6 +79,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [query, setQuery] = useState('');
   const [currentFolderPath, setCurrentFolderPath] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [draggingPath, setDraggingPath] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   const currentFolder = useMemo(
     () => (currentFolderPath ? findFolderByPath(tree, currentFolderPath) : null),
@@ -155,7 +159,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <>
                     <button
                       type="button"
-                      className="potion-home-crumb-btn"
+                      className={`potion-home-crumb-btn${dropTarget === '__ROOT__' ? ' is-drop-target' : ''}`}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (draggingPath) setDropTarget('__ROOT__');
+                      }}
+                      onDragLeave={() => {
+                        if (dropTarget === '__ROOT__') setDropTarget(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const src = e.dataTransfer.getData('text/potion-path') || draggingPath;
+                        setDraggingPath(null);
+                        setDropTarget(null);
+                        if (src) void onMoveEntry(src, null);
+                      }}
                       onClick={() => setCurrentFolderPath(null)}
                     >
                       All Docs
@@ -292,7 +310,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <button
                       key={node.path}
                       type="button"
-                      className="potion-blue-folder"
+                      className={`potion-blue-folder${dropTarget === node.path ? ' is-drop-target' : ''}`}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData('text/potion-path', node.path);
+                        e.dataTransfer.effectAllowed = 'move';
+                        setDraggingPath(node.path);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingPath(null);
+                        setDropTarget(null);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (draggingPath && draggingPath !== node.path) {
+                          setDropTarget(node.path);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dropTarget === node.path) setDropTarget(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const src = e.dataTransfer.getData('text/potion-path') || draggingPath;
+                        setDraggingPath(null);
+                        setDropTarget(null);
+                        if (src && src !== node.path) {
+                          void onMoveEntry(src, node.path);
+                        }
+                      }}
                       onClick={() => setCurrentFolderPath(node.path)}
                     >
                       <div className="potion-blue-folder-back" />
@@ -320,6 +366,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     key={node.path}
                     type="button"
                     className="potion-craft-card"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/potion-path', node.path);
+                      e.dataTransfer.effectAllowed = 'move';
+                      setDraggingPath(node.path);
+                    }}
+                    onDragEnd={() => {
+                      setDraggingPath(null);
+                      setDropTarget(null);
+                    }}
                     onClick={() => onOpenNote(node.path)}
                   >
                     <div className="potion-craft-card-top">

@@ -153,6 +153,10 @@ export interface PotionAPI {
     targetPath: string,
     newName: string
   ) => Promise<{ oldPath: string; newPath: string; name: string; relPath: string }>;
+  moveEntry: (
+    sourcePath: string,
+    targetFolderPath: string | null
+  ) => Promise<{ oldPath: string; newPath: string; relPath: string }>;
   deleteEntry: (targetPath: string) => Promise<{ ok: boolean }>;
   searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
   revealInExplorer: (targetPath: string) => Promise<void>;

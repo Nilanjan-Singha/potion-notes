@@ -146,13 +146,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             className={`potion-tab-ghost${createMenuPos ? ' is-open' : ''}`}
             title="Create new Document, Whiteboard, Database, or Daily Note"
-            onClick={() =>
-              setCreateMenuPos((prev) => {
-                if (prev) return null;
-                openMenuAt(ghostBtnRef.current);
-                return null;
-              })
-            }
+            onClick={() => {
+              if (createMenuPos) setCreateMenuPos(null);
+              else openMenuAt(ghostBtnRef.current);
+            }}
           >
             <PlusIcon size={12} />
             <span>New</span>

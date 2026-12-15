@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('potion', {
   createNote: (opts) => ipcRenderer.invoke('potion:create-note', opts),
   createFolder: (opts) => ipcRenderer.invoke('potion:create-folder', opts),
   renameEntry: (targetPath, newName) => ipcRenderer.invoke('potion:rename-entry', { targetPath, newName }),
+  moveEntry: (sourcePath, targetFolderPath) =>
+    ipcRenderer.invoke('potion:move-entry', { sourcePath, targetFolderPath }),
   deleteEntry: (targetPath) => ipcRenderer.invoke('potion:delete-entry', targetPath),
   searchVault: (query, caseSensitive) => ipcRenderer.invoke('potion:search-vault', { query, caseSensitive }),
   revealInExplorer: (targetPath) => ipcRenderer.invoke('potion:reveal-in-explorer', targetPath),

@@ -613,6 +613,50 @@ export const App: React.FC = () => {
     [api, activeTabPath, config.bookmarks, updateConfig, refreshTree]
   );
 
+  const handleMoveEntry = useCallback(
+    async (sourcePath: string, targetFolderPath: string | null) => {
+      const dest = targetFolderPath ?? activeSpaceRootPath;
+      try {
+        const res = await api.moveEntry(sourcePath, dest);
+        if (res.oldPath === res.newPath) return;
+
+        const replacePrefix = (p: string) => {
+          if (p === res.oldPath) return res.newPath;
+          if (p.startsWith(res.oldPath + '\\') || p.startsWith(res.oldPath + '/')) {
+            return res.newPath + p.slice(res.oldPath.length);
+          }
+          return p;
+        };
+
+        setTabs((prev) =>
+          prev.map((t) => {
+            const updatedPath = replacePrefix(t.path);
+            if (updatedPath === t.path) return t;
+            const norm = updatedPath.replace(/\\/g, '/');
+            const prefix = config.vaultPath ? config.vaultPath.replace(/\\/g, '/') + '/' : '';
+            const relPath = prefix && norm.startsWith(prefix) ? norm.slice(prefix.length) : t.name;
+            return { ...t, path: updatedPath, relPath };
+          })
+        );
+
+        if (activeTabPath) {
+          const updatedActive = replacePrefix(activeTabPath);
+          if (updatedActive !== activeTabPath) setActiveTabPath(updatedActive);
+        }
+
+        const updatedBookmarks = config.bookmarks.map(replacePrefix);
+        if (updatedBookmarks.some((b, i) => b !== config.bookmarks[i])) {
+          void updateConfig({ bookmarks: updatedBookmarks });
+        }
+
+        await refreshTree();
+      } catch {
+        // ignore invalid moves (e.g. folder into itself)
+      }
+    },
+    [api, activeSpaceRootPath, activeTabPath, config.vaultPath, config.bookmarks, updateConfig, refreshTree]
+  );
+
   const handleDeleteEntry = useCallback(
     async (targetPath: string) => {
       await api.deleteEntry(targetPath);
@@ -823,6 +867,7 @@ export const App: React.FC = () => {
               onCreateNote={(folder) => void handleCreateNote(folder)}
               onCreateFolder={(parent) => void handleCreateFolder(parent)}
               onRenameEntry={handleRenameEntry}
+              onMoveEntry={handleMoveEntry}
               onDeleteEntry={handleDeleteEntry}
               onToggleBookmark={handleToggleBookmark}
               onRevealInExplorer={(p) => void api.revealInExplorer(p)}
@@ -851,6 +896,7 @@ export const App: React.FC = () => {
             onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
             onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
             onCreateFolder={(folder) => void handleCreateFolder(folder)}
+            onMoveEntry={handleMoveEntry}
           />
         ) : activeView === 'tasks' ? (
           <TasksView

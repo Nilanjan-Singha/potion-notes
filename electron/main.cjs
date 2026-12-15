@@ -421,6 +421,37 @@ ipcMain.handle('potion:rename-entry', async (_event, { targetPath, newName }) =>
   };
 });
 
+ipcMain.handle('potion:move-entry', async (_event, { sourcePath, targetFolderPath }) => {
+  const { vaultPath } = readConfigSync();
+  const safeSrc = assertInsideVault(vaultPath, sourcePath);
+  const safeDestDir = targetFolderPath
+    ? assertInsideVault(vaultPath, targetFolderPath)
+    : assertInsideVault(vaultPath, vaultPath);
+
+  if (safeSrc === safeDestDir || safeDestDir.startsWith(safeSrc + path.sep)) {
+    throw new Error('Cannot move a folder into itself');
+  }
+
+  const baseName = path.basename(safeSrc);
+  const safeNew = assertInsideVault(vaultPath, path.join(safeDestDir, baseName));
+
+  if (safeSrc === safeNew) {
+    return {
+      oldPath: safeSrc,
+      newPath: safeNew,
+      relPath: path.relative(vaultPath, safeNew).replace(/\\/g, '/'),
+    };
+  }
+
+  await fsp.mkdir(safeDestDir, { recursive: true });
+  await fsp.rename(safeSrc, safeNew);
+  return {
+    oldPath: safeSrc,
+    newPath: safeNew,
+    relPath: path.relative(vaultPath, safeNew).replace(/\\/g, '/'),
+  };
+});
+
 ipcMain.handle('potion:delete-entry', async (_event, targetPath) => {
   const { vaultPath } = readConfigSync();
   const safePath = assertInsideVault(vaultPath, targetPath);
