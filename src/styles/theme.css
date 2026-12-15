@@ -1850,6 +1850,259 @@ html, body, #root {
   border-color: var(--border-strong);
 }
 
+/* ─── Cron-Style Weekly Calendar View ────────────────────────── */
+.potion-cal-workspace {
+  flex-direction: row !important;
+  overflow: hidden;
+}
+
+.potion-cal-left {
+  width: 210px;
+  padding: 14px 12px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.potion-mini-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.potion-mini-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.potion-mini-cal-dow {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 4px;
+}
+
+.potion-mini-cal-day {
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.potion-mini-cal-day:hover { background: var(--bg-hover); color: var(--text-primary); }
+.potion-mini-cal-day.is-out { opacity: 0.35; }
+.potion-mini-cal-day.is-week { background: var(--bg-hover); color: var(--text-primary); }
+.potion-mini-cal-day.is-today { background: #f97316; color: #ffffff; font-weight: 700; }
+
+.potion-cal-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.potion-cal-cat-row:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.potion-cal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.potion-cal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.potion-cal-month-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.potion-cal-day-headers {
+  display: grid;
+  grid-template-columns: 56px repeat(7, 1fr);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  flex-shrink: 0;
+}
+
+.potion-cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.potion-cal-day-head:hover { background: var(--bg-hover); color: var(--text-primary); }
+.potion-cal-day-head.is-today { color: var(--text-primary); font-weight: 650; }
+
+.potion-cal-day-num.is-today {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 11.5px;
+}
+
+.potion-cal-grid-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.potion-cal-grid-inner {
+  display: grid;
+  grid-template-columns: 56px repeat(7, 1fr);
+  position: relative;
+}
+
+.potion-cal-gutter {
+  display: flex;
+  flex-direction: column;
+}
+
+.potion-cal-hour-label {
+  height: 54px;
+  padding: 4px 8px 0 0;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.potion-cal-col {
+  position: relative;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.potion-cal-slot {
+  height: 54px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.potion-cal-slot:hover {
+  background: var(--bg-hover);
+}
+
+.potion-cal-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #f97316;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.potion-cal-event {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border-left: 3px solid transparent;
+  font-size: 11.5px;
+  overflow: hidden;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-cal-event.color-orange,
+.potion-cal-agenda-item.color-orange { background: rgba(249, 115, 22, 0.18); border-left-color: #f97316; color: #fdba74; }
+.potion-cal-event.color-emerald,
+.potion-cal-agenda-item.color-emerald { background: rgba(16, 185, 129, 0.18); border-left-color: #10b981; color: #6ee7b7; }
+.potion-cal-event.color-blue,
+.potion-cal-agenda-item.color-blue { background: rgba(59, 130, 246, 0.18); border-left-color: #3b82f6; color: #93c5fd; }
+.potion-cal-event.color-violet,
+.potion-cal-agenda-item.color-violet { background: rgba(139, 92, 246, 0.18); border-left-color: #8b5cf6; color: #c4b5fd; }
+
+[data-potion-theme='cloud'] .potion-cal-event,
+[data-potion-theme='parchment'] .potion-cal-event,
+[data-potion-theme='cloud'] .potion-cal-agenda-item,
+[data-potion-theme='parchment'] .potion-cal-agenda-item { color: var(--text-primary); }
+
+.potion-cal-event-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.potion-cal-event-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-cal-event-del {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.potion-cal-event-del:hover { opacity: 1; }
+.potion-cal-event-time { font-size: 10.5px; opacity: 0.78; }
+
+.potion-cal-right {
+  width: 224px;
+  padding: 16px 14px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.potion-cal-agenda-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+}
+
 /* ─── Weihu-Style Tasks Kanban Board ─────────────────────────── */
 .potion-tasks-wrap {
   flex: 1;

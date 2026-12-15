@@ -27,6 +27,7 @@ import { Sidebar } from './components/Sidebar';
 import { NoteCanvas } from './components/NoteCanvas';
 import { HomeView } from './components/HomeView';
 import { TasksView, type PotionTask } from './components/TasksView';
+import { CalendarView, type CalendarEvent } from './components/CalendarView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -107,6 +108,25 @@ export const App: React.FC = () => {
     setTasks(next);
     try {
       localStorage.setItem('potion_tasks_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
+    try {
+      const raw = localStorage.getItem('potion_calendar_v1');
+      if (raw) return JSON.parse(raw) as CalendarEvent[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const handleChangeCalendarEvents = useCallback((next: CalendarEvent[]) => {
+    setCalendarEvents(next);
+    try {
+      localStorage.setItem('potion_calendar_v1', JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -838,11 +858,34 @@ export const App: React.FC = () => {
             tasks={tasks}
             onChangeTasks={handleChangeTasks}
           />
-        ) : activeView === 'reminders' || activeView === 'focus' || activeView === 'calendar' ? (
+        ) : activeView === 'calendar' ? (
+          <CalendarView
+            space={activeSpace}
+            events={calendarEvents}
+            onChangeEvents={handleChangeCalendarEvents}
+            onOpenDailyNote={(dateIso) => {
+              void handleCreateNote(null, dateIso, {
+                tags: ['Daily'],
+                data: {
+                  blocks: [
+                    { type: 'header', data: { text: 'Focus', level: 2 } },
+                    { type: 'checklist', data: { items: [{ text: '', checked: false }] } },
+                  ],
+                },
+              });
+            }}
+          />
+        ) : activeView === 'reminders' || activeView === 'focus' ? (
           <main className="potion-workspace">
             <div className="potion-empty-state">
-              <h2 style={{ textTransform: 'capitalize' }}>{activeView}</h2>
-              <p>Coming right up…</p>
+              <h2 style={{ textTransform: 'capitalize' }}>
+                {activeView === 'focus' ? 'Focus (Pomodoro)' : 'Reminders'}
+              </h2>
+              <p>
+                {activeView === 'focus'
+                  ? 'Distraction-free Pomodoro timer & focus sessions — coming in the next milestone.'
+                  : 'Time-based & note-linked reminders — coming in the next milestone.'}
+              </p>
             </div>
           </main>
         ) : activeTab?.kind === 'whiteboard' ? (
