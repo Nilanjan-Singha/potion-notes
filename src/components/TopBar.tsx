@@ -116,9 +116,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           title="Potion — Go to All Docs"
           onClick={onToggleHome}
         >
-          <span className="potion-brand-badge">
-            <PotionLogo size={14} />
-          </span>
+          <PotionLogo size={22} />
           <span className="potion-brand-wordmark">Potion</span>
         </button>
         <button
