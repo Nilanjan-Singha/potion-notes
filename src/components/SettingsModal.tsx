@@ -290,7 +290,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">Onboarding tour</div>
+                  <div className="potion-setting-name">Guided product tour</div>
                   <div className="potion-setting-end">
                     <button
                       type="button"
@@ -301,9 +301,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onOpenTour();
                       }}
                     >
-                      Open Tour
+                      Start Tour
                     </button>
-                    <InfoTip text="Re-open the welcome guide and workspace setup" />
+                    <InfoTip text="Walk through Potion's dashboard, folders, views, and tools" />
                   </div>
                 </div>
               </div>

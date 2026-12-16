@@ -48,7 +48,7 @@ import { ConnectionsView } from './components/ConnectionsView';
 import { CurationView, toEmbedUrl } from './components/CurationView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
-import { OnboardingModal } from './components/OnboardingModal';
+import { ProductTour } from './components/ProductTour';
 import { SettingsModal, type SettingsSection } from './components/SettingsModal';
 import { CommandPalette } from './components/CommandPalette';
 import { FloatingDock } from './components/FloatingDock';
@@ -471,18 +471,31 @@ export const App: React.FC = () => {
       const loaded = await api.getConfig();
       setConfig(loaded);
 
-      if (!loaded.onboarded || !loaded.vaultPath) {
+      let activeVaultPath = loaded.vaultPath;
+      if (!activeVaultPath) {
+        try {
+          const defRes = await api.useDefaultVault({ seedStarter: false });
+          if (defRes?.vaultPath) {
+            activeVaultPath = defRes.vaultPath;
+            setConfig((prev) => ({ ...prev, vaultPath: defRes.vaultPath }));
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!loaded.onboarded) {
         setShowOnboarding(true);
       }
 
-      if (loaded.vaultPath) {
+      if (activeVaultPath) {
         const t = await api.listTree();
         setTree(t);
         void refreshLibrary();
         const first = findFirstFile(t);
         if (first) {
           const res = await api.readNote(first);
-          const firstTab = makeTabFromRead(first, loaded.vaultPath, res);
+          const firstTab = makeTabFromRead(first, activeVaultPath, res);
           setTabs([firstTab]);
           setActiveTabPath(first);
         }
@@ -2398,15 +2411,8 @@ export const App: React.FC = () => {
       )}
 
       {showOnboarding && (
-        <OnboardingModal
-          vaultPath={config.vaultPath}
-          theme={config.theme}
-          font={config.font}
-          canDismiss={!!(config.onboarded && config.vaultPath)}
-          onSelectFolder={(seed) => handleSelectVault(seed)}
-          onUseDefaultFolder={(seed) => handleUseDefaultVault(seed)}
-          onChangeTheme={(theme) => void updateConfig({ theme })}
-          onChangeFont={(font) => void updateConfig({ font })}
+        <ProductTour
+          onEnsureDashboard={() => setActiveView('curation')}
           onFinish={() => {
             setShowOnboarding(false);
             void updateConfig({ onboarded: true });
