@@ -92,8 +92,6 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [dragActive, setDragActive] = useState(false);
-  const [fontSize, setFontSize] = useState(17);
-  const [readerFont, setReaderFont] = useState<'serif' | 'sans'>('serif');
   const [railTab, setRailTab] = useState<'highlights' | 'toc'>('highlights');
   const [railOpen, setRailOpen] = useState<boolean>(() => {
     try {
@@ -390,39 +388,6 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
         </div>
 
         <div className="potion-note-controls">
-          {reader.sourceType === 'article' && (
-            <div className="potion-segmented" style={{ marginRight: 4 }}>
-              <button
-                type="button"
-                className={readerFont === 'serif' ? 'is-active' : ''}
-                onClick={() => setReaderFont('serif')}
-              >
-                Serif
-              </button>
-              <button
-                type="button"
-                className={readerFont === 'sans' ? 'is-active' : ''}
-                onClick={() => setReaderFont('sans')}
-              >
-                Sans
-              </button>
-              <button
-                type="button"
-                title="Decrease text size"
-                onClick={() => setFontSize((s) => Math.max(14, s - 1))}
-              >
-                A-
-              </button>
-              <button
-                type="button"
-                title="Increase text size"
-                onClick={() => setFontSize((s) => Math.min(24, s + 1))}
-              >
-                A+
-              </button>
-            </div>
-          )}
-
           {reader.sourceType === 'pdf' && pdfBlobUrl && (
             <div
               className="potion-pdf-page-stepper"
@@ -593,8 +558,7 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
               <article
                 className="potion-reader-article"
                 style={{
-                  fontFamily: readerFont === 'serif' ? 'var(--font-serif)' : 'var(--font-sans)',
-                  fontSize,
+                  fontFamily: 'var(--editor-font)',
                 }}
               >
                 <div className="potion-reader-source-row">
