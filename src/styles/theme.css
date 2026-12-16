@@ -5594,6 +5594,18 @@ html, body, #root {
   gap: 8px;
 }
 
+.potion-setting-row.is-stacked .potion-setting-name {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.potion-setting-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .potion-setting-row.is-compact {
   padding-bottom: 9px;
 }
@@ -5639,9 +5651,9 @@ html, body, #root {
 .potion-setting-tip::after {
   content: attr(data-tip);
   position: absolute;
-  left: 50%;
+  right: 0;
   bottom: calc(100% + 7px);
-  transform: translateX(-50%) translateY(3px);
+  transform: translateY(3px);
   width: max-content;
   max-width: 240px;
   padding: 5px 9px;
@@ -5662,7 +5674,7 @@ html, body, #root {
 
 .potion-setting-tip:hover::after {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
 }
 
 .potion-segmented {

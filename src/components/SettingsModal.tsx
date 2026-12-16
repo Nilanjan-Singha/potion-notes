@@ -203,77 +203,77 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {section === 'general' && (
               <div className="potion-settings-list">
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Default note view
+                  <div className="potion-setting-name">Default note view</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      {(['edit', 'preview'] as NoteViewMode[]).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          className={(config.defaultMode || 'edit') === m ? 'is-active' : ''}
+                          onClick={() => onUpdate({ defaultMode: m })}
+                        >
+                          {m === 'edit' ? 'Edit' : 'Preview'}
+                        </button>
+                      ))}
+                    </div>
                     <InfoTip text="Start newly opened notes in Editing or Preview mode" />
                   </div>
-                  <div className="potion-segmented">
-                    {(['edit', 'preview'] as NoteViewMode[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        className={(config.defaultMode || 'edit') === m ? 'is-active' : ''}
-                        onClick={() => onUpdate({ defaultMode: m })}
-                      >
-                        {m === 'edit' ? 'Edit' : 'Preview'}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Auto-save delay
+                  <div className="potion-setting-name">Auto-save delay</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      {[
+                        { ms: 300, label: 'Fast' },
+                        { ms: 600, label: 'Balanced' },
+                        { ms: 1500, label: 'Relaxed' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.ms}
+                          type="button"
+                          className={(config.autoSaveMs || 400) === opt.ms ? 'is-active' : ''}
+                          onClick={() => onUpdate({ autoSaveMs: opt.ms })}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                     <InfoTip text="How quickly changes write to local Markdown after typing pauses" />
                   </div>
-                  <div className="potion-segmented">
-                    {[
-                      { ms: 300, label: 'Fast' },
-                      { ms: 600, label: 'Balanced' },
-                      { ms: 1500, label: 'Relaxed' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.ms}
-                        type="button"
-                        className={(config.autoSaveMs || 400) === opt.ms ? 'is-active' : ''}
-                        onClick={() => onUpdate({ autoSaveMs: opt.ms })}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Show bottom status bar
+                  <div className="potion-setting-name">Show bottom status bar</div>
+                  <div className="potion-setting-end">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={config.showStatusBar !== false}
+                      className={`potion-switch${config.showStatusBar !== false ? ' is-on' : ''}`}
+                      onClick={() => onUpdate({ showStatusBar: config.showStatusBar === false })}
+                    />
                     <InfoTip text="Save indicator, Edit/Preview toggle, and live word count" />
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={config.showStatusBar !== false}
-                    className={`potion-switch${config.showStatusBar !== false ? ' is-on' : ''}`}
-                    onClick={() => onUpdate({ showStatusBar: config.showStatusBar === false })}
-                  />
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Onboarding tour
+                  <div className="potion-setting-name">Onboarding tour</div>
+                  <div className="potion-setting-end">
+                    <button
+                      type="button"
+                      className="potion-btn-secondary"
+                      style={{ height: 30, fontSize: 12 }}
+                      onClick={() => {
+                        onClose();
+                        onOpenTour();
+                      }}
+                    >
+                      Open Tour
+                    </button>
                     <InfoTip text="Re-open the welcome guide and workspace setup" />
                   </div>
-                  <button
-                    type="button"
-                    className="potion-btn-secondary"
-                    style={{ height: 30, fontSize: 12 }}
-                    onClick={() => {
-                      onClose();
-                      onOpenTour();
-                    }}
-                  >
-                    Open Tour
-                  </button>
                 </div>
               </div>
             )}
@@ -282,25 +282,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {section === 'appearance' && (
               <div className="potion-settings-list">
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Potion layout
+                  <div className="potion-setting-name">Potion layout</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      <button
+                        type="button"
+                        className={(config.layoutMode || 'classic') === 'classic' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ layoutMode: 'classic' })}
+                      >
+                        Classic
+                      </button>
+                      <button
+                        type="button"
+                        className={config.layoutMode === 'dock' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ layoutMode: 'dock' })}
+                      >
+                        Dock
+                      </button>
+                    </div>
                     <InfoTip text="Classic sidebar or macOS-style floating Dock" />
-                  </div>
-                  <div className="potion-segmented">
-                    <button
-                      type="button"
-                      className={(config.layoutMode || 'classic') === 'classic' ? 'is-active' : ''}
-                      onClick={() => onUpdate({ layoutMode: 'classic' })}
-                    >
-                      Classic
-                    </button>
-                    <button
-                      type="button"
-                      className={config.layoutMode === 'dock' ? 'is-active' : ''}
-                      onClick={() => onUpdate({ layoutMode: 'dock' })}
-                    >
-                      Dock
-                    </button>
                   </div>
                 </div>
 
@@ -373,21 +373,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Liquid Glass blur
+                  <div className="potion-setting-name">Liquid Glass blur</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      {(['off', 'low', 'medium', 'high'] as GlassIntensity[]).map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          className={config.glassIntensity === g ? 'is-active' : ''}
+                          onClick={() => onUpdate({ glassIntensity: g })}
+                        >
+                          {g[0].toUpperCase() + g.slice(1)}
+                        </button>
+                      ))}
+                    </div>
                     <InfoTip text="Backdrop frost intensity on modals and floating panels" />
-                  </div>
-                  <div className="potion-segmented">
-                    {(['off', 'low', 'medium', 'high'] as GlassIntensity[]).map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        className={config.glassIntensity === g ? 'is-active' : ''}
-                        onClick={() => onUpdate({ glassIntensity: g })}
-                      >
-                        {g[0].toUpperCase() + g.slice(1)}
-                      </button>
-                    ))}
                   </div>
                 </div>
 
@@ -466,8 +466,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       const active = enabledSet.has(item.id);
                       return (
                         <div key={item.id} className="potion-setting-row is-compact">
-                          <div className="potion-setting-name">
-                            {item.label}
+                          <div className="potion-setting-name">{item.label}</div>
+                          <div className="potion-setting-end">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={active}
+                              disabled={item.id === 'paragraph'}
+                              className={`potion-switch${active ? ' is-on' : ''}`}
+                              onClick={() => toggleBlock(item.id)}
+                            />
                             <InfoTip
                               text={
                                 item.essential
@@ -476,14 +484,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               }
                             />
                           </div>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={active}
-                            disabled={item.id === 'paragraph'}
-                            className={`potion-switch${active ? ' is-on' : ''}`}
-                            onClick={() => toggleBlock(item.id)}
-                          />
                         </div>
                       );
                     })}
@@ -616,11 +616,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {section === 'integrations' && (
               <div className="potion-settings-list">
                 <div className="potion-setting-row is-compact">
-                  <div className="potion-setting-name">
-                    AniList · Anime
+                  <div className="potion-setting-name">AniList · Anime</div>
+                  <div className="potion-setting-end">
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Built-in</span>
                     <InfoTip text="Ready out of the box via public AniList GraphQL — no key needed" />
                   </div>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Built-in</span>
                 </div>
 
                 <div className="potion-setting-row is-stacked">
@@ -678,25 +678,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">
-                    Voice Dictation
+                  <div className="potion-setting-name">Voice Dictation</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      <button
+                        type="button"
+                        className={(config.voiceProvider || 'browser') === 'browser' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ voiceProvider: 'browser' })}
+                      >
+                        Browser / OS
+                      </button>
+                      <button
+                        type="button"
+                        className={config.voiceProvider === 'elevenlabs' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ voiceProvider: 'elevenlabs' })}
+                      >
+                        ElevenLabs
+                      </button>
+                    </div>
                     <InfoTip text="Built-in Browser/OS speech recognition or ElevenLabs Scribe" />
-                  </div>
-                  <div className="potion-segmented">
-                    <button
-                      type="button"
-                      className={(config.voiceProvider || 'browser') === 'browser' ? 'is-active' : ''}
-                      onClick={() => onUpdate({ voiceProvider: 'browser' })}
-                    >
-                      Browser / OS
-                    </button>
-                    <button
-                      type="button"
-                      className={config.voiceProvider === 'elevenlabs' ? 'is-active' : ''}
-                      onClick={() => onUpdate({ voiceProvider: 'elevenlabs' })}
-                    >
-                      ElevenLabs
-                    </button>
                   </div>
                 </div>
 
