@@ -436,7 +436,6 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() ||
         (isDark ? '#8b7cf6' : '#7c6cf6');
       const canvasBg = isDark ? '#111216' : '#ffffff';
-      const baseStroke = isDark ? 'rgba(226, 232, 240, 0.34)' : 'rgba(15, 23, 42, 0.28)';
       const baseEdge = accentHex;
       const dimEdge = isDark ? 'rgba(226, 232, 240, 0.04)' : 'rgba(15, 23, 42, 0.04)';
 
@@ -504,6 +503,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         const isHov = hovId === n.id;
         const isNeighbor = Boolean(hovId && neighborSet.has(n.id) && !isHov);
         const isDimmed = Boolean((hovId && !isHov && !isNeighbor) || (queryNorm && !matchesSearch));
+        const kindColor = NODE_COLORS[n.kind].hex;
 
         ctx.save();
         ctx.globalAlpha = isDimmed ? 0.16 : 1;
@@ -512,19 +512,21 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         ctx.arc(sx, sy, isHov ? r + 2.2 : r, 0, Math.PI * 2);
 
         if (isHov || (queryNorm && matchesSearch)) {
-          // Solid violet/accent filled focus orb
-          ctx.fillStyle = accentHex;
+          // Solid semantic-colored focus orb with soft halo
+          ctx.fillStyle = kindColor;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(sx, sy, (isHov ? r + 2.2 : r) + 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = `${kindColor}2e`;
           ctx.fill();
         } else {
-          // Crisp hollow ring node (Obsidian aesthetic)
+          // Crisp hollow ring tinted with the folder/canvas type color
           ctx.fillStyle = canvasBg;
           ctx.fill();
-          ctx.lineWidth = isNeighbor ? 1.5 : 1.2;
-          ctx.strokeStyle = isNeighbor
-            ? isDark
-              ? 'rgba(226, 232, 240, 0.78)'
-              : 'rgba(51, 65, 85, 0.72)'
-            : baseStroke;
+          ctx.fillStyle = n.kind === 'folder' ? `${kindColor}33` : `${kindColor}1f`;
+          ctx.fill();
+          ctx.lineWidth = isNeighbor ? 1.85 : n.kind === 'folder' ? 1.7 : 1.35;
+          ctx.strokeStyle = kindColor;
           ctx.stroke();
         }
 
@@ -533,16 +535,16 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           const fontSize = isHov
             ? Math.max(12.5, Math.min(15, 13.5 * Math.sqrt(cam.zoom)))
             : Math.max(10.5, Math.min(12.5, 11.5 * Math.sqrt(cam.zoom)));
-          ctx.font = `${isHov ? '600' : '450'} ${fontSize}px Inter, -apple-system, sans-serif`;
+          ctx.font = `${isHov ? '600' : n.kind === 'folder' ? '550' : '450'} ${fontSize}px Inter, -apple-system, sans-serif`;
           ctx.fillStyle = isHov
-            ? accentHex
+            ? kindColor
             : isNeighbor
             ? isDark
-              ? 'rgba(241, 245, 249, 0.92)'
-              : 'rgba(30, 41, 59, 0.88)'
+              ? 'rgba(241, 245, 249, 0.94)'
+              : 'rgba(30, 41, 59, 0.9)'
             : isDark
-            ? 'rgba(203, 213, 225, 0.58)'
-            : 'rgba(71, 85, 105, 0.58)';
+            ? 'rgba(203, 213, 225, 0.66)'
+            : 'rgba(71, 85, 105, 0.68)';
           const shortLabel = n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label;
           ctx.fillText(shortLabel, sx + (isHov ? r + 9 : r + 7), sy);
         }
@@ -793,7 +795,26 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           </div>
         )}
 
-        {/* Bottom-Right Zoom Controls */}
+        {/* Minimal Color Legend (only shows active types in graph) */}
+        {filtered.nodes.length > 0 && (
+          <div className="potion-graph-legend">
+            {(Object.keys(NODE_COLORS) as GraphNodeKind[]).map((k) => {
+              const count = filtered.nodes.filter((n) => n.kind === k).length;
+              if (count === 0) return null;
+              return (
+                <span key={k} className="potion-graph-legend-item">
+                  <span
+                    className="potion-graph-legend-dot"
+                    style={{ background: NODE_COLORS[k].hex }}
+                  />
+                  <span>{NODE_COLORS[k].label}</span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Top-Right Zoom Controls */}
         <div className="potion-graph-zoom">
           <button
             type="button"
