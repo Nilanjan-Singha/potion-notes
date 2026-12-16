@@ -10994,40 +10994,20 @@ body {
   gap: 14px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 240ms ease;
-}
-
-.potion-wf-miniplayer::before {
-  content: '';
-  position: absolute;
-  inset: -40% -130%;
-  background: linear-gradient(
-    112deg,
-    transparent 34%,
-    color-mix(in srgb, var(--accent) 26%, transparent) 49%,
-    color-mix(in srgb, var(--accent) 36%, transparent) 53%,
-    transparent 68%
-  );
-  transform: translateX(-45%) skewX(-14deg);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.potion-wf-miniplayer > * {
-  position: relative;
-  z-index: 1;
+  will-change: transform;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .potion-wf-miniplayer:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--accent) 20%, rgba(0, 0, 0, 0.32));
-}
-
-.potion-wf-miniplayer:hover::before {
-  opacity: 1;
-  animation: potionAccentWaveSweep 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 6;
+  transform: translateY(-5px) scale(1.018);
+  border-color: color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent),
+    0 20px 42px color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.38));
 }
 
 .potion-wf-mp-art {
@@ -11216,7 +11196,6 @@ body {
 
 .potion-wf-widget {
   position: relative;
-  overflow: hidden;
   border-radius: 15px;
   padding: 13px 14px;
   background: var(--bg-sidebar);
@@ -11225,80 +11204,20 @@ body {
   flex-direction: column;
   gap: 9px;
   min-width: 0;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 240ms ease;
-}
-
-.potion-wf-widget::before {
-  content: '';
-  position: absolute;
-  inset: -40% -130%;
-  background: linear-gradient(
-    112deg,
-    transparent 34%,
-    color-mix(in srgb, var(--accent) 18%, transparent) 47%,
-    color-mix(in srgb, var(--accent) 28%, transparent) 52%,
-    color-mix(in srgb, var(--accent) 10%, transparent) 58%,
-    transparent 68%
-  );
-  transform: translateX(-45%) skewX(-14deg);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.potion-wf-widget::after {
-  content: '';
-  position: absolute;
-  left: -15%;
-  right: -15%;
-  bottom: -48px;
-  height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--accent) 24%, transparent) 0%,
-    transparent 72%
-  );
-  opacity: 0;
-  transform: translateY(14px) scale(0.92);
-  transition: opacity 300ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.potion-wf-widget > * {
-  position: relative;
-  z-index: 1;
+  will-change: transform;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .potion-wf-widget:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-subtle));
-  box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.22));
-}
-
-.potion-wf-widget:hover::before {
-  opacity: 1;
-  animation: potionAccentWaveSweep 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.potion-wf-widget:hover::after {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-@keyframes potionAccentWaveSweep {
-  0% {
-    transform: translateX(-45%) skewX(-14deg);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(48%) skewX(-14deg);
-    opacity: 0;
-  }
+  z-index: 6;
+  transform: translateY(-5px) scale(1.022);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-subtle));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 18px 38px color-mix(in srgb, var(--accent) 20%, rgba(0, 0, 0, 0.32));
 }
 
 .potion-wf-widget-head {
