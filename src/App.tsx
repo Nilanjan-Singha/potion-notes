@@ -259,6 +259,7 @@ export const App: React.FC = () => {
           goals: Array.isArray(parsed.goals) ? parsed.goals : [],
           quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
           places: Array.isArray(parsed.places) ? parsed.places : [],
+          sites: Array.isArray(parsed.sites) ? parsed.sites : [],
           customFolders: Array.isArray(parsed.customFolders) ? parsed.customFolders : [],
           folderOverrides: parsed.folderOverrides || {},
         };
@@ -276,6 +277,7 @@ export const App: React.FC = () => {
       goals: [],
       quotes: [],
       places: [],
+      sites: [],
       customFolders: [],
       folderOverrides: {},
     };

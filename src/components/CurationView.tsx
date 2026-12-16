@@ -4,6 +4,7 @@ import type {
   CuratedPlace,
   CuratedPlaylist,
   CuratedQuote,
+  CuratedSite,
   CurationProfile,
   CurationStore,
   CustomCurationFolder,
@@ -372,6 +373,12 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const [songBusy, setSongBusy] = useState(false);
   const [spotifyPlaying, setSpotifyPlaying] = useState(false);
 
+  // Website Favicon Strip Modal state
+  const [siteModalOpen, setSiteModalOpen] = useState(false);
+  const [siteUrlDraft, setSiteUrlDraft] = useState('');
+  const [siteTitleDraft, setSiteTitleDraft] = useState('');
+  const [siteBusy, setSiteBusy] = useState(false);
+
   const folderImgInputRef = useRef<HTMLInputElement>(null);
 
   // Cover & Avatar popovers
@@ -446,6 +453,65 @@ export const CurationView: React.FC<CurationViewProps> = ({
     () => (curation.customFolders || []).filter((f) => f.spaceId === space.id),
     [curation.customFolders, space.id]
   );
+  const sites = useMemo(
+    () => (curation.sites || []).filter((s) => s.spaceId === space.id),
+    [curation.sites, space.id]
+  );
+
+  const handleAddSite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = siteUrlDraft.trim();
+    if (!raw) return;
+    const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    let hostname = raw;
+    try {
+      hostname = new URL(normalized).hostname.replace(/^www\./i, '');
+    } catch {
+      // keep raw
+    }
+
+    const fallbackFavicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(
+      hostname
+    )}&sz=64`;
+    const newId = `site-${Date.now()}`;
+    const initialTitle = siteTitleDraft.trim() || hostname.split('.')[0] || hostname;
+
+    // Optimistically add immediately with high-res fallback favicon, then enrich BTS via metadata engine
+    const created: CuratedSite = {
+      id: newId,
+      spaceId: space.id,
+      title: initialTitle,
+      url: normalized,
+      faviconUrl: fallbackFavicon,
+      createdAt: Date.now(),
+    };
+    const nextSites = [...(curation.sites || []), created];
+    onChangeCuration({ ...curation, sites: nextSites });
+    setSiteUrlDraft('');
+    setSiteTitleDraft('');
+    setSiteModalOpen(false);
+
+    setSiteBusy(true);
+    try {
+      const meta = await onFetchMetadata(normalized);
+      const betterFavicon = meta.favicon || fallbackFavicon;
+      const betterTitle =
+        siteTitleDraft.trim() ||
+        meta.siteName ||
+        meta.title?.split(/[|\-–—]/)[0]?.trim() ||
+        initialTitle;
+      onChangeCuration({
+        ...curation,
+        sites: nextSites.map((s) =>
+          s.id === newId ? { ...s, title: betterTitle, faviconUrl: betterFavicon } : s
+        ),
+      });
+    } catch {
+      // fallback favicon already works
+    } finally {
+      setSiteBusy(false);
+    }
+  };
 
   // Live-synced from existing Potion views
   const watchlistMedia = useMemo(
@@ -1287,6 +1353,59 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </section>
 
+                {/* Website Favicon Quick Strip (above Spotify player, fetches favicons BTS) */}
+                <div className="potion-wf-sites-strip" aria-label="Pinned websites">
+                  {sites.map((site) => (
+                    <div key={site.id} className="potion-wf-site-wrap">
+                      <a
+                        href={site.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="potion-wf-site-tile"
+                        title={`${site.title} (${site.url})`}
+                      >
+                        {site.faviconUrl ? (
+                          <img
+                            src={site.faviconUrl}
+                            alt={site.title}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <span>{site.title.slice(0, 1).toUpperCase()}</span>
+                        )}
+                      </a>
+                      <button
+                        type="button"
+                        className="potion-wf-site-del"
+                        title={`Remove ${site.title}`}
+                        onClick={() =>
+                          onChangeCuration({
+                            ...curation,
+                            sites: (curation.sites || []).filter((s) => s.id !== site.id),
+                          })
+                        }
+                      >
+                        <CloseIcon size={8} />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="potion-wf-site-add"
+                    title="Add website shortcut"
+                    aria-label="Add website shortcut"
+                    onClick={() => {
+                      setSiteUrlDraft('');
+                      setSiteTitleDraft('');
+                      setSiteModalOpen(true);
+                    }}
+                  >
+                    <PlusIcon size={14} />
+                  </button>
+                </div>
+
                 {/* 5. Taller Spotify Mini-Player Bar (opens multi-song modal) */}
                 <section className="potion-wf-miniplayer-wrap">
                   <div
@@ -1462,6 +1581,60 @@ export const CurationView: React.FC<CurationViewProps> = ({
         </>
         )}
       </div>
+      {/* Add Website Shortcut Modal */}
+      {siteModalOpen && (
+        <div className="potion-modal-backdrop" onClick={() => setSiteModalOpen(false)}>
+          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
+            <form onSubmit={(e) => void handleAddSite(e)} className="potion-ev-form">
+              <div className="potion-ev-head">
+                <input
+                  type="text"
+                  autoFocus
+                  required
+                  className="potion-ev-title-input"
+                  placeholder="Website URL (e.g. github.com, youtube.com)…"
+                  value={siteUrlDraft}
+                  onChange={(e) => setSiteUrlDraft(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  onClick={() => setSiteModalOpen(false)}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
+              <label className="potion-ev-field">
+                <span className="potion-ev-label">Label (optional — auto-fetched BTS)</span>
+                <input
+                  type="text"
+                  className="potion-ev-input"
+                  placeholder="e.g. GitHub, Letterboxd, Pinterest"
+                  value={siteTitleDraft}
+                  onChange={(e) => setSiteTitleDraft(e.target.value)}
+                />
+              </label>
+              <div className="potion-ev-footer">
+                <button
+                  type="button"
+                  className="potion-ev-cancel"
+                  onClick={() => setSiteModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="potion-tasks-new-btn"
+                  disabled={siteBusy || !siteUrlDraft.trim()}
+                >
+                  {siteBusy ? 'Adding…' : 'Add Site'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Multi-Song Queue & Links Modal */}
       {songsModalOpen && (
         <div className="potion-modal-backdrop" onClick={() => setSongsModalOpen(false)}>

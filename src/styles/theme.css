@@ -10921,6 +10921,106 @@ body {
   color: var(--text-primary);
 }
 
+/* Website Favicon Quick Strip (above Spotify player) */
+.potion-wf-sites-strip {
+  grid-column: span 2;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .potion-wf-sites-strip {
+    grid-column: span 1;
+  }
+}
+
+.potion-wf-site-wrap {
+  position: relative;
+}
+
+.potion-wf-site-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 180ms ease;
+}
+
+.potion-wf-site-tile:hover {
+  transform: translateY(-3px) scale(1.06);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-subtle));
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 20%, rgba(0, 0, 0, 0.28));
+}
+
+.potion-wf-site-tile img {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: contain;
+  display: block;
+}
+
+.potion-wf-site-del {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-sidebar);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.potion-wf-site-wrap:hover .potion-wf-site-del {
+  opacity: 1;
+}
+
+.potion-wf-site-del:hover {
+  color: var(--danger);
+}
+
+.potion-wf-site-add {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 160ms ease;
+}
+
+.potion-wf-site-add:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  transform: translateY(-2px);
+}
+
 /* Live 2-Column Overview Grid: Tasks · Reminders · Calendar Events · Watchlist + Spotify */
 .potion-wf-widgets-row {
   display: grid;

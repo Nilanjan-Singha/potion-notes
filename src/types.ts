@@ -239,6 +239,15 @@ export interface FolderCustomization {
   images?: string[];
 }
 
+export interface CuratedSite {
+  id: string;
+  spaceId: string;
+  title: string;
+  url: string;
+  faviconUrl?: string;
+  createdAt: number;
+}
+
 export interface CurationStore {
   profile?: Record<string, CurationProfile>; // keyed by spaceId
   galleryCards?: CurationGalleryCard[];
@@ -249,6 +258,7 @@ export interface CurationStore {
   goals: PersonalGoal[];
   quotes?: CuratedQuote[];
   places?: CuratedPlace[];
+  sites?: CuratedSite[];
   customFolders?: CustomCurationFolder[];
   folderOverrides?: Record<string, FolderCustomization>; // keyed by `${spaceId}::${folderId}`
 }
