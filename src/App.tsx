@@ -260,6 +260,7 @@ export const App: React.FC = () => {
           quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
           places: Array.isArray(parsed.places) ? parsed.places : [],
           customFolders: Array.isArray(parsed.customFolders) ? parsed.customFolders : [],
+          folderOverrides: parsed.folderOverrides || {},
         };
       }
     } catch {
@@ -276,6 +277,7 @@ export const App: React.FC = () => {
       quotes: [],
       places: [],
       customFolders: [],
+      folderOverrides: {},
     };
   });
 

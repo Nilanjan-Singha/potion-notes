@@ -223,8 +223,17 @@ export interface CustomCurationFolder {
   spaceId: string;
   label: string;
   tone: PastelFolderTone;
+  customColor?: string;
+  images?: string[];
   items: CustomCurationItem[];
   createdAt: number;
+}
+
+export interface FolderCustomization {
+  label?: string;
+  tone?: PastelFolderTone;
+  customColor?: string;
+  images?: string[];
 }
 
 export interface CurationStore {
@@ -238,6 +247,7 @@ export interface CurationStore {
   quotes?: CuratedQuote[];
   places?: CuratedPlace[];
   customFolders?: CustomCurationFolder[];
+  folderOverrides?: Record<string, FolderCustomization>; // keyed by `${spaceId}::${folderId}`
 }
 
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';

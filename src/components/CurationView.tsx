@@ -24,11 +24,10 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   CloseIcon,
-  FileTextIcon,
+  EditPencilIcon,
   HeadphonesIcon,
   ImageIcon,
   PlusIcon,
-  SearchIcon,
   TrackerIcon,
   TrashIcon,
 } from './Icons';
@@ -145,6 +144,27 @@ const TuckedFolderCollage: React.FC<{
   accentColor: string;
 }> = ({ id, images = [], accentColor }) => {
   const validImgs = images.filter(Boolean).slice(0, 3);
+
+  // If user uploaded custom collage images for ANY folder, render them cleanly as tucked polaroids!
+  if (validImgs.length > 0 && id !== 'playlists' && id !== 'wishlist') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        {validImgs[1] && (
+          <div className="potion-tuck-piece p-left is-polaroid">
+            <img src={validImgs[1]} alt="" />
+          </div>
+        )}
+        <div className="potion-tuck-piece p-center is-polaroid">
+          <img src={validImgs[0]} alt="" />
+        </div>
+        {validImgs[2] && (
+          <div className="potion-tuck-piece p-right is-polaroid">
+            <img src={validImgs[2]} alt="" />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (id === 'playlists') {
     return (
@@ -307,9 +327,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
   tasks,
   reminders,
   events,
-  availableNotes,
   onChangeCuration,
-  onOpenNote,
   onToggleTask,
   onToggleReminder,
   onFetchMetadata,
@@ -329,17 +347,30 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const profile: CurationProfile = curation.profile?.[space.id] || {};
 
   const [openFolder, setOpenFolder] = useState<CurationFolderId | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [creatingFolder, setCreatingFolder] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
-  const [newFolderTone, setNewFolderTone] = useState<PastelFolderTone>('sky');
+
+  // Folder Create / Customize Modal state
+  const [folderModalMode, setFolderModalMode] = useState<'create' | 'edit' | null>(null);
+  const [editingFolderId, setEditingFolderId] = useState<CurationFolderId | null>(null);
+  const [folderNameDraft, setFolderNameDraft] = useState('');
+  const [folderToneDraft, setFolderToneDraft] = useState<PastelFolderTone>('sky');
+  const [folderCustomColorDraft, setFolderCustomColorDraft] = useState('');
+  const [folderImagesDraft, setFolderImagesDraft] = useState<string[]>([]);
+
+  // Custom Folder item drafts
   const [customItemText, setCustomItemText] = useState('');
   const [customItemUrl, setCustomItemUrl] = useState('');
   const [customItemBusy, setCustomItemBusy] = useState(false);
-  const [editingSpotify, setEditingSpotify] = useState(false);
-  const [spotifyDraft, setSpotifyDraft] = useState(profile.playlistEmbedUrl || '');
-  const [spotifyBusy, setSpotifyBusy] = useState(false);
+
+  // Multi-song Spotify / Music Modal state
+  const [songsModalOpen, setSongsModalOpen] = useState(false);
+  const [activeSongIdx, setActiveSongIdx] = useState(0);
+  const [songUrlDraft, setSongUrlDraft] = useState('');
+  const [songTitleDraft, setSongTitleDraft] = useState('');
+  const [songArtistDraft, setSongArtistDraft] = useState('');
+  const [songBusy, setSongBusy] = useState(false);
   const [spotifyPlaying, setSpotifyPlaying] = useState(false);
+
+  const folderImgInputRef = useRef<HTMLInputElement>(null);
 
   // Cover & Avatar popovers
   const [editingCover, setEditingCover] = useState(false);
@@ -449,46 +480,50 @@ export const CurationView: React.FC<CurationViewProps> = ({
     [events, space.id, todayIso]
   );
 
+  const safeSongIdx = playlists.length > 0 ? activeSongIdx % playlists.length : 0;
+  const currentSong = playlists[safeSongIdx] || null;
   const dashboardSpotifyEmbed = useMemo(() => {
-    const raw = profile.playlistEmbedUrl || playlists.find((p) => p.url?.includes('spotify.com'))?.url;
+    const raw = currentSong?.url || profile.playlistEmbedUrl;
     return raw ? toEmbedUrl(raw) : null;
-  }, [profile.playlistEmbedUrl, playlists]);
+  }, [currentSong, profile.playlistEmbedUrl]);
 
-  const handleSaveSpotifyUrl = async () => {
-    const clean = spotifyDraft.trim();
-    if (!clean) {
-      updateProfile({
-        playlistEmbedUrl: undefined,
-        playlistTitle: undefined,
-        playlistArtist: undefined,
-        playlistCover: undefined,
-      });
-      setSpotifyPlaying(false);
-      setEditingSpotify(false);
-      return;
-    }
-    setSpotifyBusy(true);
-    let title = profile.playlistTitle;
-    let artist = profile.playlistArtist;
-    let cover = profile.playlistCover;
+  const handleAddSongToPlayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const rawUrl = songUrlDraft.trim();
+    const rawTitle = songTitleDraft.trim();
+    if (!rawUrl && !rawTitle) return;
+    setSongBusy(true);
+    let title = rawTitle;
+    let artist = songArtistDraft.trim();
+    let coverUrl: string | undefined;
     try {
-      const meta = await onFetchMetadata(clean);
-      if (meta.title) title = meta.title.replace(/\s*[-–|]\s*(Spotify|YouTube).*$/i, '').trim();
-      if (meta.author) artist = meta.author;
-      else if (meta.siteName) artist = meta.siteName;
-      if (meta.image) cover = meta.image;
+      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+        const meta = await onFetchMetadata(rawUrl);
+        if (!title && meta.title) {
+          title = meta.title.replace(/\s*[-–|]\s*(Spotify|YouTube).*$/i, '').trim();
+        }
+        if (!artist) artist = meta.author || meta.siteName || '';
+        if (meta.image) coverUrl = meta.image;
+      }
     } catch {
-      // keep fallback
+      // ignore
     } finally {
-      setSpotifyBusy(false);
+      setSongBusy(false);
     }
-    updateProfile({
-      playlistEmbedUrl: clean,
-      playlistTitle: title || 'Saved Track',
-      playlistArtist: artist || 'Spotify',
-      playlistCover: cover,
-    });
-    setEditingSpotify(false);
+    const item: CuratedPlaylist = {
+      id: `pl-${Date.now()}`,
+      spaceId: space.id,
+      title: title || rawUrl,
+      url: rawUrl,
+      coverUrl,
+      vibe: artist || undefined,
+      createdAt: Date.now(),
+    };
+    onChangeCuration({ ...curation, playlists: [item, ...curation.playlists] });
+    setActiveSongIdx(0);
+    setSongUrlDraft('');
+    setSongTitleDraft('');
+    setSongArtistDraft('');
   };
 
   const moodStrip = useMemo(() => {
@@ -504,120 +539,10 @@ export const CurationView: React.FC<CurationViewProps> = ({
     });
   }, [curation.moods, space.id, todayIso]);
 
-  // Unified search results for "What do you have in mind ?"
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    const results: {
-      id: string;
-      label: string;
-      sub: string;
-      kind: 'doc' | 'media' | 'folder';
-      run: () => void;
-    }[] = [];
-
-    for (const n of availableNotes) {
-      if (n.name.toLowerCase().includes(q)) {
-        results.push({
-          id: `doc:${n.path}`,
-          label: n.name,
-          sub: 'Note / Canvas',
-          kind: 'doc',
-          run: () => {
-            setSearchQuery('');
-            onOpenNote(n.path);
-          },
-        });
-      }
-    }
-    for (const m of trackerItems.filter((i) => i.spaceId === space.id)) {
-      if (m.title.toLowerCase().includes(q)) {
-        results.push({
-          id: `media:${m.id}`,
-          label: m.title,
-          sub: `Tracker · ${m.category}`,
-          kind: 'media',
-          run: () => {
-            setSearchQuery('');
-            onNavigateView('tracker');
-          },
-        });
-      }
-    }
-    for (const pl of playlists) {
-      if (pl.title.toLowerCase().includes(q)) {
-        results.push({
-          id: `pl:${pl.id}`,
-          label: pl.title,
-          sub: 'Playlists',
-          kind: 'folder',
-          run: () => {
-            setSearchQuery('');
-            setOpenFolder('playlists');
-          },
-        });
-      }
-    }
-    for (const w of wishlist) {
-      if (w.title.toLowerCase().includes(q)) {
-        results.push({
-          id: `wish:${w.id}`,
-          label: w.title,
-          sub: 'Wishlist',
-          kind: 'folder',
-          run: () => {
-            setSearchQuery('');
-            setOpenFolder('wishlist');
-          },
-        });
-      }
-    }
-    for (const b of bucketList) {
-      if (b.title.toLowerCase().includes(q)) {
-        results.push({
-          id: `bkt:${b.id}`,
-          label: b.title,
-          sub: 'Bucket List',
-          kind: 'folder',
-          run: () => {
-            setSearchQuery('');
-            setOpenFolder('bucket');
-          },
-        });
-      }
-    }
-    for (const g of goals) {
-      if (g.title.toLowerCase().includes(q)) {
-        results.push({
-          id: `goal:${g.id}`,
-          label: g.title,
-          sub: `Goals · ${g.progress}%`,
-          kind: 'folder',
-          run: () => {
-            setSearchQuery('');
-            setOpenFolder('goals');
-          },
-        });
-      }
-    }
-    return results.slice(0, 8);
-  }, [
-    searchQuery,
-    availableNotes,
-    trackerItems,
-    space.id,
-    playlists,
-    wishlist,
-    bucketList,
-    goals,
-    onOpenNote,
-    onNavigateView,
-  ]);
-
-  const folders: {
+  const baseFolders: {
     id: CurationFolderId;
     label: string;
-    tone: 'blush' | 'sage' | 'peach' | 'butter' | 'lavender' | 'sky';
+    tone: PastelFolderTone;
     color: string;
     count: number;
     images?: string[];
@@ -670,31 +595,112 @@ export const CurationView: React.FC<CurationViewProps> = ({
       id: `custom:${cf.id}` as CurationFolderId,
       label: cf.label,
       tone: cf.tone,
-      color: PASTEL_TONES.find((t) => t.id === cf.tone)?.hex || '#38bdf8',
+      color: cf.customColor || PASTEL_TONES.find((t) => t.id === cf.tone)?.hex || '#38bdf8',
       count: cf.items.length,
-      images: cf.items.map((it) => it.imageUrl || '').filter(Boolean),
+      images:
+        cf.images && cf.images.length > 0
+          ? cf.images
+          : cf.items.map((it) => it.imageUrl || '').filter(Boolean),
     })),
   ];
 
-  const handleCreateCustomFolder = (e: React.FormEvent) => {
-    e.preventDefault();
-    const label = newFolderName.trim();
-    if (!label) return;
-    const created: CustomCurationFolder = {
-      id: `cf-${Date.now()}`,
-      spaceId: space.id,
-      label,
-      tone: newFolderTone,
-      items: [],
-      createdAt: Date.now(),
+  // Apply user customizations (name, color, uploaded images) to ALL folders!
+  const folders = baseFolders.map((f) => {
+    const ov = curation.folderOverrides?.[`${space.id}::${f.id}`];
+    const cf = f.id.startsWith('custom:')
+      ? customFolders.find((x) => `custom:${x.id}` === f.id)
+      : null;
+    const tone = ov?.tone || cf?.tone || f.tone;
+    const customColor = ov?.customColor ?? cf?.customColor;
+    const images =
+      ov?.images && ov.images.length > 0
+        ? ov.images
+        : cf?.images && cf.images.length > 0
+        ? cf.images
+        : f.images;
+    return {
+      ...f,
+      label: ov?.label || f.label,
+      tone,
+      customColor,
+      color: customColor || PASTEL_TONES.find((t) => t.id === tone)?.hex || f.color,
+      images,
     };
-    onChangeCuration({
-      ...curation,
-      customFolders: [...(curation.customFolders || []), created],
-    });
-    setNewFolderName('');
-    setCreatingFolder(false);
-    setOpenFolder(`custom:${created.id}`);
+  });
+
+  const openCreateFolderModal = () => {
+    setFolderModalMode('create');
+    setEditingFolderId(null);
+    setFolderNameDraft('');
+    setFolderToneDraft('sky');
+    setFolderCustomColorDraft('');
+    setFolderImagesDraft([]);
+  };
+
+  const openCustomizeFolderModal = (folder: (typeof folders)[number]) => {
+    setFolderModalMode('edit');
+    setEditingFolderId(folder.id);
+    setFolderNameDraft(folder.label);
+    setFolderToneDraft(folder.tone);
+    setFolderCustomColorDraft(folder.customColor || '');
+    setFolderImagesDraft(folder.images || []);
+  };
+
+  const handleSaveFolderModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = folderNameDraft.trim();
+    if (!label) return;
+
+    if (folderModalMode === 'create') {
+      const created: CustomCurationFolder = {
+        id: `cf-${Date.now()}`,
+        spaceId: space.id,
+        label,
+        tone: folderToneDraft,
+        customColor: folderCustomColorDraft || undefined,
+        images: folderImagesDraft.length > 0 ? folderImagesDraft : undefined,
+        items: [],
+        createdAt: Date.now(),
+      };
+      onChangeCuration({
+        ...curation,
+        customFolders: [...(curation.customFolders || []), created],
+      });
+    } else if (folderModalMode === 'edit' && editingFolderId) {
+      if (editingFolderId.startsWith('custom:')) {
+        const cfId = editingFolderId.slice('custom:'.length);
+        onChangeCuration({
+          ...curation,
+          customFolders: (curation.customFolders || []).map((f) =>
+            f.id === cfId
+              ? {
+                  ...f,
+                  label,
+                  tone: folderToneDraft,
+                  customColor: folderCustomColorDraft || undefined,
+                  images: folderImagesDraft.length > 0 ? folderImagesDraft : undefined,
+                }
+              : f
+          ),
+        });
+      } else {
+        const key = `${space.id}::${editingFolderId}`;
+        onChangeCuration({
+          ...curation,
+          folderOverrides: {
+            ...(curation.folderOverrides || {}),
+            [key]: {
+              label,
+              tone: folderToneDraft,
+              customColor: folderCustomColorDraft || undefined,
+              images: folderImagesDraft.length > 0 ? folderImagesDraft : undefined,
+            },
+          },
+        });
+      }
+    }
+    setFolderModalMode(null);
+    setEditingFolderId(null);
   };
 
   const handleAddCustomItem = async (folderId: string, e: React.FormEvent) => {
@@ -1084,64 +1090,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
             </span>
           </div>
 
-          {/* 3. Centered Search / Capture Pill ("What do you have in mind ?") */}
-          <div className="potion-wf-search-wrap">
-            <div className="potion-wf-search-box">
-              <input
-                type="text"
-                className="potion-wf-search-input"
-                placeholder="What do you have in mind ?"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && searchResults.length > 0) {
-                    searchResults[0].run();
-                  } else if (e.key === 'Escape') {
-                    setSearchQuery('');
-                  }
-                }}
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  className="potion-icon-btn"
-                  style={{ width: 22, height: 22 }}
-                  onClick={() => setSearchQuery('')}
-                >
-                  <CloseIcon size={11} />
-                </button>
-              ) : (
-                <SearchIcon size={17} />
-              )}
-            </div>
-
-            {searchQuery.trim() && (
-              <div className="potion-wf-search-results">
-                {searchResults.length === 0 ? (
-                  <div className="potion-wf-search-empty">
-                    No matching notes, media, or curated items.
-                  </div>
-                ) : (
-                  searchResults.map((res) => (
-                    <button
-                      key={res.id}
-                      type="button"
-                      className="potion-wf-search-item"
-                      onClick={res.run}
-                    >
-                      {res.kind === 'media' ? (
-                        <TrackerIcon size={13} />
-                      ) : (
-                        <FileTextIcon size={13} />
-                      )}
-                      <span className="potion-wf-search-label">{res.label}</span>
-                      <span className="potion-wf-search-sub">{res.sub}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
           {/* Editable Personal Quote */}
           <div className="potion-wf-quote-bar">
             <input
@@ -1326,75 +1274,83 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </section>
 
-                {/* 5. Sleek Spotify Mini-Player Bar (Full-Width 2-Col Span — no devices/heart icons) */}
+                {/* 5. Taller Spotify Mini-Player Bar (opens multi-song modal) */}
                 <section className="potion-wf-miniplayer-wrap">
                   <div
                     className={`potion-wf-miniplayer${spotifyPlaying ? ' is-playing' : ''}`}
-                    onClick={() => {
-                      if (!dashboardSpotifyEmbed) {
-                        setSpotifyDraft(profile.playlistEmbedUrl || '');
-                        setEditingSpotify((v) => !v);
-                      }
-                    }}
+                    onClick={() => setSongsModalOpen(true)}
                   >
                     <div className="potion-wf-mp-art">
-                      {profile.playlistCover || playlists[0]?.coverUrl ? (
+                      {currentSong?.coverUrl || profile.playlistCover ? (
                         <img
-                          src={profile.playlistCover || playlists[0]?.coverUrl}
-                          alt={profile.playlistTitle || 'Cover'}
+                          src={currentSong?.coverUrl || profile.playlistCover}
+                          alt={currentSong?.title || 'Cover'}
                         />
                       ) : (
-                        <HeadphonesIcon size={18} />
+                        <HeadphonesIcon size={22} />
                       )}
                     </div>
 
-                    <div
-                      className="potion-wf-mp-info"
-                      title="Click to change Spotify / YouTube link"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSpotifyDraft(profile.playlistEmbedUrl || '');
-                        setEditingSpotify((v) => !v);
-                      }}
-                    >
+                    <div className="potion-wf-mp-info" title="Click to add or switch songs">
                       <div className="potion-wf-mp-title">
-                        {profile.playlistTitle || playlists[0]?.title || 'Add a track or playlist'}
+                        {currentSong?.title || profile.playlistTitle || 'Add songs or playlists'}
                       </div>
                       <div className="potion-wf-mp-artist">
-                        {profile.playlistArtist ||
-                          playlists[0]?.vibe ||
-                          'Click to paste a Spotify or YouTube link'}
+                        {currentSong?.vibe ||
+                          profile.playlistArtist ||
+                          (playlists.length > 0
+                            ? `${playlists.length} saved · Click to manage queue`
+                            : 'Click to add Spotify or YouTube song links')}
                       </div>
                     </div>
+
+                    {playlists.length > 1 && (
+                      <div className="potion-wf-mp-skip">
+                        <button
+                          type="button"
+                          className="potion-wf-mp-skipbtn"
+                          title="Previous track"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveSongIdx((i) => (i - 1 + playlists.length) % playlists.length);
+                          }}
+                        >
+                          ‹
+                        </button>
+                        <button
+                          type="button"
+                          className="potion-wf-mp-skipbtn"
+                          title="Next track"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveSongIdx((i) => (i + 1) % playlists.length);
+                          }}
+                        >
+                          ›
+                        </button>
+                      </div>
+                    )}
 
                     <button
                       type="button"
                       className="potion-wf-mp-playbtn"
                       aria-label={spotifyPlaying ? 'Pause' : 'Play'}
-                      title={
-                        dashboardSpotifyEmbed
-                          ? spotifyPlaying
-                            ? 'Hide player'
-                            : 'Play'
-                          : 'Set Spotify / YouTube link'
-                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         if (!dashboardSpotifyEmbed) {
-                          setSpotifyDraft(profile.playlistEmbedUrl || '');
-                          setEditingSpotify(true);
+                          setSongsModalOpen(true);
                         } else {
                           setSpotifyPlaying((v) => !v);
                         }
                       }}
                     >
                       {spotifyPlaying ? (
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
                           <rect x="3" y="2" width="3.5" height="12" rx="1" />
                           <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
                         </svg>
                       ) : (
-                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
                           <path d="M4 2.4a.8.8 0 0 1 1.22-.68l8.6 5.6a.8.8 0 0 1 0 1.36l-8.6 5.6A.8.8 0 0 1 4 13.6V2.4Z" />
                         </svg>
                       )}
@@ -1406,34 +1362,9 @@ export const CurationView: React.FC<CurationViewProps> = ({
                     </div>
                   </div>
 
-                  {editingSpotify && (
-                    <div className="potion-wf-spotify-form">
-                      <input
-                        type="url"
-                        autoFocus
-                        className="potion-curate-inline-input"
-                        placeholder="Paste Spotify or YouTube track/playlist URL…"
-                        value={spotifyDraft}
-                        onChange={(e) => setSpotifyDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void handleSaveSpotifyUrl();
-                          if (e.key === 'Escape') setEditingSpotify(false);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="potion-tasks-new-btn"
-                        style={{ height: 32, flexShrink: 0 }}
-                        disabled={spotifyBusy}
-                        onClick={() => void handleSaveSpotifyUrl()}
-                      >
-                        {spotifyBusy ? '…' : 'Save'}
-                      </button>
-                    </div>
-                  )}
-
                   {spotifyPlaying && dashboardSpotifyEmbed && (
                     <iframe
+                      key={dashboardSpotifyEmbed.src}
                       src={dashboardSpotifyEmbed.src}
                       title="Spotify Player"
                       className="potion-wf-spotify-frame"
@@ -1443,7 +1374,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
                 </section>
               </div>
 
-              {/* Folders Header + Subtle Create Folder "+" Icon */}
+              {/* Folders Header + Subtle Create Folder "+" Icon (opens modal) */}
               <div className="potion-wf-folders-bar">
                 <span className="potion-wf-folders-heading">Folders</span>
                 <button
@@ -1451,71 +1382,65 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   className="potion-wf-add-folder-btn"
                   title="Create new folder"
                   aria-label="Create new folder"
-                  onClick={() => setCreatingFolder((v) => !v)}
+                  onClick={openCreateFolderModal}
                 >
-                  {creatingFolder ? <CloseIcon size={11} /> : <PlusIcon size={13} />}
+                  <PlusIcon size={13} />
                 </button>
               </div>
 
-              {creatingFolder && (
-                <form className="potion-wf-new-folder-bar" onSubmit={handleCreateCustomFolder}>
-                  <input
-                    type="text"
-                    autoFocus
-                    className="potion-curate-inline-input"
-                    placeholder="New folder name (e.g. Recipes, Outfit Inspo, Books…)"
-                    value={newFolderName}
-                    onChange={(e) => setNewFolderName(e.target.value)}
-                  />
-                  <div className="potion-wf-tone-dots">
-                    {PASTEL_TONES.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        title={t.label}
-                        className={`potion-hp-mood-dot${newFolderTone === t.id ? ' is-active' : ''}`}
-                        style={{ background: t.hex, width: 16, height: 16 }}
-                        onClick={() => setNewFolderTone(t.id)}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="submit"
-                    className="potion-tasks-new-btn"
-                    style={{ height: 30, flexShrink: 0 }}
-                    disabled={!newFolderName.trim()}
-                  >
-                    Create
-                  </button>
-                </form>
-              )}
-
               <div className="potion-wf-main-row">
-                {/* Matte Pastel "Tucked Inside My Folder" Collage Grid */}
+                {/* Compact Customizable Matte Pastel Tucked-Collage Folders */}
                 <section className="potion-wf-folders-grid" aria-label="Curation folders">
-                  {folders.map((folder) => (
-                    <button
-                      key={folder.id}
-                      type="button"
-                      className={`potion-tuck-folder tone-${folder.tone}`}
-                      onClick={() => setOpenFolder(folder.id)}
-                    >
-                      <div className="potion-tuck-visual">
-                        <div className="potion-tuck-back" />
-                        <TuckedFolderCollage
-                          id={folder.id}
-                          images={folder.images}
-                          accentColor={folder.color}
-                        />
-                        <div className="potion-tuck-pocket">
-                          {folder.count > 0 && (
-                            <span className="potion-tuck-count">{folder.count}</span>
-                          )}
+                  {folders.map((folder) => {
+                    const customStyle = folder.customColor
+                      ? ({
+                          '--tuck-front': folder.customColor,
+                          '--tuck-back': folder.customColor,
+                        } as React.CSSProperties)
+                      : undefined;
+                    return (
+                      <div
+                        key={folder.id}
+                        className={`potion-tuck-folder tone-${folder.tone}`}
+                        style={customStyle}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setOpenFolder(folder.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setOpenFolder(folder.id);
+                          }
+                        }}
+                      >
+                        <div className="potion-tuck-visual">
+                          <div className="potion-tuck-back" />
+                          <TuckedFolderCollage
+                            id={folder.id}
+                            images={folder.images}
+                            accentColor={folder.color}
+                          />
+                          <div className="potion-tuck-pocket">
+                            <button
+                              type="button"
+                              className="potion-tuck-edit-btn"
+                              title={`Customize ${folder.label}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openCustomizeFolderModal(folder);
+                              }}
+                            >
+                              <EditPencilIcon size={11} />
+                            </button>
+                            {folder.count > 0 && (
+                              <span className="potion-tuck-count">{folder.count}</span>
+                            )}
+                          </div>
                         </div>
+                        <span className="potion-tuck-label">{folder.label}</span>
                       </div>
-                      <span className="potion-tuck-label">{folder.label}</span>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </section>
               </div>
             </>
@@ -2200,6 +2125,287 @@ export const CurationView: React.FC<CurationViewProps> = ({
           )}
         </div>
       </div>
+      {/* Multi-Song Queue & Links Modal */}
+      {songsModalOpen && (
+        <div className="potion-modal-backdrop" onClick={() => setSongsModalOpen(false)}>
+          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="potion-ev-form">
+              <div className="potion-ev-head">
+                <HeadphonesIcon size={16} />
+                <span style={{ fontSize: 16, fontWeight: 650, flex: 1 }}>
+                  Songs &amp; Playlists
+                </span>
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  onClick={() => setSongsModalOpen(false)}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => void handleAddSongToPlayer(e)}
+                style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
+              >
+                <input
+                  type="url"
+                  autoFocus
+                  className="potion-ev-input"
+                  placeholder="Paste Spotify or YouTube song/playlist URL…"
+                  value={songUrlDraft}
+                  onChange={(e) => setSongUrlDraft(e.target.value)}
+                />
+                <div className="potion-ev-row-2">
+                  <input
+                    type="text"
+                    className="potion-ev-input"
+                    placeholder="Song title (auto-filled)"
+                    value={songTitleDraft}
+                    onChange={(e) => setSongTitleDraft(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    className="potion-ev-input"
+                    placeholder="Artist (auto-filled)"
+                    value={songArtistDraft}
+                    onChange={(e) => setSongArtistDraft(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="potion-tasks-new-btn"
+                  style={{ alignSelf: 'flex-end' }}
+                  disabled={songBusy || (!songUrlDraft.trim() && !songTitleDraft.trim())}
+                >
+                  <PlusIcon size={12} />
+                  <span>{songBusy ? 'Adding…' : 'Add Song'}</span>
+                </button>
+              </form>
+
+              <div className="potion-wf-modal-songlist">
+                {playlists.length === 0 ? (
+                  <div className="potion-curate-empty">
+                    No songs added yet. Paste links above to build your dashboard rotation.
+                  </div>
+                ) : (
+                  playlists.map((pl, idx) => (
+                    <div
+                      key={pl.id}
+                      className={`potion-curate-media-row${idx === safeSongIdx ? ' is-active-song' : ''}`}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => {
+                        setActiveSongIdx(idx);
+                        setSpotifyPlaying(true);
+                      }}
+                    >
+                      <div className="potion-curate-thumb">
+                        {pl.coverUrl ? (
+                          <img src={pl.coverUrl} alt={pl.title} />
+                        ) : (
+                          <HeadphonesIcon size={13} />
+                        )}
+                      </div>
+                      <div className="potion-curate-row-link">
+                        <span className="potion-curate-row-title">{pl.title}</span>
+                        {pl.vibe && <span className="potion-curate-meta">{pl.vibe}</span>}
+                      </div>
+                      <button
+                        type="button"
+                        className="potion-task-del-btn"
+                        style={{ opacity: 0.7 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onChangeCuration({
+                            ...curation,
+                            playlists: curation.playlists.filter((p) => p.id !== pl.id),
+                          });
+                        }}
+                      >
+                        <TrashIcon size={12} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Customize Folder Modal */}
+      {folderModalMode && (
+        <div
+          className="potion-modal-backdrop"
+          onClick={() => {
+            setFolderModalMode(null);
+            setEditingFolderId(null);
+          }}
+        >
+          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
+            <form onSubmit={handleSaveFolderModal} className="potion-ev-form">
+              <div className="potion-ev-head">
+                <span
+                  className="potion-ev-dot"
+                  style={{
+                    background:
+                      folderCustomColorDraft ||
+                      PASTEL_TONES.find((t) => t.id === folderToneDraft)?.hex ||
+                      '#b3e0f7',
+                  }}
+                />
+                <input
+                  type="text"
+                  autoFocus
+                  required
+                  className="potion-ev-title-input"
+                  placeholder="Folder name…"
+                  value={folderNameDraft}
+                  onChange={(e) => setFolderNameDraft(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  onClick={() => {
+                    setFolderModalMode(null);
+                    setEditingFolderId(null);
+                  }}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
+
+              {/* Pastel Presets + Custom Color Picker */}
+              <div className="potion-ev-section">
+                <span className="potion-ev-label">Folder color</span>
+                <div className="potion-ev-cat-pills">
+                  {PASTEL_TONES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`potion-ev-cat-pill${
+                        !folderCustomColorDraft && folderToneDraft === t.id ? ' is-active' : ''
+                      }`}
+                      onClick={() => {
+                        setFolderToneDraft(t.id);
+                        setFolderCustomColorDraft('');
+                      }}
+                    >
+                      <span className="potion-ev-cat-dot" style={{ background: t.hex }} />
+                      <span>{t.label}</span>
+                    </button>
+                  ))}
+                  <label className="potion-ev-cat-pill" style={{ cursor: 'pointer' }}>
+                    <input
+                      type="color"
+                      value={folderCustomColorDraft || '#b3e0f7'}
+                      onChange={(e) => setFolderCustomColorDraft(e.target.value)}
+                      style={{
+                        width: 14,
+                        height: 14,
+                        padding: 0,
+                        border: 'none',
+                        background: 'transparent',
+                        cursor: 'pointer',
+                      }}
+                    />
+                    <span>Custom</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Upload Tucked Cover Images / Icons (up to 3) */}
+              <div className="potion-ev-section">
+                <div className="potion-ev-label-row">
+                  <span className="potion-ev-label">Folder images / stickers (up to 3)</span>
+                  <button
+                    type="button"
+                    className="potion-cal-seeall"
+                    onClick={() => folderImgInputRef.current?.click()}
+                  >
+                    + Upload image
+                  </button>
+                  <input
+                    ref={folderImgInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []).slice(0, 3);
+                      if (!files.length) return;
+                      const urls = await Promise.all(files.map((f) => fileToDataUrl(f)));
+                      setFolderImagesDraft((prev) => [...prev, ...urls].slice(0, 3));
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+                {folderImagesDraft.length === 0 ? (
+                  <div className="potion-curate-empty" style={{ padding: '4px 0' }}>
+                    Upload up to 3 photos or icons to peek out of the top of this folder.
+                  </div>
+                ) : (
+                  <div className="potion-wf-img-thumbs">
+                    {folderImagesDraft.map((src, idx) => (
+                      <div key={`${idx}-${src.slice(0, 24)}`} className="potion-wf-img-thumb">
+                        <img src={src} alt="" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFolderImagesDraft((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <CloseIcon size={9} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="potion-ev-footer">
+                {folderModalMode === 'edit' && editingFolderId?.startsWith('custom:') && (
+                  <button
+                    type="button"
+                    className="potion-ev-cancel"
+                    style={{ marginRight: 'auto', color: 'var(--danger)' }}
+                    onClick={() => {
+                      const cfId = editingFolderId.slice('custom:'.length);
+                      onChangeCuration({
+                        ...curation,
+                        customFolders: (curation.customFolders || []).filter(
+                          (f) => f.id !== cfId
+                        ),
+                      });
+                      setFolderModalMode(null);
+                      setEditingFolderId(null);
+                    }}
+                  >
+                    Delete
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="potion-ev-cancel"
+                  onClick={() => {
+                    setFolderModalMode(null);
+                    setEditingFolderId(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="potion-tasks-new-btn"
+                  disabled={!folderNameDraft.trim()}
+                >
+                  {folderModalMode === 'create' ? 'Create Folder' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 };
