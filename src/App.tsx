@@ -2764,6 +2764,31 @@ export const App: React.FC = () => {
             void handleSwitchVault(p);
             setShowSettings(false);
           }}
+          onDetectCloudFolders={async () => {
+            if (api.detectCloudFolders) {
+              return api.detectCloudFolders();
+            }
+            return { onedrive: null, gdrive: null };
+          }}
+          onConnectCloudFolder={async (provider) => {
+            if (!api.connectCloudFolder) {
+              return {
+                ok: false,
+                message: 'Folder sync is available in the Windows desktop app. Use Cloud API Sync below in browser mode.',
+              };
+            }
+            const res = await api.connectCloudFolder({ provider });
+            if (!res) return { ok: false, message: 'Cancelled.' };
+            setConfig(res.config);
+            setTabs([]);
+            setActiveTabPath(null);
+            await refreshTree();
+            await refreshLibrary();
+            return {
+              ok: true,
+              message: `Synced to ${res.vaultPath}${res.copiedCount > 0 ? ` (${res.copiedCount} files copied)` : ''}.`,
+            };
+          }}
           onPushCloudSync={async () => {
             const cfg = config.cloudSync || { provider: 'local' as const };
             const res = await pushWorkspaceSnapshot(cfg, {
@@ -2774,6 +2799,7 @@ export const App: React.FC = () => {
               calendarEvents,
               reminders,
               trackerItems,
+              curation,
             });
             if (res.ok) {
               void updateConfig({
@@ -2794,6 +2820,9 @@ export const App: React.FC = () => {
                 handleChangeReminders(s.reminders as PotionReminder[]);
               if (Array.isArray(s.trackerItems))
                 handleChangeTrackerItems(s.trackerItems as MediaTrackerItem[]);
+              if (s.curation && typeof s.curation === 'object') {
+                handleChangeCuration(s.curation as CurationStore);
+              }
               if (Array.isArray(s.spaces) && s.spaces.length > 0) {
                 void updateConfig({
                   spaces: s.spaces as PotionSpace[],

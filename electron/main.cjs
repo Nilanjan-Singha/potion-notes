@@ -456,6 +456,78 @@ ipcMain.handle('potion:switch-vault', async (_event, vaultPath) => {
   return { vaultPath, config: next };
 });
 
+function detectDesktopCloudFolders() {
+  const home = os.homedir();
+  const oneDriveCandidates = [
+    process.env.OneDrive,
+    process.env.OneDriveConsumer,
+    process.env.OneDriveCommercial,
+    path.join(home, 'OneDrive'),
+  ].filter(Boolean);
+  const onedrive = oneDriveCandidates.find((p) => fs.existsSync(p)) || null;
+
+  const gdriveCandidates = [
+    'G:\\My Drive',
+    'H:\\My Drive',
+    'I:\\My Drive',
+    path.join(home, 'Google Drive', 'My Drive'),
+    path.join(home, 'Google Drive'),
+    path.join(home, 'My Drive'),
+  ];
+  const gdrive = gdriveCandidates.find((p) => fs.existsSync(p)) || null;
+  return { onedrive, gdrive };
+}
+
+async function copyMissingFilesRecursive(srcDir, dstDir) {
+  let copied = 0;
+  if (!srcDir || !fs.existsSync(srcDir) || path.resolve(srcDir) === path.resolve(dstDir)) {
+    return 0;
+  }
+  await fsp.mkdir(dstDir, { recursive: true });
+  const entries = await fsp.readdir(srcDir, { withFileTypes: true });
+  for (const ent of entries) {
+    if (ent.name.startsWith('.')) continue;
+    const srcPath = path.join(srcDir, ent.name);
+    const dstPath = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) {
+      copied += await copyMissingFilesRecursive(srcPath, dstPath);
+    } else if (ent.isFile() && !fs.existsSync(dstPath)) {
+      await fsp.copyFile(srcPath, dstPath);
+      copied += 1;
+    }
+  }
+  return copied;
+}
+
+ipcMain.handle('potion:detect-cloud-folders', async () => {
+  return detectDesktopCloudFolders();
+});
+
+ipcMain.handle('potion:connect-cloud-folder', async (_event, opts = {}) => {
+  const provider = opts.provider === 'gdrive' ? 'gdrive' : 'onedrive';
+  const detected = detectDesktopCloudFolders();
+  let baseDir = opts.folderPath || (provider === 'gdrive' ? detected.gdrive : detected.onedrive);
+
+  if (!baseDir || !fs.existsSync(baseDir)) {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: `Select your ${provider === 'gdrive' ? 'Google Drive' : 'OneDrive'} folder`,
+      defaultPath: os.homedir(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (result.canceled || !result.filePaths.length) return null;
+    baseDir = result.filePaths[0];
+  }
+
+  const targetVault = /potion$/i.test(baseDir.trim()) ? baseDir : path.join(baseDir, 'Potion');
+  await fsp.mkdir(targetVault, { recursive: true });
+
+  const cfg = readConfigSync();
+  const copiedCount = await copyMissingFilesRecursive(cfg.vaultPath, targetVault);
+  const recent = [targetVault, ...(cfg.recentVaults || []).filter((p) => p !== targetVault)].slice(0, 6);
+  const next = writeConfigSync({ vaultPath: targetVault, recentVaults: recent });
+  return { vaultPath: targetVault, config: next, copiedCount };
+});
+
 ipcMain.handle('potion:list-tree', async () => {
   const { vaultPath } = readConfigSync();
   if (!vaultPath || !fs.existsSync(vaultPath)) return [];

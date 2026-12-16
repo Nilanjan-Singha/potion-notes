@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('potion', {
   selectVault: (options) => ipcRenderer.invoke('potion:select-vault', options),
   useDefaultVault: (options) => ipcRenderer.invoke('potion:use-default-vault', options),
   switchVault: (vaultPath) => ipcRenderer.invoke('potion:switch-vault', vaultPath),
+  detectCloudFolders: () => ipcRenderer.invoke('potion:detect-cloud-folders'),
+  connectCloudFolder: (opts) => ipcRenderer.invoke('potion:connect-cloud-folder', opts),
   listTree: () => ipcRenderer.invoke('potion:list-tree'),
   readNote: (filePath) => ipcRenderer.invoke('potion:read-note', filePath),
   writeNote: (filePath, content) => ipcRenderer.invoke('potion:write-note', { filePath, content }),

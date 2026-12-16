@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ALL_MANAGED_BLOCKS,
@@ -10,6 +10,7 @@ import type {
   AiProvider,
   CloudSyncConfig,
   CloudSyncProvider,
+  DetectedCloudFolders,
   GlassIntensity,
   NoteViewMode,
   PotionConfig,
@@ -30,6 +31,10 @@ interface SettingsModalProps {
   onUpdate: (patch: Partial<PotionConfig>) => void;
   onChooseVault: () => void;
   onSwitchVault: (vaultPath: string) => void;
+  onDetectCloudFolders?: () => Promise<DetectedCloudFolders>;
+  onConnectCloudFolder?: (
+    provider: 'onedrive' | 'gdrive'
+  ) => Promise<{ ok: boolean; message: string }>;
   onPushCloudSync?: () => Promise<{ ok: boolean; message: string }>;
   onPullCloudSync?: () => Promise<{ ok: boolean; message: string }>;
   onOpenTour: () => void;
@@ -132,6 +137,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdate,
   onChooseVault,
   onSwitchVault,
+  onDetectCloudFolders,
+  onConnectCloudFolder,
   onPushCloudSync,
   onPullCloudSync,
   onOpenTour,
@@ -141,6 +148,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [blockSearch, setBlockSearch] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [detectedCloud, setDetectedCloud] = useState<DetectedCloudFolders>({
+    onedrive: null,
+    gdrive: null,
+  });
+  const [folderSyncStatus, setFolderSyncStatus] = useState<{ ok: boolean; message: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (section !== 'storage' || !onDetectCloudFolders) return;
+    void onDetectCloudFolders()
+      .then((res) => setDetectedCloud(res))
+      .catch(() => {});
+  }, [section, onDetectCloudFolders]);
 
   const cloudCfg: CloudSyncConfig = config.cloudSync || { provider: 'local' };
   const updateCloud = (patch: Partial<CloudSyncConfig>) => {
@@ -814,14 +835,81 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-name">
-                    Cloud database
-                    <InfoTip text="Zero-bloat HTTP sync · Turso, Appwrite & Firebase never suspend free projects" />
+                    Desktop folder sync
+                    <InfoTip text="1-click native sync via your Windows OneDrive or Google Drive folder — zero logins or tokens" />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', width: '100%' }}>
+                    <button
+                      type="button"
+                      className={`potion-filter-pill${
+                        config.vaultPath && /onedrive/i.test(config.vaultPath) ? ' is-active' : ''
+                      }`}
+                      disabled={syncBusy}
+                      title={
+                        detectedCloud.onedrive
+                          ? `Detected: ${detectedCloud.onedrive}`
+                          : 'Pick your OneDrive folder'
+                      }
+                      onClick={async () => {
+                        if (!onConnectCloudFolder) return;
+                        setSyncBusy(true);
+                        setFolderSyncStatus(null);
+                        const res = await onConnectCloudFolder('onedrive');
+                        setFolderSyncStatus(res);
+                        setSyncBusy(false);
+                      }}
+                    >
+                      OneDrive{detectedCloud.onedrive ? ' · Ready' : ''}
+                    </button>
+                    <button
+                      type="button"
+                      className={`potion-filter-pill${
+                        config.vaultPath && /google drive|my drive/i.test(config.vaultPath)
+                          ? ' is-active'
+                          : ''
+                      }`}
+                      disabled={syncBusy}
+                      title={
+                        detectedCloud.gdrive
+                          ? `Detected: ${detectedCloud.gdrive}`
+                          : 'Pick your Google Drive folder'
+                      }
+                      onClick={async () => {
+                        if (!onConnectCloudFolder) return;
+                        setSyncBusy(true);
+                        setFolderSyncStatus(null);
+                        const res = await onConnectCloudFolder('gdrive');
+                        setFolderSyncStatus(res);
+                        setSyncBusy(false);
+                      }}
+                    >
+                      Google Drive{detectedCloud.gdrive ? ' · Ready' : ''}
+                    </button>
+                  </div>
+                  {folderSyncStatus && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: folderSyncStatus.ok ? '#34d399' : 'var(--danger)',
+                      }}
+                    >
+                      {folderSyncStatus.message}
+                    </div>
+                  )}
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    Cloud API sync (fallback)
+                    <InfoTip text="Direct REST sync when desktop folder sync isn't available" />
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%' }}>
                     {(
                       [
-                        { id: 'local', label: 'Local Only' },
+                        { id: 'local', label: 'Off' },
+                        { id: 'gdrive', label: 'Google Drive API' },
+                        { id: 'onedrive', label: 'OneDrive API' },
                         { id: 'turso', label: 'Turso' },
                         { id: 'appwrite', label: 'Appwrite' },
                         { id: 'firebase', label: 'Firebase' },
@@ -894,7 +982,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div style={{ display: 'grid', gridTemplateColumns: cloudCfg.provider === 'turso' ? '1fr' : '2fr 1fr', gap: 10 }}>
                         <div className="potion-field">
                           <label className="potion-field-label">
-                            {cloudCfg.provider === 'turso' ? 'Auth Token' : 'API Key'}
+                            {cloudCfg.provider === 'turso'
+                              ? 'Auth Token'
+                              : cloudCfg.provider === 'gdrive' || cloudCfg.provider === 'onedrive'
+                              ? 'OAuth Access Token'
+                              : 'API Key'}
                           </label>
                           <input
                             type="password"
@@ -907,12 +999,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {cloudCfg.provider !== 'turso' && (
                           <div className="potion-field">
                             <label className="potion-field-label">
-                              {cloudCfg.provider === 'supabase' ? 'Table' : 'Collection'}
+                              {cloudCfg.provider === 'gdrive' || cloudCfg.provider === 'onedrive'
+                                ? 'File Name'
+                                : cloudCfg.provider === 'supabase'
+                                ? 'Table'
+                                : 'Collection'}
                             </label>
                             <input
                               type="text"
                               className="potion-modal-input"
-                              placeholder="potion_sync"
+                              placeholder={
+                                cloudCfg.provider === 'gdrive' || cloudCfg.provider === 'onedrive'
+                                  ? 'potion-sync.json'
+                                  : 'potion_sync'
+                              }
                               value={cloudCfg.collectionName || ''}
                               onChange={(e) => updateCloud({ collectionName: e.target.value })}
                             />

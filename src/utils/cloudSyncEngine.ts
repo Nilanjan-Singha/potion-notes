@@ -8,6 +8,7 @@ export interface PotionSyncSnapshot {
   calendarEvents: unknown[];
   reminders: unknown[];
   trackerItems: unknown[];
+  curation?: unknown;
 }
 
 export const SUPABASE_SETUP_SQL = `create table if not exists potion_sync (
@@ -64,6 +65,37 @@ export async function testCloudConnection(
   }
 
   try {
+    if (provider === 'gdrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) {
+        return { ok: false, message: 'Enter your Google Drive OAuth access token.' };
+      }
+      const res = await fetch(
+        'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)',
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) {
+        return { ok: false, message: `Google Drive HTTP ${res.status} — check OAuth access token.` };
+      }
+      const data = (await res.json()) as { user?: { displayName?: string; emailAddress?: string } };
+      const who = data.user?.emailAddress || data.user?.displayName || 'Google Drive';
+      return { ok: true, message: `Connected to Google Drive (${who}).` };
+    }
+
+    if (provider === 'onedrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) {
+        return { ok: false, message: 'Enter your OneDrive Microsoft Graph access token.' };
+      }
+      const res = await fetch('https://graph.microsoft.com/v1.0/me/drive', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        return { ok: false, message: `OneDrive HTTP ${res.status} — check Microsoft Graph token.` };
+      }
+      return { ok: true, message: 'Connected to OneDrive.' };
+    }
+
     if (provider === 'turso') {
       const base = tursoHttpBase(cfg.endpointUrl);
       const token = (cfg.apiKey || '').trim();
@@ -182,6 +214,77 @@ export async function pushWorkspaceSnapshot(
   }
 
   try {
+    if (cfg.provider === 'gdrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) return { ok: false, message: 'Enter your Google Drive OAuth access token.' };
+      const fileName = (cfg.collectionName || 'potion-sync.json').trim();
+      const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\\'")}' and trashed=false`);
+      const listRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!listRes.ok) return { ok: false, message: `Google Drive search failed (HTTP ${listRes.status}).` };
+      const listed = (await listRes.json()) as { files?: { id: string }[] };
+      const existingId = listed.files?.[0]?.id;
+      const bodyJson = JSON.stringify(snapshot);
+
+      if (existingId) {
+        const upRes = await fetch(
+          `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=media`,
+          {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: bodyJson,
+          }
+        );
+        if (!upRes.ok) return { ok: false, message: `Google Drive update failed (HTTP ${upRes.status}).` };
+        return { ok: true, message: `Synced "${fileName}" to Google Drive.` };
+      }
+
+      const boundary = 'potion_sync_boundary';
+      const multipart =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        JSON.stringify({ name: fileName, mimeType: 'application/json' }) +
+        `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+        bodyJson +
+        `\r\n--${boundary}--`;
+      const createRes = await fetch(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body: multipart,
+        }
+      );
+      if (!createRes.ok) return { ok: false, message: `Google Drive upload failed (HTTP ${createRes.status}).` };
+      return { ok: true, message: `Created "${fileName}" in Google Drive.` };
+    }
+
+    if (cfg.provider === 'onedrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) return { ok: false, message: 'Enter your OneDrive Microsoft Graph access token.' };
+      const fileName = (cfg.collectionName || 'potion-sync.json').trim();
+      const res = await fetch(
+        `https://graph.microsoft.com/v1.0/me/drive/root:/Potion/${encodeURIComponent(fileName)}:/content`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(snapshot),
+        }
+      );
+      if (!res.ok) return { ok: false, message: `OneDrive push failed (HTTP ${res.status}).` };
+      return { ok: true, message: `Synced "Potion/${fileName}" to OneDrive.` };
+    }
+
     if (cfg.provider === 'turso') {
       await tursoExec(
         cfg,
@@ -316,6 +419,42 @@ export async function pullWorkspaceSnapshot(
   }
 
   try {
+    if (cfg.provider === 'gdrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) return { ok: false, message: 'Enter your Google Drive OAuth access token.' };
+      const fileName = (cfg.collectionName || 'potion-sync.json').trim();
+      const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\\'")}' and trashed=false`);
+      const listRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!listRes.ok) return { ok: false, message: `Google Drive pull failed (HTTP ${listRes.status}).` };
+      const listed = (await listRes.json()) as { files?: { id: string }[] };
+      const fileId = listed.files?.[0]?.id;
+      if (!fileId) return { ok: false, message: `No "${fileName}" found in Google Drive yet.` };
+      const dlRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!dlRes.ok) return { ok: false, message: `Google Drive download failed (HTTP ${dlRes.status}).` };
+      const snapshot = (await dlRes.json()) as PotionSyncSnapshot;
+      return { ok: true, message: 'Pulled workspace from Google Drive.', snapshot };
+    }
+
+    if (cfg.provider === 'onedrive') {
+      const token = (cfg.apiKey || '').trim();
+      if (!token) return { ok: false, message: 'Enter your OneDrive Microsoft Graph access token.' };
+      const fileName = (cfg.collectionName || 'potion-sync.json').trim();
+      const res = await fetch(
+        `https://graph.microsoft.com/v1.0/me/drive/root:/Potion/${encodeURIComponent(fileName)}:/content`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.status === 404) return { ok: false, message: `No "Potion/${fileName}" found in OneDrive yet.` };
+      if (!res.ok) return { ok: false, message: `OneDrive pull failed (HTTP ${res.status}).` };
+      const snapshot = (await res.json()) as PotionSyncSnapshot;
+      return { ok: true, message: 'Pulled workspace from OneDrive.', snapshot };
+    }
+
     if (cfg.provider === 'turso') {
       const r = await tursoExec(
         cfg,

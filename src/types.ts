@@ -315,7 +315,20 @@ export interface AiChatMessage {
   createdAt: number;
 }
 
-export type CloudSyncProvider = 'local' | 'turso' | 'appwrite' | 'firebase' | 'mongodb' | 'supabase';
+export type CloudSyncProvider =
+  | 'local'
+  | 'gdrive'
+  | 'onedrive'
+  | 'turso'
+  | 'appwrite'
+  | 'firebase'
+  | 'mongodb'
+  | 'supabase';
+
+export interface DetectedCloudFolders {
+  onedrive: string | null;
+  gdrive: string | null;
+}
 
 export interface CloudSyncConfig {
   provider: CloudSyncProvider;
@@ -544,6 +557,11 @@ export interface PotionAPI {
     vaultPath: string;
     config: PotionConfig;
   }>;
+  detectCloudFolders?: () => Promise<DetectedCloudFolders>;
+  connectCloudFolder?: (opts: {
+    provider: 'onedrive' | 'gdrive';
+    folderPath?: string;
+  }) => Promise<{ vaultPath: string; config: PotionConfig; copiedCount: number } | null>;
   listTree: () => Promise<VaultNode[]>;
   readNote: (filePath: string) => Promise<{
     path: string;
