@@ -7313,7 +7313,6 @@ html,
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
@@ -7355,17 +7354,27 @@ body {
   z-index: 9990 !important;
 }
 
-/* Frosted macOS Vibrancy Chrome */
+/* Clean Chrome — avoid expensive per-scroll-frame backdrop blurs on fixed chrome */
 .potion-topbar {
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: inset 0 -1px 0 var(--border-subtle);
 }
 
 .potion-sidebar {
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: inset -1px 0 0 var(--border-subtle);
+}
+
+.potion-statusbar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.potion-dock {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 /* macOS Sequoia Floating Active Tab */
@@ -7470,9 +7479,20 @@ body {
     0 2px 6px rgba(0, 0, 0, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.075);
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 160ms ease,
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease;
+}
+
+.potion-craft-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 230px;
+  contain: layout style paint;
+}
+
+.potion-home-scroll {
+  background: var(--bg-canvas);
+  will-change: scroll-position;
+  transform: translateZ(0);
 }
 
 .potion-craft-card:hover,
@@ -10734,6 +10754,9 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 96px;
+  background: var(--bg-canvas);
+  will-change: scroll-position;
+  transform: translateZ(0);
   contain: layout style;
 }
 
@@ -10968,7 +10991,7 @@ body {
   border-radius: 11px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10976,7 +10999,7 @@ body {
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 180ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
 }
 
 .potion-wf-site-tile:hover {

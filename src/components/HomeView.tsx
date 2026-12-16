@@ -73,7 +73,7 @@ function detectKind(
   return 'note';
 }
 
-export const HomeView: React.FC<HomeViewProps> = ({
+export const HomeView: React.FC<HomeViewProps> = React.memo(({
   space,
   tree,
   bookmarks,
@@ -591,4 +591,4 @@ export const HomeView: React.FC<HomeViewProps> = ({
       </div>
     </main>
   );
-};
+});

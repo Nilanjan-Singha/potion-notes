@@ -82,7 +82,7 @@ const WhiteboardSnapshot: React.FC<{ data?: WhiteboardSceneData }> = ({ data }) 
         preserveAspectRatio="xMidYMid meet"
         className="potion-snap-wb-svg"
       >
-        {elements.slice(0, 120).map((el, idx) => {
+        {elements.slice(0, 48).map((el, idx) => {
           const type = String(el.type || '');
           const x = Number(el.x) || 0;
           const y = Number(el.y) || 0;
@@ -432,7 +432,7 @@ const NoteSnapshot: React.FC<{ data: EditorJSData }> = ({ data }) => {
   );
 };
 
-export const DocCardSnapshot: React.FC<DocCardSnapshotProps> = ({ raw }) => {
+export const DocCardSnapshot: React.FC<DocCardSnapshotProps> = React.memo(({ raw }) => {
   const decoded = useMemo(() => decodeNoteDocument(raw), [raw]);
 
   if (decoded.kind === 'whiteboard') {
@@ -451,4 +451,4 @@ export const DocCardSnapshot: React.FC<DocCardSnapshotProps> = ({ raw }) => {
     return <KanbanSnapshot data={decoded.kanbanData} />;
   }
   return <NoteSnapshot data={decoded.data} />;
-};
+});
