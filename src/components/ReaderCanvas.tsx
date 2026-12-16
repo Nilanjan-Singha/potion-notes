@@ -20,6 +20,7 @@ import {
   FolderIcon,
   PinIcon,
   PlusIcon,
+  SidebarRightIcon,
   SparklesIcon,
   StarIcon,
 } from './Icons';
@@ -94,6 +95,26 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
   const [fontSize, setFontSize] = useState(17);
   const [readerFont, setReaderFont] = useState<'serif' | 'sans'>('serif');
   const [railTab, setRailTab] = useState<'highlights' | 'toc'>('highlights');
+  const [railOpen, setRailOpen] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('potion_reader_rail_open');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleRail = () => {
+    setRailOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('potion_reader_rail_open', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(
@@ -456,6 +477,16 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
 
           <button
             type="button"
+            className={`potion-icon-btn${railOpen ? ' is-active' : ''}`}
+            title={railOpen ? 'Collapse Highlights & Contents sidebar' : 'Show Highlights & Contents sidebar'}
+            aria-label="Toggle Reader sidebar"
+            onClick={toggleRail}
+          >
+            <SidebarRightIcon size={15} />
+          </button>
+
+          <button
+            type="button"
             className={`potion-icon-btn${isStarred ? ' is-starred' : ''}`}
             onClick={onToggleStar}
           >
@@ -672,7 +703,8 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
           )}
         </div>
 
-        {/* Right Margin Annotations & TOC Rail */}
+        {/* Right Margin Annotations & TOC Rail (Collapsible) */}
+        {railOpen && (
         <aside className="potion-reader-rail">
           <div className="potion-reader-rail-head">
             <div className="potion-segmented">
@@ -834,6 +866,7 @@ export const ReaderCanvas: React.FC<ReaderCanvasProps> = ({
             </>
           )}
         </aside>
+        )}
       </div>
 
       {lightboxImg && (
