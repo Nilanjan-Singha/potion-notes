@@ -109,6 +109,7 @@ export type WorkspaceView =
   | 'reminders'
   | 'focus'
   | 'tracker'
+  | 'connections'
   | 'archived'
   | 'deleted'
   | 'editor';

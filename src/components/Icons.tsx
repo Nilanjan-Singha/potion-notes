@@ -401,6 +401,15 @@ export const MicIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
+export const NetworkGraphIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <circle cx="12" cy="5.5" r="2.2" />
+    <circle cx="5.5" cy="17.5" r="2.2" />
+    <circle cx="18.5" cy="17.5" r="2.2" />
+    <path d="M10.8 7.4 6.7 15.6M13.2 7.4l4.1 8.2M7.7 17.5h8.6" />
+  </svg>
+);
+
 export const WinMinimizeIcon: React.FC<IconProps> = ({ size = 11 }) => (
   <svg width={size} height={size} viewBox="0 0 12 12" fill="none">
     <path d="M2 6h8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />

@@ -23,6 +23,7 @@ import {
   FolderIcon,
   GridIcon,
   HelpCircleIcon,
+  NetworkGraphIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
@@ -509,6 +510,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <TrackerIcon size={14} />
           <span className="potion-nav-action-label">Tracker</span>
           {trackerCount > 0 && <span className="potion-count-badge">{trackerCount}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'connections' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('connections')}
+        >
+          <NetworkGraphIcon size={14} />
+          <span className="potion-nav-action-label">Connections</span>
         </button>
       </div>
 

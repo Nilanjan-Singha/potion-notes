@@ -42,6 +42,7 @@ import { CalendarView, type CalendarEvent } from './components/CalendarView';
 import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
 import { TrackerView } from './components/TrackerView';
+import { ConnectionsView } from './components/ConnectionsView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -1596,6 +1597,20 @@ export const App: React.FC = () => {
             onChangeItems={handleChangeTrackerItems}
             onSearchMedia={(params) => api.searchMedia(params)}
             onOpenApiSettings={() => setShowSettings(true)}
+          />
+        ) : activeView === 'connections' ? (
+          <ConnectionsView
+            space={activeSpace}
+            theme={config.theme}
+            tree={spaceTree}
+            openTabs={tabs}
+            events={calendarEvents}
+            readNote={(p) => api.readNote(p)}
+            onOpenNote={(p, inSplit) => {
+              if (inSplit) void openNoteInSplit(p);
+              else void openNote(p);
+            }}
+            onNavigateView={(v) => setActiveView(v)}
           />
         ) : activeView === 'reminders' ? (
           <RemindersView

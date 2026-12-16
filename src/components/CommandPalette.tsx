@@ -20,6 +20,7 @@ import {
   GridIcon,
   KanbanIcon,
   MoodboardIcon,
+  NetworkGraphIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
@@ -298,6 +299,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords: 'tracker movies tv books games anime shelf',
         icon: <TrackerIcon size={14} />,
         run: () => onNavigateView('tracker'),
+      },
+      {
+        id: 'nav:connections',
+        group: 'Navigate',
+        label: 'Connections Graph',
+        keywords: 'connections graph network links backlinks mindmap',
+        icon: <NetworkGraphIcon size={14} />,
+        run: () => onNavigateView('connections'),
       },
       {
         id: 'nav:archived',

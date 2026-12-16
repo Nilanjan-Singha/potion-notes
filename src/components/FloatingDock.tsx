@@ -13,6 +13,7 @@ import {
   GridIcon,
   KanbanIcon,
   MoodboardIcon,
+  NetworkGraphIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
@@ -360,6 +361,18 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
           >
             <TrackerIcon size={18} />
             {trackerCount > 0 && <span className="potion-dock-badge">{trackerCount}</span>}
+          </button>
+
+          <button
+            type="button"
+            className={`potion-dock-item${activeView === 'connections' ? ' is-active' : ''}`}
+            data-label="Connections"
+            onClick={() => {
+              setPopover('none');
+              onSelectView('connections');
+            }}
+          >
+            <NetworkGraphIcon size={18} />
           </button>
 
           <div className="potion-dock-sep" />
