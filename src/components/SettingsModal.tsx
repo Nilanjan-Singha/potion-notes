@@ -1008,6 +1008,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Developer</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                    nilanjan29
+                  </span>
+                </div>
+
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Studio</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    Kraftware India
+                  </span>
+                </div>
+
+                <div className="potion-setting-row is-compact">
                   <div className="potion-setting-name">Runtime</div>
                   <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                     {isElectron ? 'Windows Desktop (Electron)' : 'Browser Preview'}
