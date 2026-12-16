@@ -20,7 +20,7 @@ import {
   SUPABASE_SETUP_SQL,
   testCloudConnection,
 } from '../utils/cloudSyncEngine';
-import { CloseIcon, FolderIcon } from './Icons';
+import { CloseIcon, FolderIcon, PotionLogo } from './Icons';
 
 interface SettingsModalProps {
   config: PotionConfig;
@@ -42,7 +42,8 @@ export type SettingsSection =
   | 'ai'
   | 'integrations'
   | 'storage'
-  | 'hotkeys';
+  | 'hotkeys'
+  | 'about';
 
 const AI_MODEL_PRESETS: Record<AiProvider, string[]> = {
   openai: ['gpt-4o-mini', 'gpt-4o', 'o3-mini', 'codex-mini-latest'],
@@ -57,24 +58,34 @@ const AI_MODEL_PRESETS: Record<AiProvider, string[]> = {
   custom: ['llama3.2', 'qwen2.5-coder', 'mistral'],
 };
 
-const NAV_ITEMS: { id: SettingsSection; label: string }[] = [
-  { id: 'general', label: 'General' },
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'blocks', label: 'Editor' },
-  { id: 'ai', label: 'AI & Voice' },
-  { id: 'integrations', label: 'Media APIs' },
-  { id: 'storage', label: 'Storage' },
-  { id: 'hotkeys', label: 'Shortcuts' },
+const NAV_GROUPS: { group: string; items: { id: SettingsSection; label: string }[] }[] = [
+  {
+    group: 'Options',
+    items: [
+      { id: 'general', label: 'General' },
+      { id: 'appearance', label: 'Appearance' },
+      { id: 'blocks', label: 'Editor & Blocks' },
+      { id: 'ai', label: 'AI Assistant' },
+      { id: 'integrations', label: 'API Integrations' },
+      { id: 'storage', label: 'Files & Cloud Storage' },
+      { id: 'hotkeys', label: 'Hotkeys' },
+    ],
+  },
+  {
+    group: 'Application',
+    items: [{ id: 'about', label: 'About Potion' }],
+  },
 ];
 
 const SECTION_TITLE: Record<SettingsSection, string> = {
   general: 'General',
   appearance: 'Appearance',
-  blocks: 'Editor',
-  ai: 'AI & Voice',
-  integrations: 'Media APIs',
-  storage: 'Storage',
-  hotkeys: 'Shortcuts',
+  blocks: 'Editor & Blocks',
+  ai: 'AI Assistant',
+  integrations: 'API Integrations',
+  storage: 'Files & Cloud Storage',
+  hotkeys: 'Hotkeys',
+  about: 'About Potion',
 };
 
 const InfoTip: React.FC<{ text: string }> = ({ text }) => (
@@ -154,30 +165,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onClick={onClose}
     >
       <div className="potion-settings-modal" onClick={(e) => e.stopPropagation()}>
-        {/* Clean Left Navigation Rail */}
+        {/* Left Navigation Rail */}
         <nav className="potion-settings-nav" aria-label="Settings sections">
-          <div className="potion-settings-nav-group">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`potion-settings-nav-item${section === item.id ? ' is-active' : ''}`}
-                onClick={() => setSection(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <div
-            className="potion-settings-nav-foot"
-            title={`Potion v1.0.0 · ${isElectron ? 'Windows Desktop' : 'Browser Preview'} · Local Markdown (.md)`}
-          >
-            Potion 1.0 · {isElectron ? 'Desktop' : 'Web'}
-          </div>
+          {NAV_GROUPS.map((g) => (
+            <div key={g.group} className="potion-settings-nav-group">
+              <div className="potion-settings-nav-heading">{g.group}</div>
+              {g.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`potion-settings-nav-item${section === item.id ? ' is-active' : ''}`}
+                  onClick={() => setSection(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ))}
         </nav>
 
-        {/* Right Content Pane */}
+        {/* Right Scrollable Settings Content */}
         <div className="potion-settings-content">
           <div className="potion-settings-topbar">
             <h2 className="potion-settings-title">{SECTION_TITLE[section]}</h2>
@@ -197,7 +204,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="potion-settings-list">
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Default note mode
+                    Default note view
                     <InfoTip text="Start newly opened notes in Editing or Preview mode" />
                   </div>
                   <div className="potion-segmented">
@@ -216,8 +223,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Auto-save
-                    <InfoTip text="Delay before writing note edits to disk" />
+                    Auto-save delay
+                    <InfoTip text="How quickly changes write to local Markdown after typing pauses" />
                   </div>
                   <div className="potion-segmented">
                     {[
@@ -239,8 +246,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Status bar
-                    <InfoTip text="Show save state, mode toggle, and word count at bottom" />
+                    Show bottom status bar
+                    <InfoTip text="Save indicator, Edit/Preview toggle, and live word count" />
                   </div>
                   <button
                     type="button"
@@ -252,7 +259,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">Onboarding tour</div>
+                  <div className="potion-setting-name">
+                    Onboarding tour
+                    <InfoTip text="Re-open the welcome guide and workspace setup" />
+                  </div>
                   <button
                     type="button"
                     className="potion-btn-secondary"
@@ -262,7 +272,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onOpenTour();
                     }}
                   >
-                    Open
+                    Open Tour
                   </button>
                 </div>
               </div>
@@ -273,8 +283,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="potion-settings-list">
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Layout
-                    <InfoTip text="Classic sidebar or floating macOS-style bottom Dock" />
+                    Potion layout
+                    <InfoTip text="Classic sidebar or macOS-style floating Dock" />
                   </div>
                   <div className="potion-segmented">
                     <button
@@ -295,10 +305,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">Theme</div>
+                  <div className="potion-setting-name">Color theme</div>
                   <select
                     className="potion-modal-select"
-                    style={{ width: 200 }}
+                    style={{ width: 205 }}
                     value={config.theme}
                     onChange={(e) => onUpdate({ theme: e.target.value as PotionTheme })}
                     aria-label="Select color theme"
@@ -315,7 +325,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row is-stacked">
-                  <div className="potion-setting-name">Accent</div>
+                  <div className="potion-setting-name">Accent color</div>
                   <div className="potion-accent-swatches">
                     {[
                       { hex: '#d9a441', name: 'Amber' },
@@ -341,7 +351,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         />
                       );
                     })}
-                    <label className="potion-accent-custom" title="Custom hex color">
+                    <label className="potion-accent-custom" title="Pick custom hex color">
                       <input
                         type="color"
                         value={config.accentColor || '#d9a441'}
@@ -364,8 +374,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Glass blur
-                    <InfoTip text="Frost intensity on modals and floating panels" />
+                    Liquid Glass blur
+                    <InfoTip text="Backdrop frost intensity on modals and floating panels" />
                   </div>
                   <div className="potion-segmented">
                     {(['off', 'low', 'medium', 'high'] as GlassIntensity[]).map((g) => (
@@ -382,7 +392,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">Font</div>
+                  <div className="potion-setting-name">Typography</div>
                   <div className="potion-segmented">
                     {(['sans', 'serif', 'mono'] as PotionFont[]).map((f) => (
                       <button
@@ -398,7 +408,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
-                  <div className="potion-setting-name">Line width</div>
+                  <div className="potion-setting-name">Readable line length</div>
                   <div className="potion-segmented">
                     {(['narrow', 'standard', 'wide'] as PotionMeasure[]).map((m) => (
                       <button
@@ -427,6 +437,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => setBlockSearch(e.target.value)}
                   />
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {enabledSet.size}/{ALL_MANAGED_BLOCKS.length}
+                    </span>
                     <button
                       type="button"
                       className="potion-btn-secondary"
@@ -455,7 +468,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <div key={item.id} className="potion-setting-row is-compact">
                           <div className="potion-setting-name">
                             {item.label}
-                            <InfoTip text={item.description} />
+                            <InfoTip
+                              text={
+                                item.essential
+                                  ? `Essential · ${item.description}`
+                                  : item.description
+                              }
+                            />
                           </div>
                           <button
                             type="button"
@@ -473,14 +492,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
-            {/* ── AI & VOICE ── */}
+            {/* ── AI ASSISTANT ── */}
             {section === 'ai' && (
               <div className="potion-settings-list">
-                <div className="potion-setting-section-label">AI Assistant</div>
-
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-name">
-                    Provider
+                    AI Provider
                     <InfoTip text="API keys stay stored locally on your device" />
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%' }}>
@@ -513,7 +530,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="potion-setting-row is-stacked">
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
                     <div className="potion-field">
-                      <label className="potion-field-label">Preset</label>
+                      <label className="potion-field-label">Preset Model</label>
                       <select
                         className="potion-modal-select"
                         value={
@@ -534,7 +551,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </select>
                     </div>
                     <div className="potion-field">
-                      <label className="potion-field-label">Model ID</label>
+                      <label className="potion-field-label">Active Model ID</label>
                       <input
                         type="text"
                         className="potion-modal-input"
@@ -581,7 +598,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-name">
                     System prompt
-                    <InfoTip text="Optional instructions shaping AI responses" />
+                    <InfoTip text="Optional instructions shaping AI Assistant responses" />
                   </div>
                   <textarea
                     className="potion-reader-note-input"
@@ -592,15 +609,78 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => updateAi({ systemPrompt: e.target.value })}
                   />
                 </div>
+              </div>
+            )}
 
-                <div className="potion-setting-section-label" style={{ marginTop: 6 }}>
-                  Voice Dictation
+            {/* ── API INTEGRATIONS ── */}
+            {section === 'integrations' && (
+              <div className="potion-settings-list">
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">
+                    AniList · Anime
+                    <InfoTip text="Ready out of the box via public AniList GraphQL — no key needed" />
+                  </div>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Built-in</span>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    TMDB · Movies &amp; TV
+                    <InfoTip text="Free v3 API key or Bearer token from themoviedb.org/settings/api" />
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="TMDB API key or Bearer token…"
+                    value={config.apiKeys?.tmdbKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), tmdbKey: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    RAWG · Games
+                    <InfoTip text="Optional — Steam Store fallback is active automatically" />
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="Optional RAWG API key…"
+                    value={config.apiKeys?.rawgKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), rawgKey: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    Google Books · Books
+                    <InfoTip text="Optional — OpenLibrary fallback is active automatically" />
+                  </div>
+                  <input
+                    type="password"
+                    className="potion-modal-input"
+                    placeholder="Optional Google Books API key…"
+                    value={config.apiKeys?.googleBooksKey || ''}
+                    onChange={(e) =>
+                      onUpdate({
+                        apiKeys: { ...(config.apiKeys || {}), googleBooksKey: e.target.value },
+                      })
+                    }
+                  />
                 </div>
 
                 <div className="potion-setting-row">
                   <div className="potion-setting-name">
-                    Engine
-                    <InfoTip text="Built-in Browser/OS speech or ElevenLabs Scribe" />
+                    Voice Dictation
+                    <InfoTip text="Built-in Browser/OS speech recognition or ElevenLabs Scribe" />
                   </div>
                   <div className="potion-segmented">
                     <button
@@ -620,32 +700,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <div className="potion-setting-row">
-                  <div className="potion-setting-name">Language</div>
-                  <select
-                    className="potion-modal-select"
-                    style={{ width: 170 }}
-                    value={config.voiceLanguage || 'en-US'}
-                    onChange={(e) => onUpdate({ voiceLanguage: e.target.value })}
-                    aria-label="Dictation language"
-                  >
-                    <option value="en-US">English (US)</option>
-                    <option value="en-IN">English (IN)</option>
-                    <option value="en-GB">English (UK)</option>
-                    <option value="hi-IN">Hindi</option>
-                    <option value="es-ES">Spanish</option>
-                    <option value="fr-FR">French</option>
-                    <option value="de-DE">German</option>
-                    <option value="ja-JP">Japanese</option>
-                  </select>
-                </div>
-
-                {config.voiceProvider === 'elevenlabs' && (
-                  <div className="potion-setting-row is-stacked">
-                    <div className="potion-setting-name">
-                      ElevenLabs Key
-                      <InfoTip text="Uses scribe_v1; stored locally on your device" />
-                    </div>
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    ElevenLabs Key &amp; Language
+                    <InfoTip text="Uses scribe_v1 · Stored locally on your device" />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: 10, width: '100%' }}>
                     <input
                       type="password"
                       className="potion-modal-input"
@@ -657,85 +717,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         })
                       }
                     />
+                    <select
+                      className="potion-modal-select"
+                      value={config.voiceLanguage || 'en-US'}
+                      onChange={(e) => onUpdate({ voiceLanguage: e.target.value })}
+                      aria-label="Dictation language"
+                    >
+                      <option value="en-US">English (US)</option>
+                      <option value="en-IN">English (IN)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="hi-IN">Hindi</option>
+                      <option value="es-ES">Spanish</option>
+                      <option value="fr-FR">French</option>
+                      <option value="de-DE">German</option>
+                      <option value="ja-JP">Japanese</option>
+                    </select>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* ── MEDIA APIs ── */}
-            {section === 'integrations' && (
-              <div className="potion-settings-list">
-                <div className="potion-setting-row is-stacked">
-                  <div className="potion-setting-name">
-                    TMDB · Movies &amp; TV
-                    <InfoTip text="Free v3 API key or Read Access token from themoviedb.org" />
-                  </div>
-                  <input
-                    type="password"
-                    className="potion-modal-input"
-                    placeholder="TMDB API key or Bearer token…"
-                    value={config.apiKeys?.tmdbKey || ''}
-                    onChange={(e) =>
-                      onUpdate({
-                        apiKeys: { ...(config.apiKeys || {}), tmdbKey: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="potion-setting-row is-stacked">
-                  <div className="potion-setting-name">
-                    RAWG · Games
-                    <InfoTip text="Optional — Steam Store search works automatically without a key" />
-                  </div>
-                  <input
-                    type="password"
-                    className="potion-modal-input"
-                    placeholder="Optional RAWG key…"
-                    value={config.apiKeys?.rawgKey || ''}
-                    onChange={(e) =>
-                      onUpdate({
-                        apiKeys: { ...(config.apiKeys || {}), rawgKey: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="potion-setting-row is-stacked">
-                  <div className="potion-setting-name">
-                    Google Books · Books
-                    <InfoTip text="Optional — OpenLibrary works automatically without a key" />
-                  </div>
-                  <input
-                    type="password"
-                    className="potion-modal-input"
-                    placeholder="Optional Google Books key…"
-                    value={config.apiKeys?.googleBooksKey || ''}
-                    onChange={(e) =>
-                      onUpdate({
-                        apiKeys: { ...(config.apiKeys || {}), googleBooksKey: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="potion-setting-row is-compact">
-                  <div className="potion-setting-name">
-                    AniList · Anime
-                    <InfoTip text="Uses public AniList GraphQL — no API key required" />
-                  </div>
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Built-in</span>
                 </div>
               </div>
             )}
 
-            {/* ── STORAGE & SYNC ── */}
+            {/* ── FILES & CLOUD STORAGE ── */}
             {section === 'storage' && (
               <div className="potion-settings-list">
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-name">
-                    Local vault
-                    <InfoTip text="Notes save directly as plain Markdown (.md) files on disk" />
+                    Local vault folder
+                    <InfoTip text="All notes are saved as plain Markdown (.md) files on disk" />
                   </div>
                   <div className="potion-vault-path-box">
                     <span title={config.vaultPath || ''}>
@@ -754,7 +762,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 {config.recentVaults.length > 1 && (
                   <div className="potion-setting-row is-stacked">
-                    <div className="potion-setting-name">Recent vaults</div>
+                    <div className="potion-setting-name">Recent folders</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
                       {config.recentVaults
                         .filter((p) => p !== config.vaultPath)
@@ -775,8 +783,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                 <div className="potion-setting-row is-stacked">
                   <div className="potion-setting-name">
-                    Cloud sync
-                    <InfoTip text="Turso, Appwrite & Firebase stay always-on without free-tier pauses" />
+                    Cloud database
+                    <InfoTip text="Zero-bloat HTTP sync · Turso, Appwrite & Firebase never suspend free projects" />
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%' }}>
@@ -962,25 +970,82 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
 
-            {/* ── SHORTCUTS ── */}
+            {/* ── HOTKEYS ── */}
             {section === 'hotkeys' && (
               <div className="potion-settings-list">
                 {[
                   ['Command Palette', 'Ctrl + P'],
                   ['New Note', 'Ctrl + N'],
-                  ['Edit / Preview', 'Ctrl + E'],
+                  ['Toggle Edit / Preview', 'Ctrl + E'],
                   ['Search Workspace', 'Ctrl + F'],
                   ['Recent Notes', 'Ctrl + R'],
-                  ['Toggle Sidebar', 'Ctrl + \\'],
-                  ['Close Tab', 'Ctrl + W'],
-                  ['Slash Menu', '/'],
-                  ['Block Palette', 'Ctrl + K'],
+                  ['Toggle Left Sidebar', 'Ctrl + \\'],
+                  ['Close Active Tab', 'Ctrl + W'],
+                  ['Insert Block (Slash Menu)', '/'],
+                  ['Block Command Palette', 'Ctrl + K'],
                 ].map(([label, keys]) => (
                   <div key={label} className="potion-setting-row is-compact">
                     <div className="potion-setting-name">{label}</div>
                     <kbd className="potion-hotkey-chip">{keys}</kbd>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* ── ABOUT POTION ── */}
+            {section === 'about' && (
+              <div className="potion-settings-list">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, paddingBottom: 14, borderBottom: '1px solid var(--border-subtle)' }}>
+                  <PotionLogo size={36} />
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Potion
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      v1.0.0 · Local-first notes &amp; personal curation
+                    </div>
+                  </div>
+                </div>
+
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Runtime</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    {isElectron ? 'Windows Desktop (Electron)' : 'Browser Preview'}
+                  </span>
+                </div>
+
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Format</div>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                    Markdown (.md) + YAML Frontmatter
+                  </span>
+                </div>
+
+                <div className="potion-setting-row is-compact">
+                  <div className="potion-setting-name">Source &amp; Support</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <a
+                      href="https://github.com/Nilanjan-Singha/potion-notes"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="potion-about-link"
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+                      </svg>
+                      <span>GitHub</span>
+                    </a>
+                    <a
+                      href="https://buymeacoffee.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="potion-about-link is-coffee"
+                    >
+                      <span aria-hidden="true">☕</span>
+                      <span>Buy Me a Coffee</span>
+                    </a>
+                  </div>
+                </div>
               </div>
             )}
           </div>
