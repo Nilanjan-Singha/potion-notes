@@ -175,8 +175,27 @@ export interface CurationGalleryCard {
   createdAt: number;
 }
 
+export interface CuratedQuote {
+  id: string;
+  spaceId: string;
+  text: string;
+  author?: string;
+  createdAt: number;
+}
+
+export interface CuratedPlace {
+  id: string;
+  spaceId: string;
+  name: string;
+  city?: string;
+  vibe?: string;
+  visited: boolean;
+  createdAt: number;
+}
+
 export interface CurationProfile {
   title?: string;
+  avatarUrl?: string;
   coverUrl?: string;
   mantra?: string;
   quote?: string;
@@ -193,6 +212,8 @@ export interface CurationStore {
   wishlist: WishlistItem[];
   bucketList: BucketListItem[];
   goals: PersonalGoal[];
+  quotes?: CuratedQuote[];
+  places?: CuratedPlace[];
 }
 
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';

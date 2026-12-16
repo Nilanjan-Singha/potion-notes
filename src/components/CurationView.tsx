@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type {
   BucketListItem,
+  CuratedPlace,
   CuratedPlaylist,
-  CurationGalleryCard,
+  CuratedQuote,
   CurationProfile,
   CurationStore,
   LinkMetadata,
@@ -16,14 +17,12 @@ import type {
 import type { PotionTask } from './TasksView';
 import type { CalendarEvent } from './CalendarView';
 import {
-  BookOpenIcon,
-  CalendarIcon,
-  CheckCircleIcon,
   CloseIcon,
+  FileTextIcon,
   HeadphonesIcon,
   ImageIcon,
-  NetworkGraphIcon,
   PlusIcon,
+  SearchIcon,
   TrackerIcon,
   TrashIcon,
 } from './Icons';
@@ -43,7 +42,7 @@ interface CurationViewProps {
   onOpenDailyNote: (dateIso: string) => void;
 }
 
-type CenterTab = 'gallery' | 'wishlist' | 'bucket' | 'goals';
+type CurationFolderId = 'mood' | 'playlists' | 'wishlist' | 'bucket' | 'goals' | 'quotes-places';
 
 const MOODS: { id: MoodId; label: string; color: string }[] = [
   { id: 'radiant', label: 'Radiant', color: '#f59e0b' },
@@ -64,7 +63,6 @@ const MOOD_HEX: Record<MoodId, string> = {
 };
 
 const BUCKET_CATS: BucketListItem['category'][] = ['Travel', 'Skill', 'Creative', 'Wild', 'Life'];
-const MINI_HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 
 function toLocalIso(d: Date): string {
   const y = d.getFullYear();
@@ -73,10 +71,13 @@ function toLocalIso(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function formatHourShort(h: number): string {
-  if (h === 12) return '12PM';
-  if (h > 12) return `${h - 12}PM`;
-  return `${h}AM`;
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.readAsDataURL(file);
+  });
 }
 
 function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } | null {
@@ -106,14 +107,23 @@ function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } 
   return null;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Failed to read image'));
-    reader.readAsDataURL(file);
-  });
-}
+const MinimalFolderGlyph: React.FC<{ color: string }> = ({ color }) => (
+  <svg
+    className="potion-wf-folder-svg"
+    viewBox="0 0 88 70"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path
+      d="M7 16C7 10.4772 11.4772 6 17 6H31.8C34.9 6 37.8 7.45 39.6 9.9L42.8 14.1C44.1 15.8 46.1 16.8 48.2 16.8H71C76.5228 16.8 81 21.2772 81 26.8V54C81 59.5228 76.5228 64 71 64H17C11.4772 64 7 59.5228 7 54V16Z"
+      fill={`${color}18`}
+      stroke={color}
+      strokeWidth="4.2"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 export const CurationView: React.FC<CurationViewProps> = ({
   space,
@@ -135,49 +145,42 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const todayMood = curation.moods[todayKey];
   const profile: CurationProfile = curation.profile?.[space.id] || {};
 
-  const [centerTab, setCenterTab] = useState<CenterTab>('gallery');
+  const [openFolder, setOpenFolder] = useState<CurationFolderId | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showMoreStrip, setShowMoreStrip] = useState(false);
 
-  // Inline editors / popovers
+  // Cover & Avatar popovers
   const [editingCover, setEditingCover] = useState(false);
   const [coverUrlDraft, setCoverUrlDraft] = useState('');
-  const [editingEmbed, setEditingEmbed] = useState(false);
-  const [embedUrlDraft, setEmbedUrlDraft] = useState(profile.playlistEmbedUrl || '');
-  const [editingSidePhoto, setEditingSidePhoto] = useState(false);
-  const [sidePhotoDraft, setSidePhotoDraft] = useState('');
+  const [editingAvatar, setEditingAvatar] = useState(false);
+  const [avatarUrlDraft, setAvatarUrlDraft] = useState('');
 
-  // New Gallery Card modal
-  const [addingCard, setAddingCard] = useState(false);
-  const [cardTitle, setCardTitle] = useState('');
-  const [cardImg, setCardImg] = useState('');
-  const [cardLinkedPath, setCardLinkedPath] = useState('');
-  const [cardUrl, setCardUrl] = useState('');
-
-  // Inline Curation List Add Forms
-  const [addingPlaylist, setAddingPlaylist] = useState(false);
+  // Folder item drafts
   const [plUrl, setPlUrl] = useState('');
   const [plTitle, setPlTitle] = useState('');
   const [plVibe, setPlVibe] = useState('');
   const [plBusy, setPlBusy] = useState(false);
 
-  const [addingWish, setAddingWish] = useState(false);
   const [wishTitle, setWishTitle] = useState('');
   const [wishUrl, setWishUrl] = useState('');
   const [wishPrice, setWishPrice] = useState('');
   const [wishPriority, setWishPriority] = useState<WishlistItem['priority']>('want');
   const [wishBusy, setWishBusy] = useState(false);
 
-  const [addingBucket, setAddingBucket] = useState(false);
   const [bucketTitle, setBucketTitle] = useState('');
   const [bucketCat, setBucketCat] = useState<BucketListItem['category']>('Travel');
   const [bucketYear, setBucketYear] = useState('');
 
-  const [addingGoal, setAddingGoal] = useState(false);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
 
+  const [quoteText, setQuoteText] = useState('');
+  const [quoteAuthor, setQuoteAuthor] = useState('');
+  const [placeName, setPlaceName] = useState('');
+  const [placeCity, setPlaceCity] = useState('');
+
   const coverFileRef = useRef<HTMLInputElement>(null);
-  const sidePhotoFileRef = useRef<HTMLInputElement>(null);
-  const cardImgFileRef = useRef<HTMLInputElement>(null);
+  const avatarFileRef = useRef<HTMLInputElement>(null);
 
   const updateProfile = (patch: Partial<CurationProfile>) => {
     onChangeCuration({
@@ -189,40 +192,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
     });
   };
 
-  // Live-synced items from already-made Potion views
-  const activeMedia = useMemo(
-    () =>
-      trackerItems
-        .filter((i) => i.spaceId === space.id && i.status === 'in-progress')
-        .slice(0, 4),
-    [trackerItems, space.id]
-  );
-
-  const todayEvents = useMemo(
-    () =>
-      events
-        .filter((e) => e.spaceId === space.id && e.date === todayIso)
-        .sort((a, b) => a.startHour - b.startHour),
-    [events, space.id, todayIso]
-  );
-
-  const todayTasks = useMemo(
-    () =>
-      tasks
-        .filter(
-          (t) =>
-            t.spaceId === space.id &&
-            t.column !== 'done' &&
-            (!t.dueDate || t.dueDate <= todayIso)
-        )
-        .slice(0, 4),
-    [tasks, space.id, todayIso]
-  );
-
-  const galleryCards = useMemo(
-    () => (curation.galleryCards || []).filter((c) => c.spaceId === space.id),
-    [curation.galleryCards, space.id]
-  );
+  // Space-scoped curation lists
   const playlists = useMemo(
     () => curation.playlists.filter((p) => p.spaceId === space.id),
     [curation.playlists, space.id]
@@ -239,11 +209,46 @@ export const CurationView: React.FC<CurationViewProps> = ({
     () => curation.goals.filter((g) => g.spaceId === space.id),
     [curation.goals, space.id]
   );
+  const quotes = useMemo(
+    () => (curation.quotes || []).filter((q) => q.spaceId === space.id),
+    [curation.quotes, space.id]
+  );
+  const places = useMemo(
+    () => (curation.places || []).filter((p) => p.spaceId === space.id),
+    [curation.places, space.id]
+  );
+
+  // Live-synced from existing Potion views
+  const activeMedia = useMemo(
+    () =>
+      trackerItems
+        .filter((i) => i.spaceId === space.id && i.status === 'in-progress')
+        .slice(0, 6),
+    [trackerItems, space.id]
+  );
+
+  const todayTasks = useMemo(
+    () =>
+      tasks
+        .filter(
+          (t) =>
+            t.spaceId === space.id &&
+            t.column !== 'done' &&
+            (!t.dueDate || t.dueDate <= todayIso)
+        )
+        .slice(0, 4),
+    [tasks, space.id, todayIso]
+  );
+
+  const todayEventsCount = useMemo(
+    () => events.filter((e) => e.spaceId === space.id && e.date === todayIso).length,
+    [events, space.id, todayIso]
+  );
 
   const moodStrip = useMemo(() => {
-    return Array.from({ length: 14 }, (_, i) => {
+    return Array.from({ length: 28 }, (_, i) => {
       const d = new Date(today);
-      d.setDate(today.getDate() - (13 - i));
+      d.setDate(today.getDate() - (27 - i));
       const iso = toLocalIso(d);
       return {
         iso,
@@ -253,8 +258,156 @@ export const CurationView: React.FC<CurationViewProps> = ({
     });
   }, [curation.moods, space.id, todayIso]);
 
-  const embedInfo = useMemo(() => toEmbedUrl(profile.playlistEmbedUrl), [profile.playlistEmbedUrl]);
+  // Unified search results for "What do you have in mind ?"
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const results: {
+      id: string;
+      label: string;
+      sub: string;
+      kind: 'doc' | 'media' | 'folder';
+      run: () => void;
+    }[] = [];
 
+    for (const n of availableNotes) {
+      if (n.name.toLowerCase().includes(q)) {
+        results.push({
+          id: `doc:${n.path}`,
+          label: n.name,
+          sub: 'Note / Canvas',
+          kind: 'doc',
+          run: () => {
+            setSearchQuery('');
+            onOpenNote(n.path);
+          },
+        });
+      }
+    }
+    for (const m of trackerItems.filter((i) => i.spaceId === space.id)) {
+      if (m.title.toLowerCase().includes(q)) {
+        results.push({
+          id: `media:${m.id}`,
+          label: m.title,
+          sub: `Tracker · ${m.category}`,
+          kind: 'media',
+          run: () => {
+            setSearchQuery('');
+            onNavigateView('tracker');
+          },
+        });
+      }
+    }
+    for (const pl of playlists) {
+      if (pl.title.toLowerCase().includes(q)) {
+        results.push({
+          id: `pl:${pl.id}`,
+          label: pl.title,
+          sub: 'Playlists',
+          kind: 'folder',
+          run: () => {
+            setSearchQuery('');
+            setOpenFolder('playlists');
+          },
+        });
+      }
+    }
+    for (const w of wishlist) {
+      if (w.title.toLowerCase().includes(q)) {
+        results.push({
+          id: `wish:${w.id}`,
+          label: w.title,
+          sub: 'Wishlist',
+          kind: 'folder',
+          run: () => {
+            setSearchQuery('');
+            setOpenFolder('wishlist');
+          },
+        });
+      }
+    }
+    for (const b of bucketList) {
+      if (b.title.toLowerCase().includes(q)) {
+        results.push({
+          id: `bkt:${b.id}`,
+          label: b.title,
+          sub: 'Bucket List',
+          kind: 'folder',
+          run: () => {
+            setSearchQuery('');
+            setOpenFolder('bucket');
+          },
+        });
+      }
+    }
+    for (const g of goals) {
+      if (g.title.toLowerCase().includes(q)) {
+        results.push({
+          id: `goal:${g.id}`,
+          label: g.title,
+          sub: `Goals · ${g.progress}%`,
+          kind: 'folder',
+          run: () => {
+            setSearchQuery('');
+            setOpenFolder('goals');
+          },
+        });
+      }
+    }
+    return results.slice(0, 8);
+  }, [
+    searchQuery,
+    availableNotes,
+    trackerItems,
+    space.id,
+    playlists,
+    wishlist,
+    bucketList,
+    goals,
+    onOpenNote,
+    onNavigateView,
+  ]);
+
+  const folders: { id: CurationFolderId; label: string; color: string; count: number }[] = [
+    {
+      id: 'mood',
+      label: 'mood & vibe',
+      color: '#52525b',
+      count: Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length,
+    },
+    {
+      id: 'playlists',
+      label: 'playlists',
+      color: '#dc2626',
+      count: playlists.length,
+    },
+    {
+      id: 'wishlist',
+      label: 'wishlist',
+      color: '#2563eb',
+      count: wishlist.filter((w) => !w.bought).length,
+    },
+    {
+      id: 'bucket',
+      label: 'bucket list',
+      color: '#10b981',
+      count: bucketList.length,
+    },
+    {
+      id: 'goals',
+      label: 'goals',
+      color: '#7c3aed',
+      count: goals.length,
+    },
+    {
+      id: 'quotes-places',
+      label: 'quotes & spots',
+      color: '#d97706',
+      count: quotes.length + places.length,
+    },
+  ];
+
+  // Handlers
   const setMoodForToday = (mood: MoodId) => {
     onChangeCuration({
       ...curation,
@@ -265,28 +418,14 @@ export const CurationView: React.FC<CurationViewProps> = ({
     });
   };
 
-  const handleAddGalleryCard = (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = cardTitle.trim();
-    if (!title) return;
-    const nextCard: CurationGalleryCard = {
-      id: `gc-${Date.now()}`,
-      spaceId: space.id,
-      title,
-      imageUrl: cardImg.trim() || undefined,
-      linkedPath: cardLinkedPath || undefined,
-      url: cardUrl.trim() || undefined,
-      createdAt: Date.now(),
-    };
+  const setMoodNoteForToday = (note: string) => {
     onChangeCuration({
       ...curation,
-      galleryCards: [...(curation.galleryCards || []), nextCard],
+      moods: {
+        ...curation.moods,
+        [todayKey]: { dateIso: todayIso, mood: todayMood?.mood || 'calm', note },
+      },
     });
-    setCardTitle('');
-    setCardImg('');
-    setCardLinkedPath('');
-    setCardUrl('');
-    setAddingCard(false);
   };
 
   const handleAddPlaylist = async (e: React.FormEvent) => {
@@ -321,7 +460,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
     setPlUrl('');
     setPlTitle('');
     setPlVibe('');
-    setAddingPlaylist(false);
   };
 
   const handleAddWish = async (e: React.FormEvent) => {
@@ -359,7 +497,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
     setWishUrl('');
     setWishPrice('');
     setWishPriority('want');
-    setAddingWish(false);
   };
 
   const handleAddBucket = (e: React.FormEvent) => {
@@ -378,7 +515,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
     onChangeCuration({ ...curation, bucketList: [item, ...curation.bucketList] });
     setBucketTitle('');
     setBucketYear('');
-    setAddingBucket(false);
   };
 
   const handleAddGoal = (e: React.FormEvent) => {
@@ -396,22 +532,53 @@ export const CurationView: React.FC<CurationViewProps> = ({
     onChangeCuration({ ...curation, goals: [item, ...curation.goals] });
     setGoalTitle('');
     setGoalTarget('');
-    setAddingGoal(false);
   };
 
-  const nowHourFloat = today.getHours() + today.getMinutes() / 60;
-  const showMiniNow = nowHourFloat >= 7 && nowHourFloat <= 19;
-  const miniNowTop = (nowHourFloat - 7) * 34;
-  const nowLabel = today.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const monthYearLabel = today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const weekdayShort = today.toLocaleDateString('en-US', { weekday: 'short' });
+  const handleAddQuote = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = quoteText.trim();
+    if (!text) return;
+    const item: CuratedQuote = {
+      id: `qt-${Date.now()}`,
+      spaceId: space.id,
+      text,
+      author: quoteAuthor.trim() || undefined,
+      createdAt: Date.now(),
+    };
+    onChangeCuration({ ...curation, quotes: [item, ...(curation.quotes || [])] });
+    setQuoteText('');
+    setQuoteAuthor('');
+  };
+
+  const handleAddPlace = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = placeName.trim();
+    if (!name) return;
+    const item: CuratedPlace = {
+      id: `plc-${Date.now()}`,
+      spaceId: space.id,
+      name,
+      city: placeCity.trim() || undefined,
+      visited: false,
+      createdAt: Date.now(),
+    };
+    onChangeCuration({ ...curation, places: [item, ...(curation.places || [])] });
+    setPlaceName('');
+    setPlaceCity('');
+  };
+
+  const activeFolderMeta = folders.find((f) => f.id === openFolder) || null;
+  const featuredEmbed = useMemo(
+    () => (playlists[0]?.url ? toEmbedUrl(playlists[0].url) : null),
+    [playlists]
+  );
 
   return (
-    <main className="potion-workspace potion-hp-shell">
-      <div className="potion-hp-scroll">
-        {/* 1. Full-Bleed Editorial Cover Banner */}
+    <main className="potion-workspace potion-wf-shell">
+      <div className="potion-wf-scroll">
+        {/* 1. Full-Bleed Top Cover Banner */}
         <div
-          className={`potion-hp-cover${profile.coverUrl ? ' has-img' : ''}`}
+          className="potion-wf-cover"
           style={
             profile.coverUrl
               ? { backgroundImage: `url("${profile.coverUrl}")` }
@@ -485,458 +652,521 @@ export const CurationView: React.FC<CurationViewProps> = ({
           )}
         </div>
 
-        {/* 2. Centered Editorial Homepage Body */}
-        <div className="potion-hp-body">
-          {/* Editable Serif Page Title */}
-          <input
-            type="text"
-            className="potion-hp-title"
-            value={profile.title ?? 'my personal dashboard'}
-            placeholder="my personal dashboard"
-            onChange={(e) => updateProfile({ title: e.target.value })}
-          />
+        {/* 2. Centered Overlapping Circular Avatar + Name Pill */}
+        <div className="potion-wf-hero">
+          <div className="potion-wf-avatar-wrap">
+            <button
+              type="button"
+              className="potion-wf-avatar"
+              title="Click to change profile photo"
+              onClick={() => {
+                setAvatarUrlDraft(profile.avatarUrl || '');
+                setEditingAvatar((v) => !v);
+              }}
+            >
+              {profile.avatarUrl ? (
+                <img src={profile.avatarUrl} alt="Avatar" />
+              ) : (
+                <span className="potion-wf-avatar-initial">
+                  {(profile.title || space.name || 'P').trim().charAt(0).toUpperCase()}
+                </span>
+              )}
+            </button>
 
-          {/* Mantra / Intention Callout Strip */}
-          <div className="potion-hp-callout">
-            <span className="potion-hp-callout-bar" />
             <input
-              type="text"
-              className="potion-hp-callout-input"
-              value={profile.mantra ?? ''}
-              placeholder="Write a personal mantra, intention, or quote…"
-              onChange={(e) => updateProfile({ mantra: e.target.value })}
+              ref={avatarFileRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const dataUrl = await fileToDataUrl(f);
+                updateProfile({ avatarUrl: dataUrl });
+                setEditingAvatar(false);
+              }}
             />
-          </div>
 
-          {/* 3. Three-Column Editorial Homepage Layout */}
-          <div className="potion-hp-cols">
-            {/* ── LEFT COLUMN: Soundtrack Player, Quick Links, Quote & Mood ── */}
-            <aside className="potion-hp-left">
-              {/* Embedded Spotify / YouTube Player Card */}
-              <div className="potion-hp-player-card">
-                {embedInfo ? (
-                  <iframe
-                    src={embedInfo.src}
-                    title="Personal Soundtrack"
-                    className="potion-hp-embed-frame"
-                    style={{ height: embedInfo.kind === 'spotify' ? 232 : 176 }}
-                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="potion-hp-player-empty">
-                    <HeadphonesIcon size={20} />
-                    <div className="potion-hp-player-empty-title">Your Soundtrack</div>
-                    <div className="potion-hp-player-empty-sub">
-                      Embed a Spotify or YouTube playlist
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="potion-hp-player-set"
-                  onClick={() => {
-                    setEmbedUrlDraft(profile.playlistEmbedUrl || '');
-                    setEditingEmbed((v) => !v);
-                  }}
-                >
-                  {embedInfo ? 'Change playlist' : '+ Set Spotify / YouTube'}
-                </button>
-
-                {editingEmbed && (
-                  <div className="potion-hp-inline-pop">
-                    <input
-                      type="url"
-                      autoFocus
-                      className="potion-curate-inline-input"
-                      placeholder="https://open.spotify.com/playlist/..."
-                      value={embedUrlDraft}
-                      onChange={(e) => setEmbedUrlDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          updateProfile({ playlistEmbedUrl: embedUrlDraft.trim() || undefined });
-                          setEditingEmbed(false);
-                        }
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="potion-tasks-new-btn"
-                      style={{ height: 28, alignSelf: 'flex-end' }}
-                      onClick={() => {
-                        updateProfile({ playlistEmbedUrl: embedUrlDraft.trim() || undefined });
-                        setEditingEmbed(false);
-                      }}
-                    >
-                      Save
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Minimal Editorial Quick Links */}
-              <nav className="potion-hp-quicklinks" aria-label="Quick links">
-                <button
-                  type="button"
-                  className="potion-hp-qlink"
-                  onClick={() => onOpenDailyNote(todayIso)}
-                >
-                  <BookOpenIcon size={13} />
-                  <span>journal</span>
-                </button>
-                <button
-                  type="button"
-                  className="potion-hp-qlink"
-                  onClick={() => onNavigateView('tasks')}
-                >
-                  <CheckCircleIcon size={13} />
-                  <span>tasks</span>
-                </button>
-                <button
-                  type="button"
-                  className="potion-hp-qlink"
-                  onClick={() => onNavigateView('tracker')}
-                >
-                  <TrackerIcon size={13} />
-                  <span>media shelf</span>
-                </button>
-                <button
-                  type="button"
-                  className="potion-hp-qlink"
-                  onClick={() => onNavigateView('connections')}
-                >
-                  <NetworkGraphIcon size={13} />
-                  <span>connections</span>
-                </button>
-              </nav>
-
-              {/* Editorial Serif Blockquote */}
-              <div className="potion-hp-quote">
-                <textarea
-                  rows={4}
-                  className="potion-hp-quote-input"
-                  placeholder="Add a favorite quote, poem, or note to yourself…"
-                  value={profile.quote ?? ''}
-                  onChange={(e) => updateProfile({ quote: e.target.value })}
-                />
-              </div>
-
-              {/* Compact Daily Mood Dots + 14-day Pixel Strip */}
-              <div className="potion-hp-mood-box">
-                <div className="potion-hp-mood-head">
-                  <span>mood today</span>
-                  {todayMood && (
-                    <span style={{ color: MOOD_HEX[todayMood.mood], fontWeight: 600 }}>
-                      {todayMood.mood}
-                    </span>
-                  )}
-                </div>
-                <div className="potion-hp-mood-dots">
-                  {MOODS.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      title={m.label}
-                      className={`potion-hp-mood-dot${todayMood?.mood === m.id ? ' is-active' : ''}`}
-                      style={{ background: m.color }}
-                      onClick={() => setMoodForToday(m.id)}
-                    />
-                  ))}
-                </div>
-                <div className="potion-hp-mood-strip" title="Last 14 days — click to open Journal">
-                  {moodStrip.map((day) => (
-                    <button
-                      key={day.iso}
-                      type="button"
-                      className={`potion-mood-px${day.iso === todayIso ? ' is-today' : ''}`}
-                      style={
-                        day.entry
-                          ? { background: MOOD_HEX[day.entry.mood], borderColor: 'transparent' }
-                          : undefined
-                      }
-                      title={`${day.label}${day.entry ? ` · ${day.entry.mood}` : ''}`}
-                      onClick={() => onOpenDailyNote(day.iso)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </aside>
-
-            {/* ── CENTER COLUMN: Creative World 2×2 Photo Gallery + Curation Lists ── */}
-            <section className="potion-hp-center">
-              <div className="potion-hp-center-head">
+            {editingAvatar && (
+              <div className="potion-wf-avatar-pop" onClick={(e) => e.stopPropagation()}>
                 <input
-                  type="text"
-                  className="potion-hp-section-title"
-                  value={profile.sectionTitle ?? 'my creative world'}
-                  onChange={(e) => updateProfile({ sectionTitle: e.target.value })}
+                  type="url"
+                  className="potion-curate-inline-input"
+                  placeholder="Paste avatar URL…"
+                  value={avatarUrlDraft}
+                  onChange={(e) => setAvatarUrlDraft(e.target.value)}
                 />
-
-                <div className="potion-hp-center-controls">
-                  <div className="potion-tasks-segmented">
-                    {(
-                      [
-                        ['gallery', 'World'],
-                        ['wishlist', 'Wishlist'],
-                        ['bucket', 'Bucket'],
-                        ['goals', 'Goals'],
-                      ] as [CenterTab, string][]
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={`potion-tasks-seg-btn${centerTab === id ? ' is-active' : ''}`}
-                        onClick={() => setCenterTab(id)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="potion-cal-today-btn"
+                    style={{ flex: 1 }}
+                    onClick={() => avatarFileRef.current?.click()}
+                  >
+                    Upload
+                  </button>
                   <button
                     type="button"
                     className="potion-tasks-new-btn"
-                    style={{ height: 28, padding: '0 11px', fontSize: 12 }}
+                    style={{ height: 28 }}
                     onClick={() => {
-                      if (centerTab === 'gallery') setAddingCard(true);
-                      else if (centerTab === 'wishlist') setAddingWish((v) => !v);
-                      else if (centerTab === 'bucket') setAddingBucket((v) => !v);
-                      else setAddingGoal((v) => !v);
+                      updateProfile({ avatarUrl: avatarUrlDraft.trim() || undefined });
+                      setEditingAvatar(false);
                     }}
                   >
-                    <PlusIcon size={12} />
-                    <span>New</span>
+                    Save
                   </button>
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* TAB 1: Aesthetic 2×2 Photo Gallery + Live Media + Saved Playlists */}
-              {centerTab === 'gallery' && (
-                <>
-                  <div className="potion-hp-gallery">
-                    {/* User's custom pinned gallery cards */}
-                    {galleryCards.map((card) => (
-                      <div
-                        key={card.id}
-                        className="potion-hp-gcard"
-                        onClick={() => {
-                          if (card.linkedPath) onOpenNote(card.linkedPath);
-                          else if (card.url) window.open(card.url, '_blank', 'noopener,noreferrer');
-                        }}
-                      >
-                        <div className="potion-hp-gcard-img">
-                          {card.imageUrl ? (
-                            <img src={card.imageUrl} alt={card.title} />
-                          ) : (
-                            <ImageIcon size={20} />
-                          )}
-                          <button
-                            type="button"
-                            className="potion-hp-gcard-del"
-                            title="Remove card"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onChangeCuration({
-                                ...curation,
-                                galleryCards: (curation.galleryCards || []).filter(
-                                  (c) => c.id !== card.id
-                                ),
-                              });
-                            }}
-                          >
-                            <CloseIcon size={10} />
-                          </button>
-                        </div>
-                        <div className="potion-hp-gcard-cap">{card.title}</div>
-                      </div>
-                    ))}
+          <input
+            type="text"
+            className="potion-wf-name-input"
+            value={profile.title ?? `${space.name.toLowerCase()} space`}
+            placeholder="your space name"
+            onChange={(e) => updateProfile({ title: e.target.value })}
+          />
 
-                    {/* Live-fetched In Progress items from Media Tracker */}
-                    {activeMedia.map((m) => (
-                      <div
-                        key={`live-${m.id}`}
-                        className="potion-hp-gcard"
-                        onClick={() => onNavigateView('tracker')}
-                      >
-                        <div className="potion-hp-gcard-img">
-                          {m.coverUrl ? (
-                            <img src={m.coverUrl} alt={m.title} />
-                          ) : (
-                            <TrackerIcon size={20} />
-                          )}
-                          <span className="potion-hp-gcard-badge">currently</span>
-                        </div>
-                        <div className="potion-hp-gcard-cap">{m.title}</div>
-                      </div>
-                    ))}
+          {/* 3. Centered Search / Capture Pill ("What do you have in mind ?") */}
+          <div className="potion-wf-search-wrap">
+            <div className="potion-wf-search-box">
+              <input
+                type="text"
+                className="potion-wf-search-input"
+                placeholder="What do you have in mind ?"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && searchResults.length > 0) {
+                    searchResults[0].run();
+                  } else if (e.key === 'Escape') {
+                    setSearchQuery('');
+                  }
+                }}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  style={{ width: 22, height: 22 }}
+                  onClick={() => setSearchQuery('')}
+                >
+                  <CloseIcon size={11} />
+                </button>
+              ) : (
+                <SearchIcon size={17} />
+              )}
+            </div>
+
+            {searchQuery.trim() && (
+              <div className="potion-wf-search-results">
+                {searchResults.length === 0 ? (
+                  <div className="potion-wf-search-empty">
+                    No matching notes, media, or curated items.
                   </div>
+                ) : (
+                  searchResults.map((res) => (
+                    <button
+                      key={res.id}
+                      type="button"
+                      className="potion-wf-search-item"
+                      onClick={res.run}
+                    >
+                      {res.kind === 'media' ? (
+                        <TrackerIcon size={13} />
+                      ) : (
+                        <FileTextIcon size={13} />
+                      )}
+                      <span className="potion-wf-search-label">{res.label}</span>
+                      <span className="potion-wf-search-sub">{res.sub}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
 
-                  {/* Full-width subtle "+ New page / card" button (matching screenshot) */}
-                  <button
-                    type="button"
-                    className="potion-hp-add-card-bar"
-                    onClick={() => setAddingCard(true)}
-                  >
-                    <PlusIcon size={12} />
-                    <span>New card</span>
-                  </button>
+        {/* 4. Main Centered Body: Quick Links Card + Colored Curation Folders */}
+        <div className="potion-wf-stage">
+          {!openFolder ? (
+            <>
+              <div className="potion-wf-main-row">
+                {/* Left: Minimal Quick Links Card */}
+                <aside className="potion-wf-quick-card">
+                  <div className="potion-wf-quick-title">quick links</div>
+                  <nav className="potion-wf-quick-list" aria-label="Quick links">
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onOpenDailyNote(todayIso)}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>journal</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onNavigateView('tasks')}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>tasks</span>
+                      {todayTasks.length > 0 && (
+                        <span className="potion-wf-qcount">{todayTasks.length}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onNavigateView('calendar')}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>calendar</span>
+                      {todayEventsCount > 0 && (
+                        <span className="potion-wf-qcount">{todayEventsCount}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onNavigateView('tracker')}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>tracker</span>
+                      {activeMedia.length > 0 && (
+                        <span className="potion-wf-qcount">{activeMedia.length}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onNavigateView('connections')}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>connections</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-wf-qbtn"
+                      onClick={() => onNavigateView('all-docs')}
+                    >
+                      <span className="potion-wf-qchev">&gt;</span>
+                      <span>all docs</span>
+                    </button>
+                  </nav>
+                </aside>
 
-                  {/* Bottom Horizontal Playlists Strip */}
-                  <div className="potion-hp-playlists-strip">
-                    <div className="potion-hp-strip-head">
-                      <span>saved playlists</span>
+                {/* Right: Color-Coded Curation Folders */}
+                <section className="potion-wf-folders-grid" aria-label="Curation folders">
+                  {folders.map((folder) => (
+                    <button
+                      key={folder.id}
+                      type="button"
+                      className="potion-wf-folder-tile"
+                      onClick={() => setOpenFolder(folder.id)}
+                    >
+                      <div className="potion-wf-folder-icon-wrap">
+                        <MinimalFolderGlyph color={folder.color} />
+                        {folder.count > 0 && (
+                          <span className="potion-wf-folder-badge">{folder.count}</span>
+                        )}
+                      </div>
+                      <span className="potion-wf-folder-label">{folder.label}</span>
+                    </button>
+                  ))}
+                </section>
+              </div>
+
+              {/* 5. Bottom Minimal "•••" Expand Toggle for Live Media & Today Strip */}
+              <div className="potion-wf-dots-wrap">
+                <button
+                  type="button"
+                  className={`potion-wf-dots-btn${showMoreStrip ? ' is-open' : ''}`}
+                  title={showMoreStrip ? 'Hide live shelf' : 'Show Currently Into & Today'}
+                  onClick={() => setShowMoreStrip((v) => !v)}
+                >
+                  •••
+                </button>
+              </div>
+
+              {showMoreStrip && (
+                <div className="potion-wf-more-panel">
+                  <div className="potion-wf-more-col">
+                    <div className="potion-wf-more-head">
+                      <span>currently into</span>
                       <button
                         type="button"
                         className="potion-cal-seeall"
-                        onClick={() => setAddingPlaylist((v) => !v)}
+                        onClick={() => onNavigateView('tracker')}
                       >
-                        {addingPlaylist ? 'Close' : '+ Add'}
+                        Tracker
                       </button>
                     </div>
-
-                    {addingPlaylist && (
-                      <form
-                        className="potion-curate-mini-form"
-                        onSubmit={(e) => void handleAddPlaylist(e)}
-                      >
-                        <input
-                          type="url"
-                          className="potion-curate-inline-input"
-                          placeholder="Paste Spotify, YouTube, or Apple Music URL…"
-                          value={plUrl}
-                          onChange={(e) => setPlUrl(e.target.value)}
-                        />
-                        <div className="potion-curate-form-row">
-                          <input
-                            type="text"
-                            className="potion-curate-inline-input"
-                            placeholder="Title (auto-filled)"
-                            value={plTitle}
-                            onChange={(e) => setPlTitle(e.target.value)}
-                          />
-                          <input
-                            type="text"
-                            className="potion-curate-inline-input"
-                            placeholder="Vibe"
-                            value={plVibe}
-                            onChange={(e) => setPlVibe(e.target.value)}
-                          />
-                          <button
-                            type="submit"
-                            className="potion-tasks-new-btn"
-                            style={{ height: 30 }}
-                            disabled={plBusy}
-                          >
-                            {plBusy ? '…' : 'Add'}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-
-                    {playlists.length === 0 ? (
+                    {activeMedia.length === 0 ? (
                       <div className="potion-curate-empty">
-                        Save your favorite playlists and mixes here.
+                        Mark items as In Progress in Tracker to show them here.
                       </div>
                     ) : (
-                      <div className="potion-curate-list">
-                        {playlists.map((pl) => (
-                          <div key={pl.id} className="potion-curate-media-row">
-                            <div className="potion-curate-thumb">
-                              {pl.coverUrl ? (
-                                <img src={pl.coverUrl} alt={pl.title} />
+                      <div className="potion-curate-media-strip">
+                        {activeMedia.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className="potion-curate-media-tile"
+                            onClick={() => onNavigateView('tracker')}
+                          >
+                            <div className="potion-curate-media-poster">
+                              {m.coverUrl ? (
+                                <img src={m.coverUrl} alt={m.title} />
                               ) : (
-                                <HeadphonesIcon size={13} />
+                                <span>{m.title.slice(0, 2).toUpperCase()}</span>
                               )}
                             </div>
-                            <a
-                              href={pl.url || undefined}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="potion-curate-row-link"
-                            >
-                              <span className="potion-curate-row-title">{pl.title}</span>
-                              {pl.vibe && <span className="potion-curate-meta">{pl.vibe}</span>}
-                            </a>
+                            <div className="potion-curate-media-name">{m.title}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="potion-wf-more-col">
+                    <div className="potion-wf-more-head">
+                      <span>today&apos;s tasks</span>
+                      <button
+                        type="button"
+                        className="potion-cal-seeall"
+                        onClick={() => onNavigateView('tasks')}
+                      >
+                        See all
+                      </button>
+                    </div>
+                    {todayTasks.length === 0 ? (
+                      <div className="potion-curate-empty">All clear for today.</div>
+                    ) : (
+                      <div className="potion-curate-list">
+                        {todayTasks.map((t) => (
+                          <div key={t.id} className="potion-curate-check-row">
                             <button
                               type="button"
-                              className="potion-task-del-btn"
-                              onClick={() =>
-                                onChangeCuration({
-                                  ...curation,
-                                  playlists: curation.playlists.filter((p) => p.id !== pl.id),
-                                })
-                              }
-                            >
-                              <TrashIcon size={12} />
-                            </button>
+                              className="potion-cal-task-chk"
+                              onClick={() => onToggleTask(t.id)}
+                            />
+                            <span className="potion-curate-row-title">{t.title}</span>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-                </>
+                </div>
+              )}
+            </>
+          ) : (
+            /* ── Opened Curation Folder View (clean inline panel with ← Back) ── */
+            <div className="potion-wf-folder-panel">
+              <div className="potion-wf-fp-head">
+                <button
+                  type="button"
+                  className="potion-wf-fp-back"
+                  onClick={() => setOpenFolder(null)}
+                >
+                  ← Back
+                </button>
+                <div className="potion-wf-fp-title">
+                  <span
+                    className="potion-curate-dot"
+                    style={{ background: activeFolderMeta?.color || 'var(--accent)' }}
+                  />
+                  <span>{activeFolderMeta?.label}</span>
+                </div>
+              </div>
+
+              {/* FOLDER: Mood & Vibe */}
+              {openFolder === 'mood' && (
+                <div className="potion-wf-fp-body">
+                  <div className="potion-mood-row">
+                    {MOODS.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`potion-mood-chip${todayMood?.mood === m.id ? ' is-active' : ''}`}
+                        onClick={() => setMoodForToday(m.id)}
+                      >
+                        <span className="potion-curate-dot" style={{ background: m.color }} />
+                        <span>{m.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    className="potion-curate-inline-input"
+                    placeholder="How are you feeling today? One-line memory…"
+                    value={todayMood?.note || ''}
+                    onChange={(e) => setMoodNoteForToday(e.target.value)}
+                  />
+                  <div className="potion-mood-pixels" title="Last 28 days — click to open Journal">
+                    {moodStrip.map((day) => (
+                      <button
+                        key={day.iso}
+                        type="button"
+                        className={`potion-mood-px${day.iso === todayIso ? ' is-today' : ''}`}
+                        style={
+                          day.entry
+                            ? { background: MOOD_HEX[day.entry.mood], borderColor: 'transparent' }
+                            : undefined
+                        }
+                        title={`${day.label}${day.entry ? ` · ${day.entry.mood}` : ''}`}
+                        onClick={() => onOpenDailyNote(day.iso)}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
 
-              {/* TAB 2: Wishlist */}
-              {centerTab === 'wishlist' && (
-                <div className="potion-hp-list-panel">
-                  {addingWish && (
-                    <form
-                      className="potion-curate-mini-form"
-                      onSubmit={(e) => void handleAddWish(e)}
-                    >
+              {/* FOLDER: Playlists */}
+              {openFolder === 'playlists' && (
+                <div className="potion-wf-fp-body">
+                  <form className="potion-curate-mini-form" onSubmit={(e) => void handleAddPlaylist(e)}>
+                    <input
+                      type="url"
+                      className="potion-curate-inline-input"
+                      placeholder="Paste Spotify, YouTube, or Apple Music URL…"
+                      value={plUrl}
+                      onChange={(e) => setPlUrl(e.target.value)}
+                    />
+                    <div className="potion-curate-form-row">
                       <input
-                        type="url"
+                        type="text"
                         className="potion-curate-inline-input"
-                        placeholder="Product URL (auto-fetches image & title)…"
-                        value={wishUrl}
-                        onChange={(e) => setWishUrl(e.target.value)}
+                        placeholder="Title (auto-filled from link)"
+                        value={plTitle}
+                        onChange={(e) => setPlTitle(e.target.value)}
                       />
-                      <div className="potion-curate-form-row">
-                        <input
-                          type="text"
-                          className="potion-curate-inline-input"
-                          placeholder="Item name"
-                          value={wishTitle}
-                          onChange={(e) => setWishTitle(e.target.value)}
-                        />
-                        <input
-                          type="text"
-                          className="potion-curate-inline-input"
-                          style={{ maxWidth: 88 }}
-                          placeholder="Price"
-                          value={wishPrice}
-                          onChange={(e) => setWishPrice(e.target.value)}
-                        />
-                        <select
-                          className="potion-curate-inline-input"
-                          style={{ maxWidth: 94 }}
-                          value={wishPriority}
-                          onChange={(e) =>
-                            setWishPriority(e.target.value as WishlistItem['priority'])
-                          }
-                        >
-                          <option value="must">Must</option>
-                          <option value="want">Want</option>
-                          <option value="someday">Someday</option>
-                        </select>
-                        <button
-                          type="submit"
-                          className="potion-tasks-new-btn"
-                          style={{ height: 30 }}
-                          disabled={wishBusy}
-                        >
-                          {wishBusy ? '…' : 'Add'}
-                        </button>
-                      </div>
-                    </form>
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        placeholder="Vibe (Late Night, Gym…)"
+                        value={plVibe}
+                        onChange={(e) => setPlVibe(e.target.value)}
+                      />
+                      <button
+                        type="submit"
+                        className="potion-tasks-new-btn"
+                        style={{ height: 30 }}
+                        disabled={plBusy}
+                      >
+                        {plBusy ? '…' : 'Add'}
+                      </button>
+                    </div>
+                  </form>
+
+                  {featuredEmbed && (
+                    <iframe
+                      src={featuredEmbed.src}
+                      title="Featured Playlist"
+                      className="potion-hp-embed-frame"
+                      style={{
+                        height: featuredEmbed.kind === 'spotify' ? 152 : 200,
+                        borderRadius: 12,
+                      }}
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    />
                   )}
 
-                  {wishlist.length === 0 ? (
-                    <div className="potion-curate-empty">
-                      Your wishlist is empty. Click <strong>+ New</strong> to save an item or link.
+                  {playlists.length === 0 ? (
+                    <div className="potion-curate-empty">No playlists saved yet.</div>
+                  ) : (
+                    <div className="potion-curate-list">
+                      {playlists.map((pl) => (
+                        <div key={pl.id} className="potion-curate-media-row">
+                          <div className="potion-curate-thumb">
+                            {pl.coverUrl ? (
+                              <img src={pl.coverUrl} alt={pl.title} />
+                            ) : (
+                              <HeadphonesIcon size={13} />
+                            )}
+                          </div>
+                          <a
+                            href={pl.url || undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="potion-curate-row-link"
+                          >
+                            <span className="potion-curate-row-title">{pl.title}</span>
+                            {pl.vibe && <span className="potion-curate-meta">{pl.vibe}</span>}
+                          </a>
+                          <button
+                            type="button"
+                            className="potion-task-del-btn"
+                            onClick={() =>
+                              onChangeCuration({
+                                ...curation,
+                                playlists: curation.playlists.filter((p) => p.id !== pl.id),
+                              })
+                            }
+                          >
+                            <TrashIcon size={12} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* FOLDER: Wishlist */}
+              {openFolder === 'wishlist' && (
+                <div className="potion-wf-fp-body">
+                  <form className="potion-curate-mini-form" onSubmit={(e) => void handleAddWish(e)}>
+                    <input
+                      type="url"
+                      className="potion-curate-inline-input"
+                      placeholder="Optional product URL (auto-fetches photo & title)…"
+                      value={wishUrl}
+                      onChange={(e) => setWishUrl(e.target.value)}
+                    />
+                    <div className="potion-curate-form-row">
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        placeholder="Item name"
+                        value={wishTitle}
+                        onChange={(e) => setWishTitle(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 90 }}
+                        placeholder="Price"
+                        value={wishPrice}
+                        onChange={(e) => setWishPrice(e.target.value)}
+                      />
+                      <select
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 96 }}
+                        value={wishPriority}
+                        onChange={(e) =>
+                          setWishPriority(e.target.value as WishlistItem['priority'])
+                        }
+                      >
+                        <option value="must">Must</option>
+                        <option value="want">Want</option>
+                        <option value="someday">Someday</option>
+                      </select>
+                      <button
+                        type="submit"
+                        className="potion-tasks-new-btn"
+                        style={{ height: 30 }}
+                        disabled={wishBusy}
+                      >
+                        {wishBusy ? '…' : 'Add'}
+                      </button>
+                    </div>
+                  </form>
+
+                  {wishlist.length === 0 ? (
+                    <div className="potion-curate-empty">Your wishlist is empty.</div>
                   ) : (
                     <div className="potion-curate-list">
                       {wishlist.map((w) => (
@@ -995,53 +1225,49 @@ export const CurationView: React.FC<CurationViewProps> = ({
                 </div>
               )}
 
-              {/* TAB 3: Bucket List */}
-              {centerTab === 'bucket' && (
-                <div className="potion-hp-list-panel">
-                  {addingBucket && (
-                    <form className="potion-curate-mini-form" onSubmit={handleAddBucket}>
-                      <div className="potion-curate-form-row">
-                        <input
-                          type="text"
-                          autoFocus
-                          className="potion-curate-inline-input"
-                          placeholder="e.g. See Northern Lights, Learn Japanese…"
-                          value={bucketTitle}
-                          onChange={(e) => setBucketTitle(e.target.value)}
-                        />
-                        <select
-                          className="potion-curate-inline-input"
-                          style={{ maxWidth: 96 }}
-                          value={bucketCat}
-                          onChange={(e) =>
-                            setBucketCat(e.target.value as BucketListItem['category'])
-                          }
-                        >
-                          {BUCKET_CATS.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          className="potion-curate-inline-input"
-                          style={{ maxWidth: 72 }}
-                          placeholder="Year"
-                          value={bucketYear}
-                          onChange={(e) => setBucketYear(e.target.value)}
-                        />
-                        <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
-                          Add
-                        </button>
-                      </div>
-                    </form>
-                  )}
+              {/* FOLDER: Bucket List */}
+              {openFolder === 'bucket' && (
+                <div className="potion-wf-fp-body">
+                  <form className="potion-curate-mini-form" onSubmit={handleAddBucket}>
+                    <div className="potion-curate-form-row">
+                      <input
+                        type="text"
+                        autoFocus
+                        className="potion-curate-inline-input"
+                        placeholder="e.g. See Northern Lights, Learn Japanese…"
+                        value={bucketTitle}
+                        onChange={(e) => setBucketTitle(e.target.value)}
+                      />
+                      <select
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 98 }}
+                        value={bucketCat}
+                        onChange={(e) =>
+                          setBucketCat(e.target.value as BucketListItem['category'])
+                        }
+                      >
+                        {BUCKET_CATS.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 74 }}
+                        placeholder="Year"
+                        value={bucketYear}
+                        onChange={(e) => setBucketYear(e.target.value)}
+                      />
+                      <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
+                        Add
+                      </button>
+                    </div>
+                  </form>
 
                   {bucketList.length === 0 ? (
-                    <div className="potion-curate-empty">
-                      No bucket list items yet. Click <strong>+ New</strong> to add a dream or milestone.
-                    </div>
+                    <div className="potion-curate-empty">No bucket list items yet.</div>
                   ) : (
                     <div className="potion-curate-list">
                       {bucketList.map((b) => (
@@ -1086,39 +1312,35 @@ export const CurationView: React.FC<CurationViewProps> = ({
                 </div>
               )}
 
-              {/* TAB 4: Goals */}
-              {centerTab === 'goals' && (
-                <div className="potion-hp-list-panel">
-                  {addingGoal && (
-                    <form className="potion-curate-mini-form" onSubmit={handleAddGoal}>
-                      <div className="potion-curate-form-row">
-                        <input
-                          type="text"
-                          autoFocus
-                          className="potion-curate-inline-input"
-                          placeholder="e.g. Run a 10K, Read 24 books…"
-                          value={goalTitle}
-                          onChange={(e) => setGoalTitle(e.target.value)}
-                        />
-                        <input
-                          type="text"
-                          className="potion-curate-inline-input"
-                          style={{ maxWidth: 100 }}
-                          placeholder="Target"
-                          value={goalTarget}
-                          onChange={(e) => setGoalTarget(e.target.value)}
-                        />
-                        <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
-                          Add
-                        </button>
-                      </div>
-                    </form>
-                  )}
+              {/* FOLDER: Goals */}
+              {openFolder === 'goals' && (
+                <div className="potion-wf-fp-body">
+                  <form className="potion-curate-mini-form" onSubmit={handleAddGoal}>
+                    <div className="potion-curate-form-row">
+                      <input
+                        type="text"
+                        autoFocus
+                        className="potion-curate-inline-input"
+                        placeholder="e.g. Run a 10K, Read 24 books…"
+                        value={goalTitle}
+                        onChange={(e) => setGoalTitle(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 110 }}
+                        placeholder="Target"
+                        value={goalTarget}
+                        onChange={(e) => setGoalTarget(e.target.value)}
+                      />
+                      <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
+                        Add
+                      </button>
+                    </div>
+                  </form>
 
                   {goals.length === 0 ? (
-                    <div className="potion-curate-empty">
-                      No goals yet. Click <strong>+ New</strong> to set a goal and track progress.
-                    </div>
+                    <div className="potion-curate-empty">No goals added yet.</div>
                   ) : (
                     <div className="potion-curate-list">
                       {goals.map((g) => (
@@ -1168,270 +1390,130 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </div>
               )}
-            </section>
 
-            {/* ── RIGHT COLUMN: Live Mini Day Timeline + Aesthetic Photo Frame ── */}
-            <aside className="potion-hp-right">
-              {/* Live Mini Day Schedule Widget */}
-              <div className="potion-hp-mini-cal">
-                <div className="potion-hp-mcal-head">
-                  <button
-                    type="button"
-                    className="potion-hp-mcal-month"
-                    onClick={() => onNavigateView('calendar')}
-                  >
-                    {monthYearLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className="potion-icon-btn"
-                    title="Open full Calendar"
-                    onClick={() => onNavigateView('calendar')}
-                  >
-                    <CalendarIcon size={13} />
-                  </button>
-                </div>
-
-                <div className="potion-hp-mcal-dayrow">
-                  <span>{weekdayShort}</span>
-                  <span className="potion-hp-mcal-daypill">{today.getDate()}</span>
-                </div>
-
-                {/* All-day synced today tasks */}
-                {todayTasks.length > 0 && (
-                  <div className="potion-hp-mcal-allday">
-                    {todayTasks.map((t) => (
-                      <div key={t.id} className="potion-hp-mcal-task">
-                        <button
-                          type="button"
-                          className="potion-cal-task-chk"
-                          style={{ width: 13, height: 13, flexBasis: 13, marginTop: 1 }}
-                          onClick={() => onToggleTask(t.id)}
-                        />
-                        <span>{t.title}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Compact Hourly Timeline (7 AM – 6 PM) */}
-                <div
-                  className="potion-hp-mcal-timeline"
-                  onClick={() => onNavigateView('calendar')}
-                  title="Click to open full Calendar"
-                >
-                  {MINI_HOURS.map((h) => (
-                    <div key={h} className="potion-hp-mcal-slot">
-                      <span className="potion-hp-mcal-hour">{formatHourShort(h)}</span>
-                      <span className="potion-hp-mcal-line" />
+              {/* FOLDER: Quotes & Places */}
+              {openFolder === 'quotes-places' && (
+                <div className="potion-wf-fp-body">
+                  <form className="potion-curate-mini-form" onSubmit={handleAddQuote}>
+                    <div className="potion-curate-form-row">
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        placeholder="Save a favorite quote or line…"
+                        value={quoteText}
+                        onChange={(e) => setQuoteText(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 130 }}
+                        placeholder="Author / Source"
+                        value={quoteAuthor}
+                        onChange={(e) => setQuoteAuthor(e.target.value)}
+                      />
+                      <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
+                        <PlusIcon size={12} /> Quote
+                      </button>
                     </div>
-                  ))}
+                  </form>
 
-                  {showMiniNow && (
-                    <div className="potion-hp-mcal-now" style={{ top: miniNowTop }}>
-                      <span className="potion-hp-mcal-now-pill">{nowLabel}</span>
-                      <span className="potion-hp-mcal-now-line" />
+                  {quotes.length > 0 && (
+                    <div className="potion-curate-list">
+                      {quotes.map((q) => (
+                        <div key={q.id} className="potion-curate-check-row">
+                          <span
+                            className="potion-curate-row-title"
+                            style={{ fontFamily: 'var(--font-serif)', whiteSpace: 'normal' }}
+                          >
+                            &ldquo;{q.text}&rdquo;
+                            {q.author ? ` — ${q.author}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            className="potion-task-del-btn"
+                            onClick={() =>
+                              onChangeCuration({
+                                ...curation,
+                                quotes: (curation.quotes || []).filter((item) => item.id !== q.id),
+                              })
+                            }
+                          >
+                            <TrashIcon size={12} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
 
-                  {todayEvents.map((ev) => {
-                    const top = Math.max(0, (ev.startHour - 7) * 34 + 1);
-                    const height = Math.max(22, ev.durationHours * 34 - 3);
-                    return (
-                      <div
-                        key={ev.id}
-                        className={`potion-hp-mcal-ev color-${ev.color}`}
-                        style={{ top, height }}
-                      >
-                        <div className="potion-hp-mcal-ev-title">{ev.title}</div>
-                        <div className="potion-hp-mcal-ev-time">
-                          {formatHourShort(ev.startHour)} –{' '}
-                          {formatHourShort(ev.startHour + ev.durationHours)}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Aesthetic Personal Photo Pin Frame */}
-              <div className="potion-hp-photo-frame">
-                {profile.sidePhotoUrl ? (
-                  <img src={profile.sidePhotoUrl} alt="Personal pin" />
-                ) : (
-                  <div className="potion-hp-photo-empty">
-                    <ImageIcon size={20} />
-                    <span>Pin a personal photo</span>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  className="potion-hp-photo-btn"
-                  onClick={() => {
-                    setSidePhotoDraft(profile.sidePhotoUrl || '');
-                    setEditingSidePhoto((v) => !v);
-                  }}
-                >
-                  {profile.sidePhotoUrl ? 'Change' : '+ Add photo'}
-                </button>
-
-                <input
-                  ref={sidePhotoFileRef}
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const dataUrl = await fileToDataUrl(f);
-                    updateProfile({ sidePhotoUrl: dataUrl });
-                    setEditingSidePhoto(false);
-                  }}
-                />
-
-                {editingSidePhoto && (
-                  <div className="potion-hp-photo-pop" onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="url"
-                      className="potion-curate-inline-input"
-                      placeholder="Paste photo URL…"
-                      value={sidePhotoDraft}
-                      onChange={(e) => setSidePhotoDraft(e.target.value)}
-                    />
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        type="button"
-                        className="potion-cal-today-btn"
-                        style={{ flex: 1 }}
-                        onClick={() => sidePhotoFileRef.current?.click()}
-                      >
-                        Upload
-                      </button>
-                      <button
-                        type="button"
-                        className="potion-tasks-new-btn"
-                        style={{ height: 28 }}
-                        onClick={() => {
-                          updateProfile({ sidePhotoUrl: sidePhotoDraft.trim() || undefined });
-                          setEditingSidePhoto(false);
-                        }}
-                      >
-                        Save
+                  <form className="potion-curate-mini-form" onSubmit={handleAddPlace}>
+                    <div className="potion-curate-form-row">
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        placeholder="Add a café, spot, or place to visit…"
+                        value={placeName}
+                        onChange={(e) => setPlaceName(e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        className="potion-curate-inline-input"
+                        style={{ maxWidth: 130 }}
+                        placeholder="City / Area"
+                        value={placeCity}
+                        onChange={(e) => setPlaceCity(e.target.value)}
+                      />
+                      <button type="submit" className="potion-tasks-new-btn" style={{ height: 30 }}>
+                        <PlusIcon size={12} /> Spot
                       </button>
                     </div>
-                  </div>
-                )}
-              </div>
-            </aside>
-          </div>
+                  </form>
+
+                  {places.length > 0 && (
+                    <div className="potion-curate-list">
+                      {places.map((p) => (
+                        <div
+                          key={p.id}
+                          className={`potion-curate-check-row${p.visited ? ' is-done' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className={`potion-task-circle${p.visited ? ' is-checked' : ''}`}
+                            style={{ width: 17, height: 17, flexBasis: 17 }}
+                            onClick={() =>
+                              onChangeCuration({
+                                ...curation,
+                                places: (curation.places || []).map((item) =>
+                                  item.id === p.id ? { ...item, visited: !item.visited } : item
+                                ),
+                              })
+                            }
+                          >
+                            {p.visited ? '✓' : ''}
+                          </button>
+                          <span className="potion-curate-row-title">{p.name}</span>
+                          {p.city && <span className="potion-curate-meta">{p.city}</span>}
+                          <button
+                            type="button"
+                            className="potion-task-del-btn"
+                            onClick={() =>
+                              onChangeCuration({
+                                ...curation,
+                                places: (curation.places || []).filter((item) => item.id !== p.id),
+                              })
+                            }
+                          >
+                            <TrashIcon size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Add Gallery Card Modal */}
-      {addingCard && (
-        <div className="potion-modal-backdrop" onClick={() => setAddingCard(false)}>
-          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={handleAddGalleryCard} className="potion-ev-form">
-              <div className="potion-ev-head">
-                <input
-                  type="text"
-                  autoFocus
-                  required
-                  className="potion-ev-title-input"
-                  placeholder="Card title (e.g. inspo, scripts, dreaming)…"
-                  value={cardTitle}
-                  onChange={(e) => setCardTitle(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="potion-icon-btn"
-                  onClick={() => setAddingCard(false)}
-                >
-                  <CloseIcon size={12} />
-                </button>
-              </div>
-
-              <label className="potion-ev-field">
-                <span className="potion-ev-label">Cover image (URL or upload)</span>
-                <div style={{ display: 'flex', gap: 7 }}>
-                  <input
-                    type="url"
-                    className="potion-ev-input"
-                    placeholder="https://..."
-                    value={cardImg}
-                    onChange={(e) => setCardImg(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="potion-cal-today-btn"
-                    style={{ height: 36, flexShrink: 0 }}
-                    onClick={() => cardImgFileRef.current?.click()}
-                  >
-                    Upload
-                  </button>
-                  <input
-                    ref={cardImgFileRef}
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const dataUrl = await fileToDataUrl(f);
-                      setCardImg(dataUrl);
-                    }}
-                  />
-                </div>
-              </label>
-
-              <label className="potion-ev-field">
-                <span className="potion-ev-label">Link to an existing Potion doc (optional)</span>
-                <select
-                  className="potion-ev-input"
-                  value={cardLinkedPath}
-                  onChange={(e) => setCardLinkedPath(e.target.value)}
-                >
-                  <option value="">None</option>
-                  {availableNotes.map((n) => (
-                    <option key={n.path} value={n.path}>
-                      {n.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="potion-ev-field">
-                <span className="potion-ev-label">Or external link (optional)</span>
-                <input
-                  type="url"
-                  className="potion-ev-input"
-                  placeholder="https://..."
-                  value={cardUrl}
-                  onChange={(e) => setCardUrl(e.target.value)}
-                />
-              </label>
-
-              <div className="potion-ev-footer">
-                <button
-                  type="button"
-                  className="potion-ev-cancel"
-                  onClick={() => setAddingCard(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="potion-tasks-new-btn"
-                  disabled={!cardTitle.trim()}
-                >
-                  Add Card
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

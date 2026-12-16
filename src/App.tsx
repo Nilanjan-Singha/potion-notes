@@ -257,6 +257,8 @@ export const App: React.FC = () => {
           wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
           bucketList: Array.isArray(parsed.bucketList) ? parsed.bucketList : [],
           goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+          quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
+          places: Array.isArray(parsed.places) ? parsed.places : [],
         };
       }
     } catch {
@@ -270,6 +272,8 @@ export const App: React.FC = () => {
       wishlist: [],
       bucketList: [],
       goals: [],
+      quotes: [],
+      places: [],
     };
   });
 
