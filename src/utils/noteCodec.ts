@@ -1,8 +1,4 @@
-import {
-  blocksToMarkdown,
-  markdownToBlocks,
-  type EditorJSData,
-} from 'nextgen-block-editor';
+import type { EditorJSData } from 'nextgen-block-editor';
 import type {
   DatabaseSceneData,
   KanbanSceneData,
@@ -12,6 +8,121 @@ import type {
   ReaderSceneData,
   WhiteboardSceneData,
 } from '../types';
+
+function stripTagsBasic(s: unknown): string {
+  return typeof s === 'string' ? s.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim() : '';
+}
+
+function blocksToMarkdown(data: EditorJSData): string {
+  const blocks = Array.isArray(data.blocks) ? data.blocks : [];
+  const out: string[] = [];
+  for (const b of blocks) {
+    const d = (b.data || {}) as Record<string, unknown>;
+    if (b.type === 'header') {
+      const lvl = Math.max(1, Math.min(6, Number(d.level) || 2));
+      out.push(`${'#'.repeat(lvl)} ${stripTagsBasic(d.text)}`);
+    } else if (b.type === 'paragraph') {
+      const txt = stripTagsBasic(d.text);
+      if (txt) out.push(txt);
+    } else if (b.type === 'list' && Array.isArray(d.items)) {
+      const ordered = d.style === 'ordered';
+      const lines = d.items.map((it, i) => {
+        const text =
+          typeof it === 'string'
+            ? stripTagsBasic(it)
+            : stripTagsBasic((it as { content?: string; text?: string }).content || (it as { text?: string }).text);
+        return ordered ? `${i + 1}. ${text}` : `- ${text}`;
+      });
+      if (lines.length) out.push(lines.join('\n'));
+    } else if (b.type === 'checklist' && Array.isArray(d.items)) {
+      const lines = d.items.map((it) => {
+        const item = it as { text?: string; checked?: boolean };
+        return `- [${item.checked ? 'x' : ' '}] ${stripTagsBasic(item.text)}`;
+      });
+      if (lines.length) out.push(lines.join('\n'));
+    } else if (b.type === 'quote') {
+      out.push(`> ${stripTagsBasic(d.text)}`);
+    } else if (b.type === 'code') {
+      const lang = typeof d.language === 'string' ? d.language : '';
+      out.push(`\`\`\`${lang}\n${String(d.code || '')}\n\`\`\``);
+    } else if (b.type === 'delimiter') {
+      out.push('---');
+    }
+  }
+  return out.join('\n\n');
+}
+
+function markdownToBlocks(md: string): EditorJSData['blocks'] {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const blocks: EditorJSData['blocks'] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+    if (line.startsWith('```')) {
+      const lang = line.slice(3).trim();
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1;
+      blocks.push({ type: 'code', data: { code: codeLines.join('\n'), language: lang } });
+      continue;
+    }
+    const hMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    if (hMatch) {
+      blocks.push({ type: 'header', data: { level: hMatch[1].length, text: hMatch[2].trim() } });
+      i += 1;
+      continue;
+    }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
+      blocks.push({ type: 'delimiter', data: {} });
+      i += 1;
+      continue;
+    }
+    if (/^[-*]\s+\[[ xX]\]\s+/.test(line)) {
+      const items: { text: string; checked: boolean }[] = [];
+      while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i])) {
+        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(lines[i]);
+        if (m) items.push({ checked: m[1].toLowerCase() === 'x', text: m[2] });
+        i += 1;
+      }
+      blocks.push({ type: 'checklist', data: { items } });
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i]) && !/^[-*]\s+\[[ xX]\]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^[-*]\s+/, ''));
+        i += 1;
+      }
+      blocks.push({ type: 'list', data: { style: 'unordered', items } });
+      continue;
+    }
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\d+\.\s+/, ''));
+        i += 1;
+      }
+      blocks.push({ type: 'list', data: { style: 'ordered', items } });
+      continue;
+    }
+    if (line.startsWith('> ')) {
+      blocks.push({ type: 'quote', data: { text: line.slice(2).trim(), caption: '' } });
+      i += 1;
+      continue;
+    }
+    blocks.push({ type: 'paragraph', data: { text: line.trim() } });
+    i += 1;
+  }
+  return blocks;
+}
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TRAILER_RE = /\n?<!--\s*potion-blocks:([A-Za-z0-9+/=]+)\s*-->\s*$/;

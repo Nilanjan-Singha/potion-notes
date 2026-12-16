@@ -37,23 +37,12 @@ import {
 } from './utils/noteCodec';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
-import { NoteCanvas } from './components/NoteCanvas';
-import { HomeView } from './components/HomeView';
-import { TasksView, type PotionTask } from './components/TasksView';
-import { CalendarView, type CalendarEvent } from './components/CalendarView';
-import { RemindersView, type PotionReminder } from './components/RemindersView';
-import { FocusView } from './components/FocusView';
-import { TrackerView } from './components/TrackerView';
-import { ConnectionsView } from './components/ConnectionsView';
+import type { PotionTask } from './components/TasksView';
+import type { CalendarEvent } from './components/CalendarView';
+import type { PotionReminder } from './components/RemindersView';
 import { CurationView, toEmbedUrl } from './components/CurationView';
-import { LibraryView } from './components/LibraryView';
-import { RightInspector } from './components/RightInspector';
-import { ProductTour } from './components/ProductTour';
-import { SettingsModal, type SettingsSection } from './components/SettingsModal';
-import { CommandPalette } from './components/CommandPalette';
-import { FloatingDock } from './components/FloatingDock';
+import type { SettingsSection } from './components/SettingsModal';
 import { VoiceOrb } from './components/VoiceOrb';
-import { AiChatDrawer } from './components/AiChatDrawer';
 import { SplashScreen } from './components/SplashScreen';
 import {
   CloseIcon,
@@ -81,6 +70,51 @@ import {
   type BacklinkIndex,
 } from './utils/backlinks';
 
+const NoteCanvas = React.lazy(() =>
+  import('./components/NoteCanvas').then((m) => ({ default: m.NoteCanvas }))
+);
+const HomeView = React.lazy(() =>
+  import('./components/HomeView').then((m) => ({ default: m.HomeView }))
+);
+const TasksView = React.lazy(() =>
+  import('./components/TasksView').then((m) => ({ default: m.TasksView }))
+);
+const CalendarView = React.lazy(() =>
+  import('./components/CalendarView').then((m) => ({ default: m.CalendarView }))
+);
+const RemindersView = React.lazy(() =>
+  import('./components/RemindersView').then((m) => ({ default: m.RemindersView }))
+);
+const FocusView = React.lazy(() =>
+  import('./components/FocusView').then((m) => ({ default: m.FocusView }))
+);
+const TrackerView = React.lazy(() =>
+  import('./components/TrackerView').then((m) => ({ default: m.TrackerView }))
+);
+const ConnectionsView = React.lazy(() =>
+  import('./components/ConnectionsView').then((m) => ({ default: m.ConnectionsView }))
+);
+const LibraryView = React.lazy(() =>
+  import('./components/LibraryView').then((m) => ({ default: m.LibraryView }))
+);
+const RightInspector = React.lazy(() =>
+  import('./components/RightInspector').then((m) => ({ default: m.RightInspector }))
+);
+const ProductTour = React.lazy(() =>
+  import('./components/ProductTour').then((m) => ({ default: m.ProductTour }))
+);
+const SettingsModal = React.lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const CommandPalette = React.lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const FloatingDock = React.lazy(() =>
+  import('./components/FloatingDock').then((m) => ({ default: m.FloatingDock }))
+);
+const AiChatDrawer = React.lazy(() =>
+  import('./components/AiChatDrawer').then((m) => ({ default: m.AiChatDrawer }))
+);
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
 const MoodboardCanvas = React.lazy(() => import('./components/MoodboardCanvas'));
@@ -1700,6 +1734,7 @@ export const App: React.FC = () => {
       />
 
       <div className="potion-body">
+        <Suspense fallback={<main className="potion-workspace" />}>
         {!isDockLayout && leftOpen && (
           <>
             <Sidebar
@@ -2406,6 +2441,7 @@ export const App: React.FC = () => {
             }}
           />
         )}
+        </Suspense>
       </div>
 
       {/* Slim Obsidian Status Bar */}
@@ -2452,6 +2488,7 @@ export const App: React.FC = () => {
       </footer>
       )}
 
+      <Suspense fallback={null}>
       {showOnboarding && (
         <ProductTour
           onEnsureDashboard={() => setActiveView('curation')}
@@ -2881,6 +2918,7 @@ export const App: React.FC = () => {
           }}
         />
       )}
+      </Suspense>
     </div>
       )}
     </>
