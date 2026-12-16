@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { BlockEditor, BlockRenderer, type EditorJSData } from 'nextgen-block-editor';
 import { isDarkPotionTheme, type NoteTab, type NoteViewMode, type PotionTheme } from '../types';
 import { encodeNoteContent, formatRelativeTime } from '../utils/noteCodec';
+import type { BacklinkIndex } from '../utils/backlinks';
 import {
+  ChevronDownIcon,
+  ChevronRightIcon,
   EditPencilIcon,
   FileTextIcon,
   FolderIcon,
@@ -20,6 +23,8 @@ interface NoteCanvasProps {
   enabledBlocks: string[];
   isStarred: boolean;
   canvasRef: React.RefObject<HTMLDivElement | null>;
+  backlinks?: BacklinkIndex;
+  availableNotes?: { path: string; name: string }[];
   onChangeMode: (mode: NoteViewMode) => void;
   onChangeData: (data: EditorJSData) => void;
   onChangeTags: (tags: string[]) => void;
@@ -27,6 +32,9 @@ interface NoteCanvasProps {
   onTogglePin: () => void;
   onToggleStar: () => void;
   onCreateNote: () => void;
+  onOpenBacklink?: (path: string, inSplit?: boolean) => void;
+  onOpenOrCreateWikiLink?: (targetTitle: string, inSplit?: boolean) => void;
+  onInsertWikiLink?: (targetTitle: string) => void;
 }
 
 export const NoteCanvas: React.FC<NoteCanvasProps> = ({
@@ -35,6 +43,8 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   enabledBlocks,
   isStarred,
   canvasRef,
+  backlinks,
+  availableNotes = [],
   onChangeMode,
   onChangeData,
   onChangeTags,
@@ -42,11 +52,17 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   onTogglePin,
   onToggleStar,
   onCreateNote,
+  onOpenBacklink,
+  onOpenOrCreateWikiLink,
+  onInsertWikiLink,
 }) => {
   const [titleDraft, setTitleDraft] = useState(tab?.name || '');
   const [addingTag, setAddingTag] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
   const [copied, setCopied] = useState(false);
+  const [backlinksOpen, setBacklinksOpen] = useState(false);
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [linkQuery, setLinkQuery] = useState('');
 
   useEffect(() => {
     setTitleDraft(tab?.name || '');
@@ -285,6 +301,184 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
               />
             )}
           </div>
+
+          {/* Obsidian-Style Collapsible Backlinks & Outgoing Links Footer */}
+          {backlinks && (
+            <section className="potion-note-backlinks">
+              <div className="potion-note-bl-bar">
+                <button
+                  type="button"
+                  className="potion-note-bl-toggle"
+                  onClick={() => setBacklinksOpen((v) => !v)}
+                >
+                  {backlinksOpen ? <ChevronDownIcon size={13} /> : <ChevronRightIcon size={13} />}
+                  <span>
+                    {backlinks.linked.length} {backlinks.linked.length === 1 ? 'backlink' : 'backlinks'}
+                  </span>
+                  {backlinks.outgoing.length > 0 && (
+                    <span className="potion-note-bl-sep">
+                      · {backlinks.outgoing.length} outgoing
+                    </span>
+                  )}
+                  {backlinks.unlinked.length > 0 && (
+                    <span className="potion-note-bl-sep">
+                      · {backlinks.unlinked.length} unlinked
+                    </span>
+                  )}
+                </button>
+
+                {onInsertWikiLink && tab.mode === 'edit' && (
+                  <div className="potion-note-bl-picker-wrap">
+                    <button
+                      type="button"
+                      className="potion-note-bl-add"
+                      onClick={() => {
+                        setLinkPickerOpen((v) => !v);
+                        setLinkQuery('');
+                      }}
+                    >
+                      <PlusIcon size={11} />
+                      <span>Link note</span>
+                    </button>
+                    {linkPickerOpen && (
+                      <div className="potion-note-bl-popover">
+                        <input
+                          type="text"
+                          autoFocus
+                          className="potion-note-bl-search"
+                          placeholder="Search note to [[link]]…"
+                          value={linkQuery}
+                          onChange={(e) => setLinkQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') setLinkPickerOpen(false);
+                          }}
+                        />
+                        <div className="potion-note-bl-options">
+                          {availableNotes
+                            .filter(
+                              (n) =>
+                                n.path !== tab.path &&
+                                n.name.toLowerCase().includes(linkQuery.trim().toLowerCase())
+                            )
+                            .slice(0, 8)
+                            .map((n) => (
+                              <button
+                                key={n.path}
+                                type="button"
+                                className="potion-note-bl-opt"
+                                onClick={() => {
+                                  onInsertWikiLink(n.name);
+                                  setLinkPickerOpen(false);
+                                }}
+                              >
+                                <FileTextIcon size={12} />
+                                <span>{n.name}</span>
+                              </button>
+                            ))}
+                          {linkQuery.trim() &&
+                            !availableNotes.some(
+                              (n) => n.name.toLowerCase() === linkQuery.trim().toLowerCase()
+                            ) && (
+                              <button
+                                type="button"
+                                className="potion-note-bl-opt is-create"
+                                onClick={() => {
+                                  onInsertWikiLink(linkQuery.trim());
+                                  setLinkPickerOpen(false);
+                                }}
+                              >
+                                <PlusIcon size={12} />
+                                <span>Link [[{linkQuery.trim()}]]</span>
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {backlinksOpen && (
+                <div className="potion-note-bl-body">
+                  {backlinks.outgoing.length > 0 && (
+                    <div className="potion-note-bl-group">
+                      <div className="potion-note-bl-group-title">Outgoing links</div>
+                      <div className="potion-bl-outgoing-list">
+                        {backlinks.outgoing.map((link) => (
+                          <button
+                            key={link.targetTitle}
+                            type="button"
+                            className={`potion-bl-out-chip${link.resolvedPath ? '' : ' is-unresolved'}`}
+                            onClick={(e) => {
+                              if (link.resolvedPath) {
+                                onOpenBacklink?.(link.resolvedPath, e.altKey);
+                              } else {
+                                onOpenOrCreateWikiLink?.(link.targetTitle, e.altKey);
+                              }
+                            }}
+                          >
+                            {link.resolvedPath ? <FileTextIcon size={11} /> : <PlusIcon size={11} />}
+                            <span>{link.alias || link.targetTitle}</span>
+                            {!link.resolvedPath && <span className="potion-bl-create-tag">New</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="potion-note-bl-group">
+                    <div className="potion-note-bl-group-title">Linked mentions</div>
+                    {backlinks.linked.length === 0 ? (
+                      <div className="potion-note-bl-empty">
+                        No other notes link to <code>[[{tab.name}]]</code> yet.
+                      </div>
+                    ) : (
+                      <div className="potion-bl-list">
+                        {backlinks.linked.map((entry) => (
+                          <button
+                            key={entry.sourcePath}
+                            type="button"
+                            className="potion-bl-card"
+                            title="Click to open · Alt+Click to open in Split Pane"
+                            onClick={(e) => onOpenBacklink?.(entry.sourcePath, e.altKey)}
+                          >
+                            <div className="potion-bl-card-head">
+                              <FileTextIcon size={12} />
+                              <span className="potion-bl-card-title">{entry.sourceName}</span>
+                              {entry.count > 1 && <span className="potion-bl-badge">{entry.count}</span>}
+                            </div>
+                            <div className="potion-bl-card-snippet">{entry.snippet}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {backlinks.unlinked.length > 0 && (
+                    <div className="potion-note-bl-group">
+                      <div className="potion-note-bl-group-title">Unlinked mentions</div>
+                      <div className="potion-bl-list">
+                        {backlinks.unlinked.map((entry) => (
+                          <button
+                            key={entry.sourcePath}
+                            type="button"
+                            className="potion-bl-card is-unlinked"
+                            onClick={(e) => onOpenBacklink?.(entry.sourcePath, e.altKey)}
+                          >
+                            <div className="potion-bl-card-head">
+                              <FileTextIcon size={12} />
+                              <span className="potion-bl-card-title">{entry.sourceName}</span>
+                            </div>
+                            <div className="potion-bl-card-snippet">{entry.snippet}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </main>

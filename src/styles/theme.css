@@ -8991,3 +8991,310 @@ body {
   background: var(--bg-surface);
   color: var(--text-primary);
 }
+
+/* ─── Backlinks & Outgoing [[WikiLinks]] ─────────────────────── */
+.potion-bl-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.potion-bl-sec-head h4 {
+  margin: 0 !important;
+}
+
+.potion-bl-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--bg-surface);
+}
+
+.potion-bl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-bl-card {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.potion-bl-card:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.potion-bl-card.is-unlinked {
+  opacity: 0.85;
+  border-style: dashed;
+}
+
+.potion-bl-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.potion-bl-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-bl-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.potion-bl-card-snippet {
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.potion-bl-unlinked-wrap {
+  margin-top: 10px;
+}
+
+.potion-bl-unlinked-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.potion-bl-unlinked-toggle:hover {
+  color: var(--text-primary);
+}
+
+.potion-bl-outgoing-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.potion-bl-out-chip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.potion-bl-out-chip:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.potion-bl-out-chip.is-unresolved {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+
+.potion-bl-create-tag {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-left: 2px;
+}
+
+/* NoteCanvas Collapsible Backlinks Footer */
+.potion-note-backlinks {
+  margin-top: 44px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.potion-note-bl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.potion-note-bl-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 4px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-note-bl-toggle:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.potion-note-bl-sep {
+  color: var(--text-muted);
+  font-weight: 450;
+}
+
+.potion-note-bl-picker-wrap {
+  position: relative;
+}
+
+.potion-note-bl-add {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-note-bl-add:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.potion-note-bl-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: 240px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-note-bl-search {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.potion-note-bl-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.potion-note-bl-opt {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.potion-note-bl-opt:hover {
+  background: var(--bg-surface);
+}
+
+.potion-note-bl-opt span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-note-bl-body {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.potion-note-bl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.potion-note-bl-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.potion-note-bl-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+}

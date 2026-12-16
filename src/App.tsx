@@ -72,6 +72,10 @@ import {
   pullWorkspaceSnapshot,
   pushWorkspaceSnapshot,
 } from './utils/cloudSyncEngine';
+import {
+  computeBacklinksForNote,
+  type BacklinkIndex,
+} from './utils/backlinks';
 
 const WhiteboardCanvas = React.lazy(() => import('./components/WhiteboardCanvas'));
 const DatabaseCanvas = React.lazy(() => import('./components/DatabaseCanvas'));
@@ -156,6 +160,11 @@ export const App: React.FC = () => {
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('general');
   const [showAiChat, setShowAiChat] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [backlinks, setBacklinks] = useState<BacklinkIndex>({
+    linked: [],
+    unlinked: [],
+    outgoing: [],
+  });
   const [tasks, setTasks] = useState<PotionTask[]>(() => {
     try {
       const raw = localStorage.getItem('potion_tasks_v1');
@@ -483,6 +492,28 @@ export const App: React.FC = () => {
 
   const stats = useMemo(() => extractNoteStats(activeTab?.data), [activeTab?.data]);
   const outline = useMemo(() => extractOutline(activeTab?.data), [activeTab?.data]);
+
+  useEffect(() => {
+    if (!activeTab || activeTab.kind !== 'note' || !activeTab.loaded) {
+      setBacklinks({ linked: [], unlinked: [], outgoing: [] });
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void computeBacklinksForNote({
+        targetTab: activeTab,
+        allFiles: spaceFileList,
+        openTabs: tabs,
+        readNote: (p) => api.readNote(p),
+      }).then((res) => {
+        if (!cancelled) setBacklinks(res);
+      });
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab, spaceFileList, tabs, api]);
 
   const scheduleWrite = useCallback(
     (targetPath: string, getSerialized: () => string, delay = 400) => {
@@ -1755,6 +1786,8 @@ export const App: React.FC = () => {
                   }
                   isStarred={config.bookmarks.includes(activeTab.path)}
                   canvasRef={canvasRef}
+                  backlinks={backlinks}
+                  availableNotes={spaceFileList}
                   onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
                   onChangeData={(d) => handleChangeNoteDataFor(activeTab.path, d, activeTab.tags)}
                   onChangeTags={(tgs) => handleChangeNoteTagsFor(activeTab.path, activeTab.data, tgs)}
@@ -1770,6 +1803,30 @@ export const App: React.FC = () => {
                   }}
                   onToggleStar={() => handleToggleBookmark(activeTab.path)}
                   onCreateNote={() => void handleCreateNote(null)}
+                  onOpenBacklink={(p, inSplit) => {
+                    if (inSplit) void openNoteInSplit(p);
+                    else void openNote(p);
+                  }}
+                  onOpenOrCreateWikiLink={(title, inSplit) => {
+                    void handleCreateNote(null, title, { openInRightSplit: Boolean(inSplit) });
+                  }}
+                  onInsertWikiLink={(targetTitle) => {
+                    const nextData: EditorJSData = {
+                      ...activeTab.data,
+                      blocks: [
+                        ...(activeTab.data.blocks || []),
+                        { type: 'paragraph', data: { text: `[[${targetTitle}]]` } },
+                      ],
+                    };
+                    setTabs((prev) =>
+                      prev.map((t) =>
+                        t.path === activeTab.path
+                          ? { ...t, data: nextData, dirty: true, dictationRev: (t.dictationRev || 0) + 1 }
+                          : t
+                      )
+                    );
+                    scheduleWrite(activeTab.path, () => encodeNoteContent(nextData, activeTab.tags));
+                  }}
                 />
               )}
             </div>
@@ -2068,8 +2125,16 @@ export const App: React.FC = () => {
           <RightInspector
             tab={activeTab}
             outline={outline}
+            backlinks={backlinks}
             stats={stats}
             onJumpToHeading={handleJumpToHeading}
+            onOpenBacklink={(p, inSplit) => {
+              if (inSplit) void openNoteInSplit(p);
+              else void openNote(p);
+            }}
+            onOpenOrCreateWikiLink={(title, inSplit) => {
+              void handleCreateNote(null, title, { openInRightSplit: Boolean(inSplit) });
+            }}
           />
         )}
       </div>
