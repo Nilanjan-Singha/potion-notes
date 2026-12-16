@@ -17,15 +17,10 @@ import type {
 import type { PotionTask } from './TasksView';
 import type { CalendarEvent } from './CalendarView';
 import {
-  BookOpenIcon,
-  CalendarIcon,
-  CheckCircleIcon,
   CloseIcon,
   FileTextIcon,
-  GridIcon,
   HeadphonesIcon,
   ImageIcon,
-  NetworkGraphIcon,
   PlusIcon,
   SearchIcon,
   TrackerIcon,
@@ -972,90 +967,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
           {!openFolder ? (
             <>
               <div className="potion-wf-main-row">
-                {/* Left: Refined Frosted Quick Links Card */}
-                <aside className="potion-wf-quick-card">
-                  <div className="potion-wf-quick-title">Quick links</div>
-                  <nav className="potion-wf-quick-list" aria-label="Quick links">
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onOpenDailyNote(todayIso)}
-                    >
-                      <BookOpenIcon size={14} />
-                      <span>Journal</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onNavigateView('tasks')}
-                    >
-                      <CheckCircleIcon size={14} />
-                      <span>Tasks</span>
-                      {todayTasks.length > 0 && (
-                        <span className="potion-wf-qcount">{todayTasks.length}</span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onNavigateView('calendar')}
-                    >
-                      <CalendarIcon size={14} />
-                      <span>Calendar</span>
-                      {todayEventsCount > 0 && (
-                        <span className="potion-wf-qcount">{todayEventsCount}</span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onNavigateView('tracker')}
-                    >
-                      <TrackerIcon size={14} />
-                      <span>Tracker</span>
-                      {activeMedia.length > 0 && (
-                        <span className="potion-wf-qcount">{activeMedia.length}</span>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onNavigateView('connections')}
-                    >
-                      <NetworkGraphIcon size={14} />
-                      <span>Connections</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="potion-wf-qbtn"
-                      onClick={() => onNavigateView('all-docs')}
-                    >
-                      <GridIcon size={14} />
-                      <span>All Docs</span>
-                    </button>
-                  </nav>
-
-                  {/* Subtle 1-Tap Mood Check-In Footer inside Quick Links */}
-                  <div className="potion-wf-quick-mood">
-                    <span className="potion-wf-quick-mood-label">Today&apos;s mood</span>
-                    <div className="potion-wf-quick-mood-dots">
-                      {MOODS.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          title={m.label}
-                          className={`potion-hp-mood-dot${
-                            todayMood?.mood === m.id ? ' is-active' : ''
-                          }`}
-                          style={{ background: m.color, width: 13, height: 13 }}
-                          onClick={() => setMoodForToday(m.id)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </aside>
-
-                {/* Right: Matte Pastel "Tucked Inside My Folder" Collage Grid */}
+                {/* Matte Pastel "Tucked Inside My Folder" Collage Grid */}
                 <section className="potion-wf-folders-grid" aria-label="Curation folders">
                   {folders.map((folder) => (
                     <button

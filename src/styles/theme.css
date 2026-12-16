@@ -10983,24 +10983,15 @@ body {
   flex-shrink: 0;
 }
 
-/* Main Stage: Frosted Quick Links Card + Sculpted 3D Folder Grid */
+/* Main Stage: Centered 3×2 Pastel Tucked Folder Grid */
 .potion-wf-stage {
-  max-width: 960px;
-  margin: 36px auto 0;
+  max-width: 760px;
+  margin: 34px auto 0;
   padding: 0 28px;
 }
 
 .potion-wf-main-row {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-
-@media (max-width: 820px) {
-  .potion-wf-main-row {
-    grid-template-columns: 1fr;
-  }
+  display: block;
 }
 
 .potion-wf-quick-card {
