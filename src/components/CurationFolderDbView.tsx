@@ -48,21 +48,21 @@ interface CurationFolderDbViewProps {
 }
 
 const MOODS: { id: MoodId; label: string; emoji: string; color: string }[] = [
-  { id: 'radiant', label: 'Radiant', emoji: '😄', color: '#f59e0b' },
-  { id: 'focused', label: 'Focused', emoji: '🎯', color: '#3b82f6' },
+  { id: 'radiant', label: 'Happy', emoji: '😊', color: '#f59e0b' },
+  { id: 'electric', label: 'Energetic', emoji: '🤩', color: '#a855f7' },
   { id: 'calm', label: 'Calm', emoji: '😌', color: '#10b981' },
-  { id: 'electric', label: 'Electric', emoji: '⚡', color: '#a855f7' },
-  { id: 'meh', label: 'Meh', emoji: '😐', color: '#94a3b8' },
-  { id: 'drained', label: 'Drained', emoji: '🥱', color: '#f43f5e' },
+  { id: 'focused', label: 'Neutral', emoji: '🙂', color: '#3b82f6' },
+  { id: 'meh', label: 'Sad', emoji: '😔', color: '#94a3b8' },
+  { id: 'drained', label: 'Tired', emoji: '😴', color: '#f43f5e' },
 ];
 
 const MOOD_EMOJI: Record<MoodId, string> = {
-  radiant: '😄',
-  focused: '🎯',
+  radiant: '😊',
+  electric: '🤩',
   calm: '😌',
-  electric: '⚡',
-  meh: '😐',
-  drained: '🥱',
+  focused: '🙂',
+  meh: '😔',
+  drained: '😴',
 };
 
 const HABIT_EMOJIS = ['💧', '🏃', '📖', '🧘', '✍️', '💪', '🎸', '😴', '🥗', '🧠', '☀️', '🎨'];
@@ -311,12 +311,12 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
         dayOfMonth: d.getDate(),
       });
     }
-    // Compute month labels per week column
+    // Compute month labels per week column (skip if too close to previous label)
     const monthLabels: string[] = Array(numWeeks).fill('');
     let prevMonth = '';
+    let lastLabeledCol = -4;
     for (let w = 0; w < numWeeks; w++) {
       const colStart = days[w * 7];
-      // Prefer the day in this week that is the 1st of a month, else column's Monday
       let labelMonth = colStart.monthShort;
       for (let r = 0; r < 7; r++) {
         if (days[w * 7 + r].dayOfMonth === 1) {
@@ -325,18 +325,19 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
         }
       }
       if (labelMonth !== prevMonth) {
-        monthLabels[w] = labelMonth;
+        if (w - lastLabeledCol >= 3) {
+          monthLabels[w] = labelMonth;
+          lastLabeledCol = w;
+        }
         prevMonth = labelMonth;
       }
     }
     return { days, monthLabels };
   };
 
-  // 28-week pure-square Emoji Mood Heatmap
+  // 28-week pure-square heatmaps (same 24×24 square size for both Mood and Habits)
   const moodHeatmap = useMemo(() => buildHeatmapGrid(28), [todayIso]);
-
-  // 52-week full-year pure-square Habit Tracker Heatmap
-  const habitHeatmap = useMemo(() => buildHeatmapGrid(52), [todayIso]);
+  const habitHeatmap = useMemo(() => buildHeatmapGrid(28), [todayIso]);
 
   const openNewHabitModal = () => {
     setEditingHabitId(null);
@@ -813,7 +814,8 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                       <button
                         key={m.id}
                         type="button"
-                        title={m.label}
+                        data-label={m.label}
+                        aria-label={m.label}
                         className={`potion-mood-badge-btn${current === m.id ? ' is-active' : ''}`}
                         onClick={() => {
                           const key = `${space.id}::${moodBadge.iso}`;
@@ -846,7 +848,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
               <div>
                 <h2 className="potion-mh-title">Habit Trackers</h2>
                 <p className="potion-mh-sub">
-                  Click any square to toggle completion · Full-year heatmap
+                  Click any square to toggle completion
                 </p>
               </div>
               <button
@@ -875,7 +877,14 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                   const doneToday = doneSet.has(todayIso);
                   const streak = computeHabitStreak(h.completedDates, todayIso);
                   return (
-                    <div key={h.id} className="potion-habit-card">
+                    <div
+                      key={h.id}
+                      className="potion-habit-card"
+                      style={{
+                        background: `color-mix(in srgb, ${h.color} 9%, var(--bg-sidebar))`,
+                        borderColor: `color-mix(in srgb, ${h.color} 26%, var(--border-subtle))`,
+                      }}
+                    >
                       <div className="potion-habit-card-top">
                         <div className="potion-habit-id">
                           <span
