@@ -173,7 +173,7 @@ const DashboardClock: React.FC = React.memo(() => {
 
 export function toEmbedUrl(
   raw?: string
-): { src: string; kind: 'spotify' | 'youtube' | 'audio'; isCompact?: boolean } | null {
+): { src: string; watchUrl?: string; kind: 'spotify' | 'youtube' | 'audio'; isCompact?: boolean } | null {
   if (!raw?.trim()) return null;
   const u = raw.trim();
   if (/^data:audio\//i.test(u) || /\.(mp3|wav|ogg|m4a|flac|aac)(\?.*)?$/i.test(u)) {
@@ -195,12 +195,14 @@ export function toEmbedUrl(
     const listParam = ytList ? `&list=${ytList[1]}` : '';
     return {
       src: `https://www.youtube.com/embed/${ytVid[1]}?autoplay=1&enablejsapi=1&rel=0&playsinline=1${listParam}`,
+      watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(ytVid[1])}${listParam}`,
       kind: 'youtube',
     };
   }
   if (ytList) {
     return {
       src: `https://www.youtube.com/embed/videoseries?list=${ytList[1]}&autoplay=1&enablejsapi=1&rel=0&playsinline=1`,
+      watchUrl: `https://www.youtube.com/playlist?list=${encodeURIComponent(ytList[1])}`,
       kind: 'youtube',
     };
   }

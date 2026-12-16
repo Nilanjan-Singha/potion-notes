@@ -285,6 +285,7 @@ export interface DashboardMusicPlayer {
   coverUrl?: string;
   embedKind?: 'youtube' | 'spotify' | 'audio';
   embedSrc?: string;
+  embedWatchUrl?: string;
   embedCompact?: boolean;
   togglePlay: () => void;
   setPlaying: (v: boolean) => void;

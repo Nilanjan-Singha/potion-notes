@@ -556,6 +556,7 @@ export const App: React.FC = () => {
       coverUrl: current?.coverUrl || profile.playlistCover,
       embedKind: embed?.kind,
       embedSrc: embed?.src,
+      embedWatchUrl: embed?.watchUrl,
       embedCompact: embed?.isCompact,
       togglePlay: () => {
         if (!embed) return;
@@ -584,6 +585,16 @@ export const App: React.FC = () => {
       stop: () => {
         setMusicPlaying(false);
         setMusicEngaged(false);
+        const nativeYt = (
+          window as unknown as {
+            potion?: {
+              ytControl?: (p: { action: 'stop' }) => Promise<unknown>;
+            };
+          }
+        ).potion?.ytControl;
+        if (isElectron && nativeYt && embed?.kind === 'youtube') {
+          void nativeYt({ action: 'stop' });
+        }
       },
     };
   }, [curation.profile, activeSpace.id, spaceMusicTracks, musicSongIdx, musicPlaying, musicEngaged]);
@@ -598,14 +609,45 @@ export const App: React.FC = () => {
       }
       return;
     }
-    if (musicPlayer.embedKind === 'youtube' && musicPlayer.engaged) {
-      const win = globalYtIframeRef.current?.contentWindow;
-      if (win) {
-        const func = musicPlayer.playing ? 'playVideo' : 'pauseVideo';
-        win.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+    if (musicPlayer.embedKind === 'youtube') {
+      const nativeYt = (
+        window as unknown as {
+          potion?: {
+            ytControl?: (p: {
+              action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
+              url?: string;
+              volume?: number;
+            }) => Promise<unknown>;
+          };
+        }
+      ).potion?.ytControl;
+
+      if (isElectron && nativeYt) {
+        if (!musicPlayer.engaged) return;
+        if (musicPlayer.playing && musicPlayer.embedWatchUrl) {
+          void nativeYt({ action: 'load', url: musicPlayer.embedWatchUrl, volume: 0.85 });
+        } else {
+          void nativeYt({ action: 'pause' });
+        }
+        return;
+      }
+
+      if (musicPlayer.engaged) {
+        const win = globalYtIframeRef.current?.contentWindow;
+        if (win) {
+          const func = musicPlayer.playing ? 'playVideo' : 'pauseVideo';
+          win.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+        }
       }
     }
-  }, [musicPlayer.playing, musicPlayer.engaged, musicPlayer.embedKind, musicPlayer.embedSrc]);
+  }, [
+    isElectron,
+    musicPlayer.playing,
+    musicPlayer.engaged,
+    musicPlayer.embedKind,
+    musicPlayer.embedSrc,
+    musicPlayer.embedWatchUrl,
+  ]);
 
   const spaceTree = useMemo<VaultNode[]>(() => {
     if (!activeSpace.folderName) {
@@ -2453,8 +2495,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Persistent Lightweight Audio Engine (stays mounted while engaged so pause/resume keeps exact timestamp) */}
-      {musicPlayer.engaged && musicPlayer.embedKind === 'youtube' && musicPlayer.embedSrc && (
+      {/* Persistent Lightweight Audio Engine (Browser fallback — Electron uses native ytControl window like Lofi Center) */}
+      {!isElectron && musicPlayer.engaged && musicPlayer.embedKind === 'youtube' && musicPlayer.embedSrc && (
         <iframe
           ref={globalYtIframeRef}
           key={musicPlayer.embedSrc}
