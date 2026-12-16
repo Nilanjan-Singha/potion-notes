@@ -751,63 +751,111 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
         </div>
       </div>
 
-      {/* Create / Edit Task Modal */}
+      {/* Upgraded Create / Edit Task Modal */}
       {modalOpen && (
         <div className="potion-modal-backdrop" onClick={closeModal}>
-          <div className="potion-cal-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="potion-cal-modal-header">
-              <h3>{editingTaskId ? 'Edit Task' : 'New Task'}</h3>
-              <button type="button" className="potion-icon-btn" onClick={closeModal}>
-                <CloseIcon size={12} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveModal} className="potion-cal-form">
-              <label className="potion-field">
-                <span>Title</span>
+          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
+            <form onSubmit={handleSaveModal} className="potion-ev-form">
+              {/* Top Title Row with live dot color */}
+              <div className="potion-ev-head">
+                <span
+                  className="potion-ev-dot"
+                  style={{ background: TINT_HEX[draftTint] }}
+                />
                 <input
                   type="text"
                   autoFocus
                   required
-                  placeholder="e.g. Lab report — Recrystallisation"
+                  className="potion-ev-title-input"
+                  placeholder="Task title…"
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
                 />
-              </label>
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  aria-label="Close"
+                  onClick={closeModal}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
 
-              <div className="potion-field-row">
-                <label className="potion-field">
-                  <span>Due date</span>
+              {/* Quick Due Date Presets */}
+              <div className="potion-ev-section">
+                <span className="potion-ev-label">Schedule</span>
+                <div className="potion-ev-cat-pills">
+                  {[
+                    { label: 'Today', offset: 0 },
+                    { label: 'Tomorrow', offset: 1 },
+                    { label: 'Next week', offset: 7 },
+                    { label: 'No date', offset: null },
+                  ].map((preset) => {
+                    const targetIso =
+                      preset.offset === null
+                        ? ''
+                        : (() => {
+                            const d = new Date();
+                            d.setDate(d.getDate() + preset.offset);
+                            return toLocalIso(d);
+                          })();
+                    const isActive = draftDueDate === targetIso;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className={`potion-ev-cat-pill${isActive ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setDraftDueDate(targetIso);
+                          if (preset.offset === null) setDraftDueTime('');
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Date & Time */}
+              <div className="potion-ev-row-2">
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Due date</span>
                   <input
                     type="date"
+                    className="potion-ev-input"
                     value={draftDueDate}
                     onChange={(e) => setDraftDueDate(e.target.value)}
                   />
                 </label>
-                <label className="potion-field">
-                  <span>Time</span>
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Time (optional)</span>
                   <input
                     type="time"
+                    className="potion-ev-input"
                     value={draftDueTime}
                     onChange={(e) => setDraftDueTime(e.target.value)}
                   />
                 </label>
               </div>
 
-              <div className="potion-field-row">
-                <label className="potion-field">
-                  <span>Project / Course</span>
+              {/* Project/Course & Tags */}
+              <div className="potion-ev-row-2">
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Project / Course</span>
                   <input
                     type="text"
-                    placeholder="e.g. Organic Chemistry, Personal"
+                    className="potion-ev-input"
+                    placeholder="e.g. Organic Chemistry"
                     value={draftCategory}
                     onChange={(e) => setDraftCategory(e.target.value)}
                   />
                 </label>
-                <label className="potion-field">
-                  <span>Badges / Tags</span>
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Badges / Tags</span>
                   <input
                     type="text"
+                    className="potion-ev-input"
                     placeholder="Exam, Urgent"
                     value={draftTags}
                     onChange={(e) => setDraftTags(e.target.value)}
@@ -815,37 +863,42 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                 </label>
               </div>
 
-              <label className="potion-field">
-                <span>Notes</span>
-                <input
-                  type="text"
-                  placeholder="Optional details…"
+              {/* Color Swatches */}
+              <div className="potion-ev-section">
+                <span className="potion-ev-label">Color</span>
+                <div className="potion-ev-cat-pills">
+                  {TINTS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`potion-ev-cat-pill${draftTint === c.id ? ' is-active' : ''}`}
+                      onClick={() => setDraftTint(c.id)}
+                    >
+                      <span className="potion-ev-cat-dot" style={{ background: c.color }} />
+                      <span>{c.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Notes */}
+              <label className="potion-ev-field">
+                <span className="potion-ev-label">Notes (optional)</span>
+                <textarea
+                  rows={2}
+                  className="potion-ev-textarea"
+                  placeholder="Details, links, or checklist notes…"
                   value={draftNote}
                   onChange={(e) => setDraftNote(e.target.value)}
                 />
               </label>
 
-              <div className="potion-field">
-                <span>Dot color</span>
-                <div className="potion-color-swatches">
-                  {TINTS.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      title={c.label}
-                      className={`potion-swatch${draftTint === c.id ? ' is-active' : ''}`}
-                      style={{ background: c.color }}
-                      onClick={() => setDraftTint(c.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="potion-cal-modal-actions">
+              {/* Footer Actions */}
+              <div className="potion-ev-footer">
                 {editingTaskId && (
                   <button
                     type="button"
-                    className="potion-btn"
+                    className="potion-ev-cancel"
                     style={{ marginRight: 'auto', color: 'var(--danger)' }}
                     onClick={() => {
                       deleteTask(editingTaskId);
@@ -855,10 +908,14 @@ export const TasksView: React.FC<TasksViewProps> = ({ space, tasks, onChangeTask
                     Delete
                   </button>
                 )}
-                <button type="button" className="potion-btn" onClick={closeModal}>
+                <button type="button" className="potion-ev-cancel" onClick={closeModal}>
                   Cancel
                 </button>
-                <button type="submit" className="potion-btn potion-btn-primary">
+                <button
+                  type="submit"
+                  className="potion-tasks-new-btn"
+                  disabled={!draftTitle.trim()}
+                >
                   {editingTaskId ? 'Save Changes' : 'Add Task'}
                 </button>
               </div>
