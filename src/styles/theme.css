@@ -6686,15 +6686,18 @@ html, body, #root {
 
 .potion-ai-orb-mesh {
   position: absolute;
-  inset: -35%;
+  inset: -12%;
   background:
-    radial-gradient(circle at 28% 26%, #67e8f9 0%, transparent 52%),
-    radial-gradient(circle at 75% 32%, #a855f7 0%, transparent 56%),
-    radial-gradient(circle at 68% 78%, #ec4899 0%, transparent 54%),
-    radial-gradient(circle at 24% 76%, #3b82f6 0%, transparent 56%),
+    radial-gradient(circle at 28% 26%, #67e8f9 0%, transparent 56%),
+    radial-gradient(circle at 75% 32%, #a855f7 0%, transparent 58%),
+    radial-gradient(circle at 68% 78%, #ec4899 0%, transparent 56%),
+    radial-gradient(circle at 24% 76%, #3b82f6 0%, transparent 58%),
     conic-gradient(from 0deg, #6366f1, #38bdf8, #c084fc, #f472b6, #6366f1);
-  filter: blur(4px) saturate(135%);
-  animation: potionAiOrbFlow 8s linear infinite;
+  transition: transform 600ms ease;
+}
+
+.potion-ai-orb:hover .potion-ai-orb-mesh {
+  transform: rotate(90deg) scale(1.08);
 }
 
 .potion-ai-orb-gloss {
@@ -10731,6 +10734,7 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 96px;
+  contain: layout style;
 }
 
 .potion-wf-cover {
@@ -10933,11 +10937,10 @@ body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  will-change: transform;
+  contain: layout style;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease;
 }
 
 .potion-wf-sites-strip:hover {
@@ -11111,11 +11114,10 @@ body {
   gap: 14px;
   overflow: hidden;
   cursor: pointer;
-  will-change: transform;
+  contain: layout style;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease;
 }
 
 .potion-wf-miniplayer:hover {
@@ -11321,11 +11323,10 @@ body {
   flex-direction: column;
   gap: 9px;
   min-width: 0;
-  will-change: transform;
+  contain: layout style;
   transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms ease,
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease;
 }
 
 .potion-wf-widget:hover {
@@ -11729,7 +11730,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  contain: layout style;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .potion-tuck-folder.tone-blush {

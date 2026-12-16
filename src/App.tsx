@@ -285,13 +285,43 @@ export const App: React.FC = () => {
     };
   });
 
+  const curationSaveTimerRef = useRef<number | null>(null);
+  const latestCurationRef = useRef<CurationStore>(curation);
+  latestCurationRef.current = curation;
+
+  useEffect(() => {
+    const flush = () => {
+      if (curationSaveTimerRef.current !== null) {
+        window.clearTimeout(curationSaveTimerRef.current);
+        curationSaveTimerRef.current = null;
+        try {
+          localStorage.setItem('potion_curation_v1', JSON.stringify(latestCurationRef.current));
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+  }, []);
+
   const handleChangeCuration = useCallback((next: CurationStore) => {
     setCuration(next);
-    try {
-      localStorage.setItem('potion_curation_v1', JSON.stringify(next));
-    } catch {
-      // ignore
+    latestCurationRef.current = next;
+    if (curationSaveTimerRef.current !== null) {
+      window.clearTimeout(curationSaveTimerRef.current);
     }
+    curationSaveTimerRef.current = window.setTimeout(() => {
+      curationSaveTimerRef.current = null;
+      try {
+        localStorage.setItem('potion_curation_v1', JSON.stringify(latestCurationRef.current));
+      } catch {
+        // ignore
+      }
+    }, 350);
   }, []);
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [maximized, setMaximized] = useState(false);

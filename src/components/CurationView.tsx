@@ -104,14 +104,66 @@ function toLocalIso(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
+function fileToDataUrl(file: File, maxDim = 960): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+        resolve(raw);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height, 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(raw);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        } catch {
+          resolve(raw);
+        }
+      };
+      img.onerror = () => resolve(raw);
+      img.src = raw;
+    };
     reader.onerror = () => reject(new Error('Failed to read image'));
     reader.readAsDataURL(file);
   });
 }
+
+const DashboardClock: React.FC = React.memo(() => {
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="potion-wf-datetime">
+      <span className="potion-wf-clock">
+        {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+      </span>
+      <span className="potion-wf-dt-sep">·</span>
+      <span>
+        {now.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        })}
+      </span>
+    </div>
+  );
+});
 
 function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } | null {
   if (!raw?.trim()) return null;
@@ -322,7 +374,7 @@ const TuckedFolderCollage: React.FC<{
   );
 };
 
-export const CurationView: React.FC<CurationViewProps> = ({
+export const CurationView: React.FC<CurationViewProps> = React.memo(({
   space,
   curation,
   trackerItems,
@@ -336,14 +388,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
   onNavigateView,
   onOpenDailyNote,
 }) => {
-  const [nowDate, setNowDate] = useState<Date>(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNowDate(new Date()), 15_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const today = nowDate;
-  const todayIso = toLocalIso(today);
+  const todayIso = toLocalIso(new Date());
   const todayKey = `${space.id}::${todayIso}`;
   const todayMood = curation.moods[todayKey];
   const profile: CurationProfile = curation.profile?.[space.id] || {};
@@ -593,19 +638,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
     setSongTitleDraft('');
     setSongArtistDraft('');
   };
-
-  const moodStrip = useMemo(() => {
-    return Array.from({ length: 28 }, (_, i) => {
-      const d = new Date(today);
-      d.setDate(today.getDate() - (27 - i));
-      const iso = toLocalIso(d);
-      return {
-        iso,
-        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        entry: curation.moods[`${space.id}::${iso}`],
-      };
-    });
-  }, [curation.moods, space.id, todayIso]);
 
   const baseFolders: {
     id: CurationFolderId;
@@ -1109,7 +1141,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                const dataUrl = await fileToDataUrl(f);
+                const dataUrl = await fileToDataUrl(f, 360);
                 updateProfile({ avatarUrl: dataUrl });
                 setEditingAvatar(false);
               }}
@@ -1156,20 +1188,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
             placeholder="Your space name"
             onChange={(e) => updateProfile({ title: e.target.value })}
           />
-          <div className="potion-wf-datetime">
-            <span className="potion-wf-clock">
-              {today.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-            </span>
-            <span className="potion-wf-dt-sep">Â·</span>
-            <span>
-              {today.toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-            </span>
-          </div>
+          <DashboardClock />
 
           {/* Editable Personal Quote */}
           <div className="potion-wf-quote-bar">
@@ -1920,4 +1939,4 @@ export const CurationView: React.FC<CurationViewProps> = ({
       )}
     </main>
   );
-};
+});
