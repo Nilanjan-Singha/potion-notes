@@ -5648,15 +5648,12 @@ html, body, #root {
   border-color: var(--text-muted);
 }
 
-.potion-setting-tip::after {
-  content: attr(data-tip);
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 7px);
-  transform: translateY(3px);
+.potion-setting-tip-portal {
+  position: fixed;
+  z-index: 99999;
   width: max-content;
   max-width: 240px;
-  padding: 5px 9px;
+  padding: 6px 10px;
   border-radius: 7px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -5666,15 +5663,7 @@ html, body, #root {
   line-height: 1.4;
   white-space: normal;
   pointer-events: none;
-  opacity: 0;
-  z-index: 60;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
-  transition: opacity 110ms ease, transform 110ms ease;
-}
-
-.potion-setting-tip:hover::after {
-  opacity: 1;
-  transform: translateY(0);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
 }
 
 .potion-segmented {

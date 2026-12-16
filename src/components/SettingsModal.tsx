@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ALL_MANAGED_BLOCKS,
   BLOCK_CATALOG,
@@ -88,11 +89,41 @@ const SECTION_TITLE: Record<SettingsSection, string> = {
   about: 'About Potion',
 };
 
-const InfoTip: React.FC<{ text: string }> = ({ text }) => (
-  <span className="potion-setting-tip" data-tip={text} aria-label={text}>
-    ?
-  </span>
-);
+const InfoTip: React.FC<{ text: string }> = ({ text }) => {
+  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  return (
+    <span
+      className="potion-setting-tip"
+      aria-label={text}
+      onMouseEnter={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const below = rect.top < 90;
+        setPos({
+          x: rect.right,
+          y: below ? rect.bottom + 7 : rect.top - 7,
+          below,
+        });
+      }}
+      onMouseLeave={() => setPos(null)}
+    >
+      ?
+      {pos &&
+        createPortal(
+          <div
+            className="potion-setting-tip-portal"
+            style={{
+              left: pos.x,
+              top: pos.y,
+              transform: pos.below ? 'translate(-100%, 0)' : 'translate(-100%, -100%)',
+            }}
+          >
+            {text}
+          </div>,
+          document.body
+        )}
+    </span>
+  );
+};
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   config,
