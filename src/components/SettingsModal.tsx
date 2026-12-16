@@ -155,6 +155,123 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [folderSyncStatus, setFolderSyncStatus] = useState<{ ok: boolean; message: string } | null>(
     null
   );
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateDownloading, setUpdateDownloading] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<number>(0);
+  const [downloadedPath, setDownloadedPath] = useState<string | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<{
+    ok: boolean;
+    currentVersion: string;
+    latestVersion?: string;
+    updateAvailable?: boolean;
+    noReleases?: boolean;
+    assetName?: string;
+    downloadUrl?: string;
+    releaseUrl?: string;
+    error?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const sub = window.potion?.onUpdateProgress?.((info) => {
+      setUpdateProgress(info.percent);
+    });
+    return () => {
+      if (sub) sub();
+    };
+  }, []);
+
+  const handleCheckUpdates = async () => {
+    setUpdateChecking(true);
+    setDownloadedPath(null);
+    setUpdateProgress(0);
+    try {
+      if (isElectron && window.potion?.checkUpdates) {
+        const res = await window.potion.checkUpdates();
+        setUpdateInfo(res);
+      } else {
+        const res = await fetch(
+          'https://api.github.com/repos/Nilanjan-Singha/potion-notes/releases/latest',
+          { headers: { Accept: 'application/vnd.github+json' } }
+        );
+        if (res.status === 404) {
+          setUpdateInfo({
+            ok: true,
+            currentVersion: '1.0.0',
+            latestVersion: '1.0.0',
+            updateAvailable: false,
+            noReleases: true,
+            releaseUrl: 'https://github.com/Nilanjan-Singha/potion-notes/releases',
+          });
+        } else if (!res.ok) {
+          setUpdateInfo({ ok: false, currentVersion: '1.0.0', error: `GitHub HTTP ${res.status}` });
+        } else {
+          const rel = (await res.json()) as {
+            tag_name?: string;
+            name?: string;
+            html_url?: string;
+            assets?: { name?: string; browser_download_url?: string }[];
+          };
+          const latest = String(rel.tag_name || rel.name || '1.0.0').replace(/^v/i, '');
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          const best =
+            assets.find((a) => /setup\.exe$/i.test(a.name || '')) ||
+            assets.find((a) => /\.exe$/i.test(a.name || '')) ||
+            assets[0];
+          const curParts = [1, 0, 0];
+          const latParts = latest.split('.').map((n) => parseInt(n, 10) || 0);
+          const isNewer =
+            (latParts[0] || 0) > curParts[0] ||
+            ((latParts[0] || 0) === curParts[0] && (latParts[1] || 0) > curParts[1]) ||
+            ((latParts[0] || 0) === curParts[0] &&
+              (latParts[1] || 0) === curParts[1] &&
+              (latParts[2] || 0) > curParts[2]);
+          setUpdateInfo({
+            ok: true,
+            currentVersion: '1.0.0',
+            latestVersion: latest,
+            updateAvailable: isNewer,
+            assetName: best?.name || '',
+            downloadUrl: best?.browser_download_url || '',
+            releaseUrl: rel.html_url || 'https://github.com/Nilanjan-Singha/potion-notes/releases',
+          });
+        }
+      }
+    } catch (err) {
+      setUpdateInfo({
+        ok: false,
+        currentVersion: '1.0.0',
+        error: err instanceof Error ? err.message : 'Failed to check updates',
+      });
+    } finally {
+      setUpdateChecking(false);
+    }
+  };
+
+  const handleDownloadUpdate = async () => {
+    if (!updateInfo?.downloadUrl) {
+      if (updateInfo?.releaseUrl) window.open(updateInfo.releaseUrl, '_blank', 'noreferrer');
+      return;
+    }
+    if (isElectron && window.potion?.downloadUpdate) {
+      setUpdateDownloading(true);
+      setUpdateProgress(0);
+      const res = await window.potion.downloadUpdate({
+        downloadUrl: updateInfo.downloadUrl,
+        assetName: updateInfo.assetName,
+      });
+      setUpdateDownloading(false);
+      if (res.ok && res.filePath) {
+        setDownloadedPath(res.filePath);
+        setUpdateProgress(100);
+      } else {
+        setUpdateInfo((prev) =>
+          prev ? { ...prev, ok: false, error: res.error || 'Download failed' } : prev
+        );
+      }
+    } else {
+      window.open(updateInfo.downloadUrl, '_blank', 'noreferrer');
+    }
+  };
 
   useEffect(() => {
     if (section !== 'storage' || !onDetectCloudFolders) return;
@@ -1164,6 +1281,71 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                     Markdown (.md) + YAML Frontmatter
                   </span>
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    Updates
+                    <div className="potion-setting-end">
+                      {downloadedPath && isElectron ? (
+                        <button
+                          type="button"
+                          className="potion-btn-primary"
+                          style={{ height: 30, fontSize: 12 }}
+                          onClick={() => void window.potion?.installUpdate?.(downloadedPath)}
+                        >
+                          Install &amp; Restart
+                        </button>
+                      ) : updateInfo?.updateAvailable ? (
+                        <button
+                          type="button"
+                          className="potion-btn-primary"
+                          style={{ height: 30, fontSize: 12 }}
+                          disabled={updateDownloading}
+                          onClick={() => void handleDownloadUpdate()}
+                        >
+                          {updateDownloading
+                            ? `Downloading ${updateProgress}%…`
+                            : `Download v${updateInfo.latestVersion}`}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 30, fontSize: 12 }}
+                          disabled={updateChecking}
+                          onClick={() => void handleCheckUpdates()}
+                        >
+                          {updateChecking ? 'Checking…' : 'Check for Updates'}
+                        </button>
+                      )}
+                      <InfoTip text="Checks GitHub Releases (Nilanjan-Singha/potion-notes) for a newer Windows build" />
+                    </div>
+                  </div>
+                  {updateInfo && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: !updateInfo.ok
+                          ? 'var(--danger)'
+                          : updateInfo.updateAvailable
+                          ? 'var(--accent)'
+                          : '#34d399',
+                      }}
+                    >
+                      {!updateInfo.ok
+                        ? updateInfo.error
+                        : downloadedPath
+                        ? `Downloaded to ${downloadedPath}`
+                        : updateInfo.updateAvailable
+                        ? `v${updateInfo.latestVersion} available${
+                            updateInfo.assetName ? ` · ${updateInfo.assetName}` : ''
+                          }`
+                        : updateInfo.noReleases
+                        ? `v${updateInfo.currentVersion} · No GitHub releases published yet`
+                        : `You’re up to date (v${updateInfo.currentVersion})`}
+                    </div>
+                  )}
                 </div>
 
                 <div className="potion-setting-row is-compact">

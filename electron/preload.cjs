@@ -31,6 +31,14 @@ contextBridge.exposeInMainWorld('potion', {
   searchMedia: (params) => ipcRenderer.invoke('potion:search-media', params),
   aiChat: (payload) => ipcRenderer.invoke('potion:ai-chat', payload),
   ytControl: (payload) => ipcRenderer.invoke('potion:yt-control', payload),
+  checkUpdates: () => ipcRenderer.invoke('potion:check-updates'),
+  downloadUpdate: (payload) => ipcRenderer.invoke('potion:download-update', payload),
+  installUpdate: (filePath) => ipcRenderer.invoke('potion:install-update', filePath),
+  onUpdateProgress: (callback) => {
+    const handler = (_event, info) => callback(info);
+    ipcRenderer.on('potion:update-progress', handler);
+    return () => ipcRenderer.removeListener('potion:update-progress', handler);
+  },
   windowControl: (action) => ipcRenderer.invoke('potion:window-control', action),
   onWindowState: (callback) => {
     const handler = (_event, state) => callback(state);

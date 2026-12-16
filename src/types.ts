@@ -563,6 +563,26 @@ export interface PotionAPI {
     provider: 'onedrive' | 'gdrive';
     folderPath?: string;
   }) => Promise<{ vaultPath: string; config: PotionConfig; copiedCount: number } | null>;
+  checkUpdates?: () => Promise<{
+    ok: boolean;
+    currentVersion: string;
+    latestVersion?: string;
+    updateAvailable?: boolean;
+    noReleases?: boolean;
+    releaseNotes?: string;
+    assetName?: string;
+    downloadUrl?: string;
+    releaseUrl?: string;
+    error?: string;
+  }>;
+  downloadUpdate?: (payload: {
+    downloadUrl: string;
+    assetName?: string;
+  }) => Promise<{ ok: boolean; filePath?: string; error?: string }>;
+  installUpdate?: (filePath: string) => Promise<{ ok: boolean; error?: string }>;
+  onUpdateProgress?: (
+    cb: (info: { percent: number; receivedBytes: number; totalBytes: number }) => void
+  ) => () => void;
   listTree: () => Promise<VaultNode[]>;
   readNote: (filePath: string) => Promise<{
     path: string;

@@ -868,6 +868,125 @@ ipcMain.handle('potion:ai-chat', async (_event, payload) => {
   return runAiChat(payload);
 });
 
+const GITHUB_OWNER = 'Nilanjan-Singha';
+const GITHUB_REPO = 'potion-notes';
+
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+ipcMain.handle('potion:check-updates', async () => {
+  const currentVersion = app.getVersion() || '1.0.0';
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `Potion/${currentVersion}`,
+        },
+      }
+    );
+    if (res.status === 404) {
+      return {
+        ok: true,
+        currentVersion,
+        latestVersion: currentVersion,
+        updateAvailable: false,
+        noReleases: true,
+        releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`,
+      };
+    }
+    if (!res.ok) {
+      return { ok: false, currentVersion, error: `GitHub returned HTTP ${res.status}` };
+    }
+    const rel = await res.json();
+    const latestVersion = String(rel.tag_name || rel.name || currentVersion).replace(/^v/i, '');
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const bestAsset =
+      assets.find((a) => /setup\.exe$/i.test(a.name || '')) ||
+      assets.find((a) => /portable\.exe$/i.test(a.name || '')) ||
+      assets.find((a) => /\.exe$/i.test(a.name || '')) ||
+      assets[0];
+    return {
+      ok: true,
+      currentVersion,
+      latestVersion,
+      updateAvailable: compareSemver(latestVersion, currentVersion) > 0,
+      releaseNotes: typeof rel.body === 'string' ? rel.body.slice(0, 400) : '',
+      assetName: bestAsset?.name || '',
+      downloadUrl: bestAsset?.browser_download_url || '',
+      releaseUrl: rel.html_url || `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      currentVersion,
+      error: err instanceof Error ? err.message : 'Network error checking updates',
+    };
+  }
+});
+
+ipcMain.handle('potion:download-update', async (_event, payload) => {
+  const { downloadUrl, assetName } = payload || {};
+  if (!downloadUrl || !/^https?:\/\//i.test(downloadUrl)) {
+    return { ok: false, error: 'Missing download URL' };
+  }
+  try {
+    const safeName = (assetName || 'Potion-Update.exe').replace(/[<>:"/\\|?*]/g, '_');
+    const destPath = path.join(app.getPath('downloads'), safeName);
+    const res = await fetch(downloadUrl, {
+      redirect: 'follow',
+      headers: { 'User-Agent': `Potion/${app.getVersion() || '1.0.0'}` },
+    });
+    if (!res.ok || !res.body) {
+      return { ok: false, error: `Download failed (HTTP ${res.status})` };
+    }
+    const totalBytes = Number(res.headers.get('content-length')) || 0;
+    let receivedBytes = 0;
+    const outStream = fs.createWriteStream(destPath);
+    const reader = res.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      outStream.write(Buffer.from(value));
+      receivedBytes += value.byteLength;
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        const percent = totalBytes > 0 ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : 0;
+        mainWindow.webContents.send('potion:update-progress', {
+          percent,
+          receivedBytes,
+          totalBytes,
+        });
+      }
+    }
+    await new Promise((resolve, reject) => {
+      outStream.on('finish', resolve);
+      outStream.on('error', reject);
+      outStream.end();
+    });
+    return { ok: true, filePath: destPath };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Download failed' };
+  }
+});
+
+ipcMain.handle('potion:install-update', async (_event, filePath) => {
+  if (!filePath || !fs.existsSync(filePath)) {
+    return { ok: false, error: 'Downloaded installer not found' };
+  }
+  const errStr = await shell.openPath(filePath);
+  if (errStr) return { ok: false, error: errStr };
+  setTimeout(() => app.quit(), 400);
+  return { ok: true };
+});
+
 ipcMain.handle('potion:window-control', (_event, action) => {
   if (!mainWindow) return { maximized: false };
   if (action === 'minimize') mainWindow.minimize();
