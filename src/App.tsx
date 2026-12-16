@@ -139,6 +139,7 @@ export const App: React.FC = () => {
   const [musicEngaged, setMusicEngaged] = useState(false);
   const [musicSongIdx, setMusicSongIdx] = useState(0);
   const globalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const globalYtIframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
@@ -576,13 +577,22 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const el = globalAudioRef.current;
-    if (!el || musicPlayer.embedKind !== 'audio') return;
-    if (musicPlayer.playing) {
-      void el.play().catch(() => {});
-    } else {
-      el.pause();
+    if (el && musicPlayer.embedKind === 'audio') {
+      if (musicPlayer.playing) {
+        void el.play().catch(() => {});
+      } else {
+        el.pause();
+      }
+      return;
     }
-  }, [musicPlayer.playing, musicPlayer.embedKind, musicPlayer.embedSrc]);
+    if (musicPlayer.embedKind === 'youtube' && musicPlayer.engaged) {
+      const win = globalYtIframeRef.current?.contentWindow;
+      if (win) {
+        const func = musicPlayer.playing ? 'playVideo' : 'pauseVideo';
+        win.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
+      }
+    }
+  }, [musicPlayer.playing, musicPlayer.engaged, musicPlayer.embedKind, musicPlayer.embedSrc]);
 
   const spaceTree = useMemo<VaultNode[]>(() => {
     if (!activeSpace.folderName) {
@@ -2437,9 +2447,10 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Persistent Lightweight Audio Engine (keeps playing across all canvases & views) */}
-      {musicPlayer.playing && musicPlayer.embedKind === 'youtube' && musicPlayer.embedSrc && (
+      {/* Persistent Lightweight Audio Engine (stays mounted while engaged so pause/resume keeps exact timestamp) */}
+      {musicPlayer.engaged && musicPlayer.embedKind === 'youtube' && musicPlayer.embedSrc && (
         <iframe
+          ref={globalYtIframeRef}
           key={musicPlayer.embedSrc}
           src={musicPlayer.embedSrc}
           title="Potion Background Music"
