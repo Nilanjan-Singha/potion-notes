@@ -784,16 +784,6 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                 ))}
               </div>
             ) : null}
-
-            <div className="potion-graph-prev-foot">
-              {hoveredNode.node.path && hoveredNode.node.kind !== 'folder'
-                ? 'Click to open · Alt+Click for split'
-                : hoveredNode.node.kind === 'event'
-                ? 'Click to view in Calendar'
-                : hoveredNode.node.kind === 'folder'
-                ? 'Click to browse in All Docs'
-                : 'Tag cluster hub'}
-            </div>
           </div>
         )}
 
