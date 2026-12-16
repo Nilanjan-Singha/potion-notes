@@ -248,10 +248,22 @@ export interface CuratedSite {
   createdAt: number;
 }
 
+export interface CuratedHabit {
+  id: string;
+  spaceId: string;
+  name: string;
+  emoji: string;
+  color: string;
+  frequency: 'daily' | '5x-week' | '3x-week';
+  completedDates: string[]; // YYYY-MM-DD[]
+  createdAt: number;
+}
+
 export interface CurationStore {
   profile?: Record<string, CurationProfile>; // keyed by spaceId
   galleryCards?: CurationGalleryCard[];
   moods: Record<string, MoodEntry>; // keyed by `${spaceId}::${dateIso}`
+  habits?: CuratedHabit[];
   playlists: CuratedPlaylist[];
   wishlist: WishlistItem[];
   bucketList: BucketListItem[];

@@ -617,10 +617,12 @@ export const CurationView: React.FC<CurationViewProps> = ({
   }[] = [
     {
       id: 'mood',
-      label: 'Mood & Vibe',
+      label: 'Mood & Habits',
       tone: 'blush',
       color: '#f472b6',
-      count: Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length,
+      count:
+        Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length +
+        (curation.habits || []).filter((h) => h.spaceId === space.id).length,
     },
     {
       id: 'playlists',

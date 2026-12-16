@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type {
   BucketListItem,
+  CuratedHabit,
   CuratedPlace,
   CuratedPlaylist,
   CuratedQuote,
@@ -46,23 +47,54 @@ interface CurationFolderDbViewProps {
   onBack: () => void;
 }
 
-const MOODS: { id: MoodId; label: string; color: string }[] = [
-  { id: 'radiant', label: 'Radiant', color: '#f59e0b' },
-  { id: 'focused', label: 'Focused', color: '#3b82f6' },
-  { id: 'calm', label: 'Calm', color: '#10b981' },
-  { id: 'electric', label: 'Electric', color: '#a855f7' },
-  { id: 'meh', label: 'Meh', color: '#94a3b8' },
-  { id: 'drained', label: 'Drained', color: '#f43f5e' },
+const MOODS: { id: MoodId; label: string; emoji: string; color: string }[] = [
+  { id: 'radiant', label: 'Radiant', emoji: '😄', color: '#f59e0b' },
+  { id: 'focused', label: 'Focused', emoji: '🎯', color: '#3b82f6' },
+  { id: 'calm', label: 'Calm', emoji: '😌', color: '#10b981' },
+  { id: 'electric', label: 'Electric', emoji: '⚡', color: '#a855f7' },
+  { id: 'meh', label: 'Meh', emoji: '😐', color: '#94a3b8' },
+  { id: 'drained', label: 'Drained', emoji: '🥱', color: '#f43f5e' },
 ];
 
-const MOOD_HEX: Record<MoodId, string> = {
-  radiant: '#f59e0b',
-  focused: '#3b82f6',
-  calm: '#10b981',
-  electric: '#a855f7',
-  meh: '#94a3b8',
-  drained: '#f43f5e',
+const MOOD_EMOJI: Record<MoodId, string> = {
+  radiant: '😄',
+  focused: '🎯',
+  calm: '😌',
+  electric: '⚡',
+  meh: '😐',
+  drained: '🥱',
 };
+
+const HABIT_EMOJIS = ['💧', '🏃', '📖', '🧘', '✍️', '💪', '🎸', '😴', '🥗', '🧠', '☀️', '🎨'];
+
+const HABIT_COLORS: { label: string; hex: string }[] = [
+  { label: 'Emerald', hex: '#10b981' },
+  { label: 'Blue', hex: '#3b82f6' },
+  { label: 'Violet', hex: '#a855f7' },
+  { label: 'Amber', hex: '#f59e0b' },
+  { label: 'Rose', hex: '#f43f5e' },
+  { label: 'Cyan', hex: '#06b6d4' },
+];
+
+const HABIT_FREQS: { id: CuratedHabit['frequency']; label: string }[] = [
+  { id: 'daily', label: 'Daily' },
+  { id: '5x-week', label: '5x / week' },
+  { id: '3x-week', label: '3x / week' },
+];
+
+function computeHabitStreak(completedDates: string[], todayIso: string): number {
+  const set = new Set(completedDates);
+  const d = new Date(`${todayIso}T12:00:00`);
+  if (!set.has(todayIso)) {
+    d.setDate(d.getDate() - 1);
+  }
+  let streak = 0;
+  while (set.has(toLocalIso(d))) {
+    streak += 1;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
 
 const BUCKET_CATS: BucketListItem['category'][] = ['Travel', 'Skill', 'Creative', 'Wild', 'Life'];
 
@@ -141,9 +173,24 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
 
   const today = new Date();
   const todayIso = toLocalIso(today);
-  const todayKey = `${space.id}::${todayIso}`;
-  const todayMood = curation.moods[todayKey];
+  const [selectedMoodIso, setSelectedMoodIso] = useState<string>(todayIso);
+  const activeMoodIso = selectedMoodIso || todayIso;
+  const activeMoodKey = `${space.id}::${activeMoodIso}`;
+  const activeMood = curation.moods[activeMoodKey];
   const qNorm = query.trim().toLowerCase();
+
+  // Habit modal state
+  const [habitModalOpen, setHabitModalOpen] = useState(false);
+  const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
+  const [habitName, setHabitName] = useState('');
+  const [habitEmoji, setHabitEmoji] = useState('💧');
+  const [habitColor, setHabitColor] = useState('#10b981');
+  const [habitFreq, setHabitFreq] = useState<CuratedHabit['frequency']>('daily');
+
+  const habits = useMemo(
+    () => (curation.habits || []).filter((h) => h.spaceId === space.id),
+    [curation.habits, space.id]
+  );
 
   // Filtered space lists
   const playlists = useMemo(
@@ -231,18 +278,131 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     );
   }, [customFolder, qNorm]);
 
-  const moodStrip = useMemo(() => {
-    return Array.from({ length: 28 }, (_, i) => {
-      const d = new Date(today);
-      d.setDate(today.getDate() - (27 - i));
+  // 5-week (35-day) Mon-Sun aligned calendar heatmap for Mood emojis
+  const moodHeatmapDays = useMemo(() => {
+    const end = new Date(`${todayIso}T12:00:00`);
+    // Pad to the end of the current ISO week (Sunday = 0 -> offset 0, Mon=1 -> +6 ... Sat=6 -> +1)
+    const dow = end.getDay(); // 0 Sun .. 6 Sat
+    const daysUntilSun = dow === 0 ? 0 : 7 - dow;
+    const gridEnd = new Date(end);
+    gridEnd.setDate(end.getDate() + daysUntilSun);
+    const total = 35;
+    return Array.from({ length: total }, (_, i) => {
+      const d = new Date(gridEnd);
+      d.setDate(gridEnd.getDate() - (total - 1 - i));
       const iso = toLocalIso(d);
       return {
         iso,
-        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        dayNum: d.getDate(),
+        isFuture: iso > todayIso,
+        label: d.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }),
         entry: curation.moods[`${space.id}::${iso}`],
       };
     });
   }, [curation.moods, space.id, todayIso]);
+
+  // 12-week (84-day) GitHub-style contribution heatmap for Habit trackers
+  const habitHeatmapDays = useMemo(() => {
+    const end = new Date(`${todayIso}T12:00:00`);
+    const dow = end.getDay();
+    const daysUntilSun = dow === 0 ? 0 : 7 - dow;
+    const gridEnd = new Date(end);
+    gridEnd.setDate(end.getDate() + daysUntilSun);
+    const total = 84;
+    return Array.from({ length: total }, (_, i) => {
+      const d = new Date(gridEnd);
+      d.setDate(gridEnd.getDate() - (total - 1 - i));
+      const iso = toLocalIso(d);
+      return {
+        iso,
+        isFuture: iso > todayIso,
+        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      };
+    });
+  }, [todayIso]);
+
+  const openNewHabitModal = () => {
+    setEditingHabitId(null);
+    setHabitName('');
+    setHabitEmoji('💧');
+    setHabitColor('#10b981');
+    setHabitFreq('daily');
+    setHabitModalOpen(true);
+  };
+
+  const openEditHabitModal = (h: CuratedHabit) => {
+    setEditingHabitId(h.id);
+    setHabitName(h.name);
+    setHabitEmoji(h.emoji || '✨');
+    setHabitColor(h.color || '#10b981');
+    setHabitFreq(h.frequency || 'daily');
+    setHabitModalOpen(true);
+  };
+
+  const handleSaveHabit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = habitName.trim();
+    if (!trimmed) return;
+    const all = curation.habits || [];
+    if (editingHabitId) {
+      onChangeCuration({
+        ...curation,
+        habits: all.map((h) =>
+          h.id === editingHabitId
+            ? {
+                ...h,
+                name: trimmed,
+                emoji: habitEmoji.trim() || '✨',
+                color: habitColor,
+                frequency: habitFreq,
+              }
+            : h
+        ),
+      });
+    } else {
+      const item: CuratedHabit = {
+        id: `hab-${Date.now()}`,
+        spaceId: space.id,
+        name: trimmed,
+        emoji: habitEmoji.trim() || '✨',
+        color: habitColor,
+        frequency: habitFreq,
+        completedDates: [],
+        createdAt: Date.now(),
+      };
+      onChangeCuration({ ...curation, habits: [...all, item] });
+    }
+    setHabitModalOpen(false);
+  };
+
+  const handleDeleteHabit = (id: string) => {
+    onChangeCuration({
+      ...curation,
+      habits: (curation.habits || []).filter((h) => h.id !== id),
+    });
+    setHabitModalOpen(false);
+  };
+
+  const toggleHabitDate = (habitId: string, dateIso: string) => {
+    if (dateIso > todayIso) return;
+    onChangeCuration({
+      ...curation,
+      habits: (curation.habits || []).map((h) => {
+        if (h.id !== habitId) return h;
+        const exists = h.completedDates.includes(dateIso);
+        return {
+          ...h,
+          completedDates: exists
+            ? h.completedDates.filter((d) => d !== dateIso)
+            : [...h.completedDates, dateIso],
+        };
+      }),
+    });
+  };
 
   const featuredEmbed = useMemo(
     () => (playlists[0]?.url ? toEmbedUrl(playlists[0].url) : null),
@@ -397,7 +557,8 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
       ? places.length + quotes.length
       : customFolder
       ? customItems.length
-      : Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length;
+      : Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length +
+        habits.length;
 
   const uploadCoverFor = async (
     file: File | undefined,
@@ -504,65 +665,274 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
         </div>
       )}
 
-      {/* ── MOOD & VIBE VIEW ── */}
+      {/* ── MOOD & HABITS HEATMAP TRACKER VIEW ── */}
       {folderId === 'mood' && (
-        <div className="potion-cdb-mood-card">
-          <div className="potion-mood-row">
-            {MOODS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className={`potion-mood-chip${todayMood?.mood === m.id ? ' is-active' : ''}`}
-                onClick={() =>
-                  onChangeCuration({
-                    ...curation,
-                    moods: {
-                      ...curation.moods,
-                      [todayKey]: { dateIso: todayIso, mood: m.id, note: todayMood?.note || '' },
+        <div className="potion-mh-stack">
+          {/* 1. Emoji Mood Heatmap */}
+          <section className="potion-cdb-mood-card">
+            <div className="potion-mh-head">
+              <div>
+                <h2 className="potion-mh-title">Mood Tracker</h2>
+                <p className="potion-mh-sub">
+                  {activeMoodIso === todayIso
+                    ? 'Today'
+                    : new Date(`${activeMoodIso}T12:00:00`).toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                </p>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {activeMoodIso !== todayIso && (
+                  <button
+                    type="button"
+                    className="potion-cal-today-btn"
+                    style={{ height: 26, fontSize: 11.5 }}
+                    onClick={() => setSelectedMoodIso(todayIso)}
+                  >
+                    Today
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="potion-cal-today-btn"
+                  style={{ height: 26, fontSize: 11.5 }}
+                  onClick={() => onOpenDailyNote(activeMoodIso)}
+                >
+                  Open Journal ↗
+                </button>
+              </div>
+            </div>
+
+            <div className="potion-mood-row">
+              {MOODS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`potion-mood-chip${activeMood?.mood === m.id ? ' is-active' : ''}`}
+                  onClick={() =>
+                    onChangeCuration({
+                      ...curation,
+                      moods: {
+                        ...curation.moods,
+                        [activeMoodKey]: {
+                          dateIso: activeMoodIso,
+                          mood: m.id,
+                          note: activeMood?.note || '',
+                        },
+                      },
+                    })
+                  }
+                >
+                  <span className="potion-mood-emoji-icon">{m.emoji}</span>
+                  <span>{m.label}</span>
+                </button>
+              ))}
+              {activeMood && (
+                <button
+                  type="button"
+                  className="potion-mood-chip"
+                  title="Clear mood for selected day"
+                  style={{ opacity: 0.65 }}
+                  onClick={() => {
+                    const nextMoods = { ...curation.moods };
+                    delete nextMoods[activeMoodKey];
+                    onChangeCuration({ ...curation, moods: nextMoods });
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <input
+              type="text"
+              className="potion-curate-inline-input"
+              placeholder={
+                activeMoodIso === todayIso
+                  ? 'How are you feeling today? One-line memory…'
+                  : `One-line memory for ${activeMoodIso}…`
+              }
+              value={activeMood?.note || ''}
+              onChange={(e) =>
+                onChangeCuration({
+                  ...curation,
+                  moods: {
+                    ...curation.moods,
+                    [activeMoodKey]: {
+                      dateIso: activeMoodIso,
+                      mood: activeMood?.mood || 'calm',
+                      note: e.target.value,
                     },
-                  })
-                }
-              >
-                <span className="potion-curate-dot" style={{ background: m.color }} />
-                <span>{m.label}</span>
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            className="potion-curate-inline-input"
-            placeholder="How are you feeling today? One-line memory…"
-            value={todayMood?.note || ''}
-            onChange={(e) =>
-              onChangeCuration({
-                ...curation,
-                moods: {
-                  ...curation.moods,
-                  [todayKey]: {
-                    dateIso: todayIso,
-                    mood: todayMood?.mood || 'calm',
-                    note: e.target.value,
                   },
-                },
-              })
-            }
-          />
-          <div className="potion-mood-pixels" title="Last 28 days — click any day to open Journal">
-            {moodStrip.map((day) => (
+                })
+              }
+            />
+
+            {/* 5-week Calendar Emoji Heatmap (pure emojis, no color blocks) */}
+            <div className="potion-mood-cal-wrap">
+              <div className="potion-mood-cal-weekdays">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+              </div>
+              <div className="potion-mood-emoji-grid" role="grid" aria-label="Emoji mood heatmap">
+                {moodHeatmapDays.map((day) => {
+                  const emoji = day.entry ? MOOD_EMOJI[day.entry.mood] : '';
+                  const isToday = day.iso === todayIso;
+                  const isSelected = day.iso === activeMoodIso;
+                  return (
+                    <button
+                      key={day.iso}
+                      type="button"
+                      disabled={day.isFuture}
+                      className={`potion-mood-emoji-cell${isToday ? ' is-today' : ''}${
+                        isSelected ? ' is-selected' : ''
+                      }${day.isFuture ? ' is-future' : ''}${emoji ? ' has-emoji' : ''}`}
+                      title={`${day.label}${
+                        day.entry
+                          ? ` · ${MOOD_EMOJI[day.entry.mood]} ${day.entry.mood}${
+                              day.entry.note ? ` — ${day.entry.note}` : ''
+                            }`
+                          : ' · Click to log mood'
+                      }`}
+                      onClick={() => setSelectedMoodIso(day.iso)}
+                    >
+                      <span className="potion-mood-cell-day">{day.dayNum}</span>
+                      <span className="potion-mood-cell-emoji">{emoji || '·'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Customizable Habit Tracker Heatmaps */}
+          <section className="potion-habits-section">
+            <div className="potion-mh-head">
+              <div>
+                <h2 className="potion-mh-title">Habit Trackers</h2>
+                <p className="potion-mh-sub">
+                  Click any square to toggle completion · 12-week heatmap
+                </p>
+              </div>
               <button
-                key={day.iso}
                 type="button"
-                className={`potion-mood-px${day.iso === todayIso ? ' is-today' : ''}`}
-                style={
-                  day.entry
-                    ? { background: MOOD_HEX[day.entry.mood], borderColor: 'transparent' }
-                    : undefined
-                }
-                title={`${day.label}${day.entry ? ` · ${day.entry.mood}` : ''}`}
-                onClick={() => onOpenDailyNote(day.iso)}
-              />
-            ))}
-          </div>
+                className="potion-tasks-new-btn"
+                style={{ height: 30, padding: '0 12px' }}
+                onClick={openNewHabitModal}
+              >
+                <PlusIcon size={12} />
+                <span>New Habit</span>
+              </button>
+            </div>
+
+            {habits.length === 0 ? (
+              <div className="potion-cdb-empty">
+                <p>No habits tracked yet.</p>
+                <button type="button" className="potion-tasks-new-btn" onClick={openNewHabitModal}>
+                  <PlusIcon size={12} />
+                  <span>Create your first habit</span>
+                </button>
+              </div>
+            ) : (
+              <div className="potion-habit-list">
+                {habits.map((h) => {
+                  const doneSet = new Set(h.completedDates);
+                  const doneToday = doneSet.has(todayIso);
+                  const streak = computeHabitStreak(h.completedDates, todayIso);
+                  return (
+                    <div key={h.id} className="potion-habit-card">
+                      <div className="potion-habit-card-top">
+                        <div className="potion-habit-id">
+                          <span
+                            className="potion-habit-emoji-badge"
+                            style={{ background: `${h.color}20`, borderColor: `${h.color}44` }}
+                          >
+                            {h.emoji}
+                          </span>
+                          <div>
+                            <div className="potion-habit-name">{h.name}</div>
+                            <div className="potion-habit-meta">
+                              <span>
+                                {h.frequency === 'daily'
+                                  ? 'Daily'
+                                  : h.frequency === '5x-week'
+                                  ? '5x / week'
+                                  : '3x / week'}
+                              </span>
+                              <span>·</span>
+                              <span>{h.completedDates.length} logged</span>
+                              {streak > 0 && (
+                                <>
+                                  <span>·</span>
+                                  <span style={{ color: h.color, fontWeight: 600 }}>
+                                    🔥 {streak}d streak
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="potion-habit-actions">
+                          <button
+                            type="button"
+                            className={`potion-habit-today-btn${doneToday ? ' is-done' : ''}`}
+                            style={
+                              doneToday
+                                ? {
+                                    background: h.color,
+                                    borderColor: h.color,
+                                    color: '#ffffff',
+                                  }
+                                : undefined
+                            }
+                            onClick={() => toggleHabitDate(h.id, todayIso)}
+                          >
+                            {doneToday ? '✓ Done today' : 'Check in'}
+                          </button>
+                          <button
+                            type="button"
+                            className="potion-icon-btn"
+                            title="Edit habit"
+                            onClick={() => openEditHabitModal(h)}
+                          >
+                            <EditPencilIcon size={13} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="potion-habit-heatmap" role="grid" aria-label={`${h.name} heatmap`}>
+                        {habitHeatmapDays.map((day) => {
+                          const completed = doneSet.has(day.iso);
+                          const isToday = day.iso === todayIso;
+                          return (
+                            <button
+                              key={day.iso}
+                              type="button"
+                              disabled={day.isFuture}
+                              className={`potion-habit-cell${completed ? ' is-done' : ''}${
+                                isToday ? ' is-today' : ''
+                              }${day.isFuture ? ' is-future' : ''}`}
+                              style={
+                                completed
+                                  ? { background: h.color, borderColor: 'transparent' }
+                                  : undefined
+                              }
+                              title={`${day.label}${completed ? ' · Completed' : ' · Click to mark done'}`}
+                              onClick={() => toggleHabitDate(h.id, day.iso)}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -1671,6 +2041,141 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                 >
                   {busy ? 'Saving…' : 'Add'}
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── CREATE / EDIT HABIT MODAL (Dashboard modal design) ── */}
+      {habitModalOpen && (
+        <div
+          className="potion-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHabitModalOpen(false);
+          }}
+        >
+          <div className="potion-ev-modal" role="dialog" aria-label={editingHabitId ? 'Edit habit' : 'New habit'}>
+            <form className="potion-ev-form" onSubmit={handleSaveHabit}>
+              <div className="potion-ev-head">
+                <span className="potion-ev-head-dot" style={{ background: habitColor }} />
+                <input
+                  type="text"
+                  className="potion-ev-title-input"
+                  placeholder="Habit name (e.g. Read 20 mins, Hydrate)…"
+                  value={habitName}
+                  onChange={(e) => setHabitName(e.target.value)}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  onClick={() => setHabitModalOpen(false)}
+                  aria-label="Close"
+                >
+                  <CloseIcon size={14} />
+                </button>
+              </div>
+
+              <div className="potion-ev-field">
+                <span className="potion-ev-label">Icon</span>
+                <div className="potion-ev-cat-pills" style={{ gap: 5 }}>
+                  {HABIT_EMOJIS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      className={`potion-ev-cat-pill${habitEmoji === em ? ' is-active' : ''}`}
+                      style={{ padding: '4px 9px', fontSize: 15 }}
+                      onClick={() => setHabitEmoji(em)}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                  <input
+                    type="text"
+                    className="potion-ev-input"
+                    style={{ width: 54, height: 30, textAlign: 'center', padding: '0 6px' }}
+                    maxLength={4}
+                    value={habitEmoji}
+                    onChange={(e) => setHabitEmoji(e.target.value)}
+                    title="Custom emoji"
+                  />
+                </div>
+              </div>
+
+              <div className="potion-ev-field">
+                <span className="potion-ev-label">Heatmap color</span>
+                <div className="potion-ev-cat-pills" style={{ alignItems: 'center' }}>
+                  {HABIT_COLORS.map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      className={`potion-ev-cat-pill${habitColor.toLowerCase() === c.hex ? ' is-active' : ''}`}
+                      onClick={() => setHabitColor(c.hex)}
+                    >
+                      <span className="potion-ev-cat-dot" style={{ background: c.hex }} />
+                      <span>{c.label}</span>
+                    </button>
+                  ))}
+                  <label
+                    className="potion-ev-cat-pill"
+                    style={{ cursor: 'pointer', gap: 5 }}
+                    title="Pick custom color"
+                  >
+                    <input
+                      type="color"
+                      value={habitColor}
+                      onChange={(e) => setHabitColor(e.target.value)}
+                      style={{ width: 16, height: 16, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+                    />
+                    <span>Custom</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="potion-ev-field">
+                <span className="potion-ev-label">Target frequency</span>
+                <div className="potion-ev-cat-pills">
+                  {HABIT_FREQS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`potion-ev-cat-pill${habitFreq === f.id ? ' is-active' : ''}`}
+                      onClick={() => setHabitFreq(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="potion-ev-footer" style={{ justifyContent: editingHabitId ? 'space-between' : 'flex-end' }}>
+                {editingHabitId && (
+                  <button
+                    type="button"
+                    className="potion-ev-cancel"
+                    style={{ color: 'var(--danger)' }}
+                    onClick={() => handleDeleteHabit(editingHabitId)}
+                  >
+                    Delete
+                  </button>
+                )}
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="potion-ev-cancel"
+                    onClick={() => setHabitModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="potion-tasks-new-btn"
+                    disabled={!habitName.trim()}
+                  >
+                    {editingHabitId ? 'Save Changes' : 'Create Habit'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

@@ -12550,3 +12550,257 @@ body {
 .potion-cdb-link:hover {
   text-decoration: underline;
 }
+
+/* ─── Mood & Habits Heatmap Tracker ─── */
+.potion-mh-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.potion-mh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.potion-mh-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.potion-mh-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.potion-mood-emoji-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.potion-mood-cal-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.potion-mood-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+}
+
+.potion-mood-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.potion-mood-emoji-cell {
+  position: relative;
+  height: 54px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.potion-mood-emoji-cell:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.potion-mood-emoji-cell.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.potion-mood-emoji-cell.is-today::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.potion-mood-emoji-cell.is-future {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.potion-mood-cell-day {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.potion-mood-cell-emoji {
+  font-size: 21px;
+  line-height: 1;
+  color: var(--text-faint);
+}
+
+.potion-mood-emoji-cell.has-emoji .potion-mood-cell-emoji {
+  transform: translateY(2px);
+}
+
+.potion-habits-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.potion-habit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.potion-habit-card {
+  border-radius: 16px;
+  padding: 16px 18px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 140ms ease, box-shadow 160ms ease;
+}
+
+.potion-habit-card:hover {
+  border-color: var(--border-strong);
+}
+
+.potion-habit-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.potion-habit-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.potion-habit-emoji-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.potion-habit-name {
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.potion-habit-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.potion-habit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.potion-habit-today-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: transform 130ms ease, background 130ms ease, border-color 130ms ease;
+}
+
+.potion-habit-today-btn:hover {
+  transform: translateY(-1px);
+  background: var(--bg-elevated);
+}
+
+.potion-habit-heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.potion-habit-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 110ms ease, opacity 120ms ease, border-color 120ms ease;
+}
+
+.potion-habit-cell:hover:not(:disabled) {
+  transform: scale(1.16);
+  border-color: var(--text-muted);
+}
+
+.potion-habit-cell.is-today:not(.is-done) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.potion-habit-cell.is-future {
+  opacity: 0.22;
+  cursor: default;
+}
