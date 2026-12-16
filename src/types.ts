@@ -165,7 +165,29 @@ export interface PersonalGoal {
   createdAt: number;
 }
 
+export interface CurationGalleryCard {
+  id: string;
+  spaceId: string;
+  title: string;
+  imageUrl?: string;
+  linkedPath?: string;
+  url?: string;
+  createdAt: number;
+}
+
+export interface CurationProfile {
+  title?: string;
+  coverUrl?: string;
+  mantra?: string;
+  quote?: string;
+  sectionTitle?: string;
+  playlistEmbedUrl?: string;
+  sidePhotoUrl?: string;
+}
+
 export interface CurationStore {
+  profile?: Record<string, CurationProfile>; // keyed by spaceId
+  galleryCards?: CurationGalleryCard[];
   moods: Record<string, MoodEntry>; // keyed by `${spaceId}::${dateIso}`
   playlists: CuratedPlaylist[];
   wishlist: WishlistItem[];

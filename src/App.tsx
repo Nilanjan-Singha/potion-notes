@@ -250,6 +250,8 @@ export const App: React.FC = () => {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<CurationStore>;
         return {
+          profile: parsed.profile || {},
+          galleryCards: Array.isArray(parsed.galleryCards) ? parsed.galleryCards : [],
           moods: parsed.moods || {},
           playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
           wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
@@ -260,7 +262,15 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
-    return { moods: {}, playlists: [], wishlist: [], bucketList: [], goals: [] };
+    return {
+      profile: {},
+      galleryCards: [],
+      moods: {},
+      playlists: [],
+      wishlist: [],
+      bucketList: [],
+      goals: [],
+    };
   });
 
   const handleChangeCuration = useCallback((next: CurationStore) => {
@@ -1649,7 +1659,9 @@ export const App: React.FC = () => {
             trackerItems={trackerItems}
             tasks={tasks}
             events={calendarEvents}
+            availableNotes={spaceFileList}
             onChangeCuration={handleChangeCuration}
+            onOpenNote={(p) => void openNote(p)}
             onToggleTask={(taskId) => {
               handleChangeTasks(
                 tasks.map((t) =>
