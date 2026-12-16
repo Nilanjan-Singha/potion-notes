@@ -11087,11 +11087,12 @@ body {
   gap: 7px;
 }
 
-/* Sculpted 3D Glass Curation Folders (All Docs geometry + custom colorways + emblems) */
+/* Matte Pastel "Tucked Inside My Folder" Collage Grid */
 .potion-wf-folders-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 28px 22px;
+  padding-top: 8px;
 }
 
 @media (max-width: 680px) {
@@ -11100,199 +11101,301 @@ body {
   }
 }
 
-.potion-cur-folder {
-  --f-back-1: #5a9dff;
-  --f-back-2: #3b82f6;
-  --f-back-3: #2563eb;
-  --f-tab-1: #69a7ff;
-  --f-pocket-1: rgba(124, 179, 255, 0.88);
-  --f-pocket-2: rgba(74, 144, 255, 0.94);
-  --f-pocket-3: rgba(56, 122, 244, 0.98);
-  --f-shadow: rgba(59, 130, 246, 0.28);
+.potion-tuck-folder {
+  --tuck-back: #f9b8c8;
+  --tuck-front: #fdd5df;
 
-  position: relative;
-  height: 176px;
   border: none;
   background: transparent;
   padding: 0;
   cursor: pointer;
-  text-align: left;
-  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.potion-cur-folder.tone-obsidian {
-  --f-back-1: #52525b;
-  --f-back-2: #3f3f46;
-  --f-back-3: #27272a;
-  --f-tab-1: #63636e;
-  --f-pocket-1: rgba(82, 82, 91, 0.9);
-  --f-pocket-2: rgba(52, 52, 60, 0.95);
-  --f-pocket-3: rgba(30, 30, 36, 0.99);
-  --f-shadow: rgba(0, 0, 0, 0.34);
+.potion-tuck-folder.tone-blush {
+  --tuck-back: #f5b3c4;
+  --tuck-front: #fbd4de;
 }
 
-.potion-cur-folder.tone-crimson {
-  --f-back-1: #fb7185;
-  --f-back-2: #f43f5e;
-  --f-back-3: #be123c;
-  --f-tab-1: #fda4af;
-  --f-pocket-1: rgba(251, 113, 133, 0.88);
-  --f-pocket-2: rgba(244, 63, 94, 0.94);
-  --f-pocket-3: rgba(190, 18, 60, 0.98);
-  --f-shadow: rgba(244, 63, 94, 0.28);
+.potion-tuck-folder.tone-sage {
+  --tuck-back: #5d8f7d;
+  --tuck-front: #82ad9d;
 }
 
-.potion-cur-folder.tone-cobalt {
-  --f-back-1: #60a5fa;
-  --f-back-2: #3b82f6;
-  --f-back-3: #1d4ed8;
-  --f-tab-1: #7cb8fc;
-  --f-pocket-1: rgba(124, 179, 255, 0.88);
-  --f-pocket-2: rgba(59, 130, 246, 0.94);
-  --f-pocket-3: rgba(37, 99, 235, 0.98);
-  --f-shadow: rgba(59, 130, 246, 0.28);
+.potion-tuck-folder.tone-peach {
+  --tuck-back: #f28c28;
+  --tuck-front: #f8c486;
 }
 
-.potion-cur-folder.tone-emerald {
-  --f-back-1: #34d399;
-  --f-back-2: #10b981;
-  --f-back-3: #047857;
-  --f-tab-1: #6ee7b7;
-  --f-pocket-1: rgba(52, 211, 153, 0.86);
-  --f-pocket-2: rgba(16, 185, 129, 0.94);
-  --f-pocket-3: rgba(5, 150, 105, 0.98);
-  --f-shadow: rgba(16, 185, 129, 0.26);
+.potion-tuck-folder.tone-butter {
+  --tuck-back: #f5b922;
+  --tuck-front: #f2d588;
 }
 
-.potion-cur-folder.tone-violet {
-  --f-back-1: #a78bfa;
-  --f-back-2: #8b5cf6;
-  --f-back-3: #6d28d9;
-  --f-tab-1: #c4b5fd;
-  --f-pocket-1: rgba(167, 139, 250, 0.88);
-  --f-pocket-2: rgba(139, 92, 246, 0.94);
-  --f-pocket-3: rgba(109, 40, 217, 0.98);
-  --f-shadow: rgba(139, 92, 246, 0.28);
+.potion-tuck-folder.tone-lavender {
+  --tuck-back: #d96be5;
+  --tuck-front: #eeb2f5;
 }
 
-.potion-cur-folder.tone-amber {
-  --f-back-1: #fbbf24;
-  --f-back-2: #f59e0b;
-  --f-back-3: #b45309;
-  --f-tab-1: #fcd34d;
-  --f-pocket-1: rgba(251, 191, 36, 0.88);
-  --f-pocket-2: rgba(245, 158, 11, 0.94);
-  --f-pocket-3: rgba(217, 119, 6, 0.98);
-  --f-shadow: rgba(245, 158, 11, 0.26);
+.potion-tuck-folder.tone-sky {
+  --tuck-back: #7cc6eb;
+  --tuck-front: #b3e0f7;
 }
 
-.potion-cur-folder:hover {
-  transform: translateY(-5px);
+.potion-tuck-folder:hover {
+  transform: translateY(-4px);
 }
 
-.potion-cur-folder-back {
+.potion-tuck-visual {
+  position: relative;
+  width: 100%;
+  max-width: 178px;
+  height: 150px;
+}
+
+.potion-tuck-back {
   position: absolute;
-  inset: 12px 0 0 0;
-  border-radius: 17px;
-  background: linear-gradient(155deg, var(--f-back-1) 0%, var(--f-back-2) 55%, var(--f-back-3) 100%);
-  box-shadow: 0 14px 30px var(--f-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 112px;
+  border-radius: 15px;
+  background: var(--tuck-back);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.14);
 }
 
-.potion-cur-folder-back::before {
+.potion-tuck-back::before {
   content: '';
   position: absolute;
   top: -10px;
   left: 0;
   width: 44%;
   height: 18px;
-  border-radius: 11px 13px 0 0;
-  background: linear-gradient(180deg, var(--f-tab-1) 0%, var(--f-back-1) 100%);
+  border-radius: 10px 12px 0 0;
+  background: var(--tuck-back);
 }
 
-.potion-cur-folder-sheet {
+/* Tucked Collage Pieces Peeking Out of the Top */
+.potion-tuck-items {
   position: absolute;
-  top: 22px;
-  left: 12px;
-  right: 12px;
-  height: 54px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.93);
-  color: #334155;
-  font-size: 10.5px;
-  font-weight: 550;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
-  overflow: hidden;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  left: 10px;
+  right: 10px;
+  top: 2px;
+  height: 82px;
+  pointer-events: none;
 }
 
-.potion-cur-folder-sheet span {
+.potion-tuck-piece {
+  position: absolute;
+  bottom: 10px;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.potion-tuck-piece img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.potion-cur-folder:hover .potion-cur-folder-sheet {
-  transform: translateY(-7px);
+.potion-tuck-piece.p-left {
+  left: 4px;
+  width: 54px;
+  height: 60px;
+  transform: rotate(-11deg) translateY(6px);
+  z-index: 1;
 }
 
-.potion-cur-folder-pocket {
+.potion-tuck-piece.p-center {
+  left: 50%;
+  width: 60px;
+  height: 66px;
+  transform: translateX(-50%) rotate(-1deg) translateY(0px);
+  z-index: 3;
+}
+
+.potion-tuck-piece.p-right {
+  right: 4px;
+  width: 54px;
+  height: 58px;
+  transform: rotate(12deg) translateY(8px);
+  z-index: 2;
+}
+
+.potion-tuck-folder:hover .potion-tuck-piece.p-left {
+  transform: rotate(-16deg) translate(-5px, -8px);
+}
+
+.potion-tuck-folder:hover .potion-tuck-piece.p-center {
+  transform: translateX(-50%) rotate(0deg) translateY(-13px) scale(1.04);
+}
+
+.potion-tuck-folder:hover .potion-tuck-piece.p-right {
+  transform: rotate(17deg) translate(5px, -7px);
+}
+
+.potion-tuck-piece.is-polaroid {
+  padding: 4px 4px 10px;
+  background: #ffffff;
+}
+
+.potion-tuck-mini-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.potion-tuck-piece.is-vinyl {
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-tuck-vinyl-disc {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #27272a 0%, #111114 48%, #27272a 54%, #09090b 100%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-tuck-vinyl-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+}
+
+.potion-tuck-piece.is-ticket {
+  padding: 8px 7px;
+  background: #fafafa;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-tuck-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.potion-tuck-lines span {
+  height: 4px;
+  border-radius: 99px;
+  background: #cbd5e1;
+  display: block;
+}
+
+.potion-tuck-stamp {
+  font-size: 18px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.potion-tuck-piece.is-swatch {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  padding: 3px;
+  gap: 2px;
+  background: #ffffff;
+}
+
+.potion-tuck-piece.is-swatch span {
+  border-radius: 3px;
+  display: block;
+}
+
+.potion-tuck-tag-card {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.potion-tuck-tag-hole {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.potion-tuck-tag-txt {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #334155;
+}
+
+/* Clean Matte Pastel Front Pocket */
+.potion-tuck-pocket {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 118px;
-  padding: 14px 16px 14px;
-  border-radius: 15px 17px 17px 17px;
-  background: linear-gradient(165deg, var(--f-pocket-1) 0%, var(--f-pocket-2) 55%, var(--f-pocket-3) 100%);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(255, 255, 255, 0.48);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  height: 98px;
+  border-radius: 14px 15px 15px 15px;
+  background: var(--tuck-front);
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.12);
+  z-index: 4;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 9px 11px;
 }
 
-.potion-cur-folder-emblem-wrap {
-  align-self: flex-end;
-  color: rgba(255, 255, 255, 0.9);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.potion-cur-folder:hover .potion-cur-folder-emblem-wrap {
-  transform: scale(1.1) rotate(-4deg);
-}
-
-.potion-cur-emblem {
-  width: 36px;
-  height: 36px;
-  display: block;
-  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.18));
-}
-
-.potion-cur-folder-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.potion-cur-folder-name {
-  font-size: 14.5px;
+.potion-tuck-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.14);
+  color: rgba(15, 23, 42, 0.72);
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.potion-cur-folder-count {
-  font-size: 11px;
+/* Editorial Italic Serif Label Below Folder (like January, February, March) */
+.potion-tuck-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15.5px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
 /* Bottom Minimal "•••" Expand Strip */

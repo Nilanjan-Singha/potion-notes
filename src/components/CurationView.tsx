@@ -112,117 +112,165 @@ function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } 
   return null;
 }
 
-const FolderEmblem: React.FC<{ id: CurationFolderId }> = ({ id }) => {
-  switch (id) {
-    case 'mood':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <path
-            d="M31.5 29.8A12.5 12.5 0 0 1 18.2 16.5a12.5 12.5 0 0 1 1.6-6.1A13.5 13.5 0 1 0 37.6 28.2a12.5 12.5 0 0 1-6.1 1.6Z"
-            fill="currentColor"
-            fillOpacity="0.22"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M34 10v5M31.5 12.5h5M39 19v3M37.5 20.5h3"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case 'playlists':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <circle
-            cx="24"
-            cy="24"
-            r="15"
-            fill="currentColor"
-            fillOpacity="0.18"
-            stroke="currentColor"
-            strokeWidth="2.2"
-          />
-          <circle cx="24" cy="24" r="9" stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.55" />
-          <circle cx="24" cy="24" r="4.2" fill="currentColor" />
-        </svg>
-      );
-    case 'wishlist':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <path
-            d="M14 18h20l2.2 19a3 3 0 0 1-3 3.3H14.8a3 3 0 0 1-3-3.3L14 18Z"
-            fill="currentColor"
-            fillOpacity="0.2"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M18.5 18v-3.5a5.5 5.5 0 0 1 11 0V18"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M24 25.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4L24 25.5Z"
-            fill="currentColor"
-          />
-        </svg>
-      );
-    case 'bucket':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <circle
-            cx="24"
-            cy="24"
-            r="14.5"
-            fill="currentColor"
-            fillOpacity="0.18"
-            stroke="currentColor"
-            strokeWidth="2.2"
-          />
-          <path
-            d="M29.8 18.2 26.2 26.2 18.2 29.8 21.8 21.8 29.8 18.2Z"
-            fill="currentColor"
-            fillOpacity="0.88"
-          />
-        </svg>
-      );
-    case 'goals':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <circle cx="24" cy="24" r="14" stroke="currentColor" strokeWidth="2.1" strokeOpacity="0.55" />
-          <circle
-            cx="24"
-            cy="24"
-            r="8.5"
-            fill="currentColor"
-            fillOpacity="0.2"
-            stroke="currentColor"
-            strokeWidth="2.1"
-          />
-          <circle cx="24" cy="24" r="3.2" fill="currentColor" />
-          <path d="M31 17l6-6M33 11h4v4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-    case 'quotes-places':
-      return (
-        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
-          <path
-            d="M24 39s10.5-8.4 10.5-17.2a10.5 10.5 0 1 0-21 0C13.5 30.6 24 39 24 39Z"
-            fill="currentColor"
-            fillOpacity="0.2"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-          <circle cx="24" cy="21.5" r="3.6" fill="currentColor" />
-        </svg>
-      );
+const TuckedFolderCollage: React.FC<{
+  id: CurationFolderId;
+  images?: string[];
+  accentColor: string;
+}> = ({ id, images = [], accentColor }) => {
+  const validImgs = images.filter(Boolean).slice(0, 3);
+
+  if (id === 'playlists') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        <div className="potion-tuck-piece p-left is-vinyl">
+          <div className="potion-tuck-vinyl-disc">
+            <span className="potion-tuck-vinyl-core" style={{ background: accentColor }} />
+          </div>
+        </div>
+        <div className="potion-tuck-piece p-center is-polaroid">
+          {validImgs[0] ? (
+            <img src={validImgs[0]} alt="" />
+          ) : (
+            <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fda4af,#fb7185)' }}>
+              <HeadphonesIcon size={18} />
+            </div>
+          )}
+        </div>
+        <div className="potion-tuck-piece p-right is-ticket">
+          {validImgs[1] ? (
+            <img src={validImgs[1]} alt="" />
+          ) : (
+            <div className="potion-tuck-lines">
+              <span style={{ width: '72%' }} />
+              <span style={{ width: '54%' }} />
+              <span style={{ width: '82%' }} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
+
+  if (id === 'wishlist') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        <div className="potion-tuck-piece p-left is-polaroid">
+          {validImgs[0] ? (
+            <img src={validImgs[0]} alt="" />
+          ) : (
+            <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#93c5fd,#60a5fa)' }}>
+              ★
+            </div>
+          )}
+        </div>
+        <div className="potion-tuck-piece p-center is-polaroid">
+          {validImgs[1] ? (
+            <img src={validImgs[1]} alt="" />
+          ) : (
+            <div className="potion-tuck-tag-card">
+              <span className="potion-tuck-tag-hole" />
+              <span className="potion-tuck-tag-txt">WISH</span>
+            </div>
+          )}
+        </div>
+        <div className="potion-tuck-piece p-right is-ticket">
+          {validImgs[2] ? (
+            <img src={validImgs[2]} alt="" />
+          ) : (
+            <div className="potion-tuck-lines">
+              <span style={{ width: '68%' }} />
+              <span style={{ width: '48%' }} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (id === 'mood') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        <div className="potion-tuck-piece p-left is-swatch">
+          <span style={{ background: '#f59e0b' }} />
+          <span style={{ background: '#10b981' }} />
+          <span style={{ background: '#a855f7' }} />
+        </div>
+        <div className="potion-tuck-piece p-center is-polaroid">
+          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fbcfe8,#f472b6)' }}>
+            ☾
+          </div>
+        </div>
+        <div className="potion-tuck-piece p-right is-ticket">
+          <div className="potion-tuck-lines">
+            <span style={{ width: '76%' }} />
+            <span style={{ width: '58%' }} />
+            <span style={{ width: '64%' }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === 'bucket') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        <div className="potion-tuck-piece p-left is-ticket">
+          <div className="potion-tuck-stamp">✈</div>
+        </div>
+        <div className="potion-tuck-piece p-center is-polaroid">
+          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#a7f3d0,#34d399)' }}>
+            ✦
+          </div>
+        </div>
+        <div className="potion-tuck-piece p-right is-ticket">
+          <div className="potion-tuck-lines">
+            <span style={{ width: '80%' }} />
+            <span style={{ width: '55%' }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === 'goals') {
+    return (
+      <div className="potion-tuck-items" aria-hidden="true">
+        <div className="potion-tuck-piece p-left is-ticket">
+          <div className="potion-tuck-lines">
+            <span style={{ width: '70%' }} />
+            <span style={{ width: '85%' }} />
+          </div>
+        </div>
+        <div className="potion-tuck-piece p-center is-polaroid">
+          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#e9d5ff,#c084fc)' }}>
+            ◎
+          </div>
+        </div>
+        <div className="potion-tuck-piece p-right is-ticket">
+          <div className="potion-tuck-stamp">✓</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="potion-tuck-items" aria-hidden="true">
+      <div className="potion-tuck-piece p-left is-ticket">
+        <div className="potion-tuck-stamp">“ ”</div>
+      </div>
+      <div className="potion-tuck-piece p-center is-polaroid">
+        <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fde68a,#f59e0b)' }}>
+          ⌖
+        </div>
+      </div>
+      <div className="potion-tuck-piece p-right is-ticket">
+        <div className="potion-tuck-lines">
+          <span style={{ width: '74%' }} />
+          <span style={{ width: '50%' }} />
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export const CurationView: React.FC<CurationViewProps> = ({
@@ -471,60 +519,54 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const folders: {
     id: CurationFolderId;
     label: string;
-    tone: 'obsidian' | 'crimson' | 'cobalt' | 'emerald' | 'violet' | 'amber';
+    tone: 'blush' | 'sage' | 'peach' | 'butter' | 'lavender' | 'sky';
     color: string;
     count: number;
-    preview: string;
+    images?: string[];
   }[] = [
     {
       id: 'mood',
       label: 'Mood & Vibe',
-      tone: 'obsidian',
-      color: '#52525b',
+      tone: 'blush',
+      color: '#f472b6',
       count: Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length,
-      preview: todayMood
-        ? `${todayMood.mood}${todayMood.note ? ` · ${todayMood.note}` : ''}`
-        : 'Log today’s vibe',
     },
     {
       id: 'playlists',
       label: 'Playlists',
-      tone: 'crimson',
-      color: '#f43f5e',
+      tone: 'sage',
+      color: '#6b9b88',
       count: playlists.length,
-      preview: playlists[0]?.title || 'Soundtracks & mixes',
+      images: playlists.map((p) => p.coverUrl || '').filter(Boolean),
     },
     {
       id: 'wishlist',
       label: 'Wishlist',
-      tone: 'cobalt',
-      color: '#3b82f6',
+      tone: 'peach',
+      color: '#f59e0b',
       count: wishlist.filter((w) => !w.bought).length,
-      preview: wishlist.find((w) => !w.bought)?.title || 'Things you’re eyeing',
+      images: wishlist.map((w) => w.imageUrl || '').filter(Boolean),
     },
     {
       id: 'bucket',
       label: 'Bucket List',
-      tone: 'emerald',
-      color: '#10b981',
+      tone: 'butter',
+      color: '#eab308',
       count: bucketList.length,
-      preview: bucketList.find((b) => !b.done)?.title || 'Experiences & dreams',
     },
     {
       id: 'goals',
       label: 'Goals',
-      tone: 'violet',
-      color: '#8b5cf6',
+      tone: 'lavender',
+      color: '#d946ef',
       count: goals.length,
-      preview: goals[0] ? `${goals[0].title} (${goals[0].progress}%)` : 'Personal milestones',
     },
     {
       id: 'quotes-places',
       label: 'Quotes & Spots',
-      tone: 'amber',
-      color: '#f59e0b',
+      tone: 'sky',
+      color: '#38bdf8',
       count: quotes.length + places.length,
-      preview: quotes[0]?.text || places[0]?.name || 'Lines & places to love',
     },
   ];
 
@@ -1013,30 +1055,29 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   </div>
                 </aside>
 
-                {/* Right: Sculpted 3D Glass Curation Folders with Custom Emblems */}
+                {/* Right: Matte Pastel "Tucked Inside My Folder" Collage Grid */}
                 <section className="potion-wf-folders-grid" aria-label="Curation folders">
                   {folders.map((folder) => (
                     <button
                       key={folder.id}
                       type="button"
-                      className={`potion-cur-folder tone-${folder.tone}`}
+                      className={`potion-tuck-folder tone-${folder.tone}`}
                       onClick={() => setOpenFolder(folder.id)}
                     >
-                      <div className="potion-cur-folder-back" />
-                      <div className="potion-cur-folder-sheet">
-                        <span>{folder.preview}</span>
-                      </div>
-                      <div className="potion-cur-folder-pocket">
-                        <div className="potion-cur-folder-emblem-wrap">
-                          <FolderEmblem id={folder.id} />
-                        </div>
-                        <div className="potion-cur-folder-meta">
-                          <div className="potion-cur-folder-name">{folder.label}</div>
-                          <div className="potion-cur-folder-count">
-                            {folder.count} {folder.count === 1 ? 'item' : 'items'}
-                          </div>
+                      <div className="potion-tuck-visual">
+                        <div className="potion-tuck-back" />
+                        <TuckedFolderCollage
+                          id={folder.id}
+                          images={folder.images}
+                          accentColor={folder.color}
+                        />
+                        <div className="potion-tuck-pocket">
+                          {folder.count > 0 && (
+                            <span className="potion-tuck-count">{folder.count}</span>
+                          )}
                         </div>
                       </div>
+                      <span className="potion-tuck-label">{folder.label}</span>
                     </button>
                   ))}
                 </section>
