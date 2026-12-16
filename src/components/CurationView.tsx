@@ -17,10 +17,15 @@ import type {
 import type { PotionTask } from './TasksView';
 import type { CalendarEvent } from './CalendarView';
 import {
+  BookOpenIcon,
+  CalendarIcon,
+  CheckCircleIcon,
   CloseIcon,
   FileTextIcon,
+  GridIcon,
   HeadphonesIcon,
   ImageIcon,
+  NetworkGraphIcon,
   PlusIcon,
   SearchIcon,
   TrackerIcon,
@@ -107,23 +112,118 @@ function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } 
   return null;
 }
 
-const MinimalFolderGlyph: React.FC<{ color: string }> = ({ color }) => (
-  <svg
-    className="potion-wf-folder-svg"
-    viewBox="0 0 88 70"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      d="M7 16C7 10.4772 11.4772 6 17 6H31.8C34.9 6 37.8 7.45 39.6 9.9L42.8 14.1C44.1 15.8 46.1 16.8 48.2 16.8H71C76.5228 16.8 81 21.2772 81 26.8V54C81 59.5228 76.5228 64 71 64H17C11.4772 64 7 59.5228 7 54V16Z"
-      fill={`${color}18`}
-      stroke={color}
-      strokeWidth="4.2"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const FolderEmblem: React.FC<{ id: CurationFolderId }> = ({ id }) => {
+  switch (id) {
+    case 'mood':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <path
+            d="M31.5 29.8A12.5 12.5 0 0 1 18.2 16.5a12.5 12.5 0 0 1 1.6-6.1A13.5 13.5 0 1 0 37.6 28.2a12.5 12.5 0 0 1-6.1 1.6Z"
+            fill="currentColor"
+            fillOpacity="0.22"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M34 10v5M31.5 12.5h5M39 19v3M37.5 20.5h3"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'playlists':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <circle
+            cx="24"
+            cy="24"
+            r="15"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="2.2"
+          />
+          <circle cx="24" cy="24" r="9" stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.55" />
+          <circle cx="24" cy="24" r="4.2" fill="currentColor" />
+        </svg>
+      );
+    case 'wishlist':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <path
+            d="M14 18h20l2.2 19a3 3 0 0 1-3 3.3H14.8a3 3 0 0 1-3-3.3L14 18Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M18.5 18v-3.5a5.5 5.5 0 0 1 11 0V18"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M24 25.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4L24 25.5Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+    case 'bucket':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <circle
+            cx="24"
+            cy="24"
+            r="14.5"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="2.2"
+          />
+          <path
+            d="M29.8 18.2 26.2 26.2 18.2 29.8 21.8 21.8 29.8 18.2Z"
+            fill="currentColor"
+            fillOpacity="0.88"
+          />
+        </svg>
+      );
+    case 'goals':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <circle cx="24" cy="24" r="14" stroke="currentColor" strokeWidth="2.1" strokeOpacity="0.55" />
+          <circle
+            cx="24"
+            cy="24"
+            r="8.5"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="2.1"
+          />
+          <circle cx="24" cy="24" r="3.2" fill="currentColor" />
+          <path d="M31 17l6-6M33 11h4v4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'quotes-places':
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className="potion-cur-emblem" aria-hidden="true">
+          <path
+            d="M24 39s10.5-8.4 10.5-17.2a10.5 10.5 0 1 0-21 0C13.5 30.6 24 39 24 39Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <circle cx="24" cy="21.5" r="3.6" fill="currentColor" />
+        </svg>
+      );
+  }
+};
 
 export const CurationView: React.FC<CurationViewProps> = ({
   space,
@@ -368,42 +468,63 @@ export const CurationView: React.FC<CurationViewProps> = ({
     onNavigateView,
   ]);
 
-  const folders: { id: CurationFolderId; label: string; color: string; count: number }[] = [
+  const folders: {
+    id: CurationFolderId;
+    label: string;
+    tone: 'obsidian' | 'crimson' | 'cobalt' | 'emerald' | 'violet' | 'amber';
+    color: string;
+    count: number;
+    preview: string;
+  }[] = [
     {
       id: 'mood',
-      label: 'mood & vibe',
+      label: 'Mood & Vibe',
+      tone: 'obsidian',
       color: '#52525b',
       count: Object.keys(curation.moods).filter((k) => k.startsWith(`${space.id}::`)).length,
+      preview: todayMood
+        ? `${todayMood.mood}${todayMood.note ? ` · ${todayMood.note}` : ''}`
+        : 'Log today’s vibe',
     },
     {
       id: 'playlists',
-      label: 'playlists',
-      color: '#dc2626',
+      label: 'Playlists',
+      tone: 'crimson',
+      color: '#f43f5e',
       count: playlists.length,
+      preview: playlists[0]?.title || 'Soundtracks & mixes',
     },
     {
       id: 'wishlist',
-      label: 'wishlist',
-      color: '#2563eb',
+      label: 'Wishlist',
+      tone: 'cobalt',
+      color: '#3b82f6',
       count: wishlist.filter((w) => !w.bought).length,
+      preview: wishlist.find((w) => !w.bought)?.title || 'Things you’re eyeing',
     },
     {
       id: 'bucket',
-      label: 'bucket list',
+      label: 'Bucket List',
+      tone: 'emerald',
       color: '#10b981',
       count: bucketList.length,
+      preview: bucketList.find((b) => !b.done)?.title || 'Experiences & dreams',
     },
     {
       id: 'goals',
-      label: 'goals',
-      color: '#7c3aed',
+      label: 'Goals',
+      tone: 'violet',
+      color: '#8b5cf6',
       count: goals.length,
+      preview: goals[0] ? `${goals[0].title} (${goals[0].progress}%)` : 'Personal milestones',
     },
     {
       id: 'quotes-places',
-      label: 'quotes & spots',
-      color: '#d97706',
+      label: 'Quotes & Spots',
+      tone: 'amber',
+      color: '#f59e0b',
       count: quotes.length + places.length,
+      preview: quotes[0]?.text || places[0]?.name || 'Lines & places to love',
     },
   ];
 
@@ -672,6 +793,13 @@ export const CurationView: React.FC<CurationViewProps> = ({
                 </span>
               )}
             </button>
+            {todayMood && (
+              <span
+                className="potion-wf-avatar-mood"
+                style={{ background: MOOD_HEX[todayMood.mood] }}
+                title={`Feeling ${todayMood.mood} today`}
+              />
+            )}
 
             <input
               ref={avatarFileRef}
@@ -724,10 +852,18 @@ export const CurationView: React.FC<CurationViewProps> = ({
           <input
             type="text"
             className="potion-wf-name-input"
-            value={profile.title ?? `${space.name.toLowerCase()} space`}
-            placeholder="your space name"
+            value={profile.title ?? `${space.name} Space`}
+            placeholder="Your space name"
             onChange={(e) => updateProfile({ title: e.target.value })}
           />
+          <div className="potion-wf-subtitle">
+            {today.toLocaleDateString('en-US', {
+              weekday: 'long',
+              month: 'long',
+              day: 'numeric',
+            })}
+            {todayMood ? ` · Feeling ${todayMood.mood}` : ''}
+          </div>
 
           {/* 3. Centered Search / Capture Pill ("What do you have in mind ?") */}
           <div className="potion-wf-search-wrap">
@@ -794,25 +930,25 @@ export const CurationView: React.FC<CurationViewProps> = ({
           {!openFolder ? (
             <>
               <div className="potion-wf-main-row">
-                {/* Left: Minimal Quick Links Card */}
+                {/* Left: Refined Frosted Quick Links Card */}
                 <aside className="potion-wf-quick-card">
-                  <div className="potion-wf-quick-title">quick links</div>
+                  <div className="potion-wf-quick-title">Quick links</div>
                   <nav className="potion-wf-quick-list" aria-label="Quick links">
                     <button
                       type="button"
                       className="potion-wf-qbtn"
                       onClick={() => onOpenDailyNote(todayIso)}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>journal</span>
+                      <BookOpenIcon size={14} />
+                      <span>Journal</span>
                     </button>
                     <button
                       type="button"
                       className="potion-wf-qbtn"
                       onClick={() => onNavigateView('tasks')}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>tasks</span>
+                      <CheckCircleIcon size={14} />
+                      <span>Tasks</span>
                       {todayTasks.length > 0 && (
                         <span className="potion-wf-qcount">{todayTasks.length}</span>
                       )}
@@ -822,8 +958,8 @@ export const CurationView: React.FC<CurationViewProps> = ({
                       className="potion-wf-qbtn"
                       onClick={() => onNavigateView('calendar')}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>calendar</span>
+                      <CalendarIcon size={14} />
+                      <span>Calendar</span>
                       {todayEventsCount > 0 && (
                         <span className="potion-wf-qcount">{todayEventsCount}</span>
                       )}
@@ -833,8 +969,8 @@ export const CurationView: React.FC<CurationViewProps> = ({
                       className="potion-wf-qbtn"
                       onClick={() => onNavigateView('tracker')}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>tracker</span>
+                      <TrackerIcon size={14} />
+                      <span>Tracker</span>
                       {activeMedia.length > 0 && (
                         <span className="potion-wf-qcount">{activeMedia.length}</span>
                       )}
@@ -844,36 +980,63 @@ export const CurationView: React.FC<CurationViewProps> = ({
                       className="potion-wf-qbtn"
                       onClick={() => onNavigateView('connections')}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>connections</span>
+                      <NetworkGraphIcon size={14} />
+                      <span>Connections</span>
                     </button>
                     <button
                       type="button"
                       className="potion-wf-qbtn"
                       onClick={() => onNavigateView('all-docs')}
                     >
-                      <span className="potion-wf-qchev">&gt;</span>
-                      <span>all docs</span>
+                      <GridIcon size={14} />
+                      <span>All Docs</span>
                     </button>
                   </nav>
+
+                  {/* Subtle 1-Tap Mood Check-In Footer inside Quick Links */}
+                  <div className="potion-wf-quick-mood">
+                    <span className="potion-wf-quick-mood-label">Today&apos;s mood</span>
+                    <div className="potion-wf-quick-mood-dots">
+                      {MOODS.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          title={m.label}
+                          className={`potion-hp-mood-dot${
+                            todayMood?.mood === m.id ? ' is-active' : ''
+                          }`}
+                          style={{ background: m.color, width: 13, height: 13 }}
+                          onClick={() => setMoodForToday(m.id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </aside>
 
-                {/* Right: Color-Coded Curation Folders */}
+                {/* Right: Sculpted 3D Glass Curation Folders with Custom Emblems */}
                 <section className="potion-wf-folders-grid" aria-label="Curation folders">
                   {folders.map((folder) => (
                     <button
                       key={folder.id}
                       type="button"
-                      className="potion-wf-folder-tile"
+                      className={`potion-cur-folder tone-${folder.tone}`}
                       onClick={() => setOpenFolder(folder.id)}
                     >
-                      <div className="potion-wf-folder-icon-wrap">
-                        <MinimalFolderGlyph color={folder.color} />
-                        {folder.count > 0 && (
-                          <span className="potion-wf-folder-badge">{folder.count}</span>
-                        )}
+                      <div className="potion-cur-folder-back" />
+                      <div className="potion-cur-folder-sheet">
+                        <span>{folder.preview}</span>
                       </div>
-                      <span className="potion-wf-folder-label">{folder.label}</span>
+                      <div className="potion-cur-folder-pocket">
+                        <div className="potion-cur-folder-emblem-wrap">
+                          <FolderEmblem id={folder.id} />
+                        </div>
+                        <div className="potion-cur-folder-meta">
+                          <div className="potion-cur-folder-name">{folder.label}</div>
+                          <div className="potion-cur-folder-count">
+                            {folder.count} {folder.count === 1 ? 'item' : 'items'}
+                          </div>
+                        </div>
+                      </div>
                     </button>
                   ))}
                 </section>
