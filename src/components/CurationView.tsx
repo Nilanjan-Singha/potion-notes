@@ -21,6 +21,7 @@ import type { PotionReminder } from './RemindersView';
 import type { CalendarEvent } from './CalendarView';
 import {
   BellIcon,
+  CalendarIcon,
   CheckCircleIcon,
   CloseIcon,
   FileTextIcon,
@@ -305,6 +306,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
   trackerItems,
   tasks,
   reminders,
+  events,
   availableNotes,
   onChangeCuration,
   onOpenNote,
@@ -334,6 +336,8 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const [customItemText, setCustomItemText] = useState('');
   const [customItemUrl, setCustomItemUrl] = useState('');
   const [customItemBusy, setCustomItemBusy] = useState(false);
+  const [editingSpotify, setEditingSpotify] = useState(false);
+  const [spotifyDraft, setSpotifyDraft] = useState(profile.playlistEmbedUrl || '');
 
   // Cover & Avatar popovers
   const [editingCover, setEditingCover] = useState(false);
@@ -433,6 +437,20 @@ export const CurationView: React.FC<CurationViewProps> = ({
         .slice(0, 4),
     [reminders, space.id]
   );
+
+  const upcomingEvents = useMemo(
+    () =>
+      events
+        .filter((e) => e.spaceId === space.id && e.date >= todayIso)
+        .sort((a, b) => (a.date !== b.date ? a.date.localeCompare(b.date) : a.startHour - b.startHour))
+        .slice(0, 4),
+    [events, space.id, todayIso]
+  );
+
+  const dashboardSpotifyEmbed = useMemo(() => {
+    const raw = profile.playlistEmbedUrl || playlists.find((p) => p.url?.includes('spotify.com'))?.url;
+    return raw ? toEmbedUrl(raw) : null;
+  }, [profile.playlistEmbedUrl, playlists]);
 
   const moodStrip = useMemo(() => {
     return Array.from({ length: 28 }, (_, i) => {
@@ -1101,9 +1119,9 @@ export const CurationView: React.FC<CurationViewProps> = ({
         <div className="potion-wf-stage">
           {!openFolder ? (
             <>
-              {/* Live Synced Overview Row: Tasks · Reminders · Watchlist */}
+              {/* Live Synced Overview 2-Column Grid: Tasks · Reminders · Calendar Events · Watchlist + Spotify Player */}
               <div className="potion-wf-widgets-row">
-                {/* Tasks Card */}
+                {/* 1. Tasks Card */}
                 <section className="potion-wf-widget">
                   <div className="potion-wf-widget-head">
                     <span className="potion-wf-widget-title">
@@ -1137,7 +1155,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </section>
 
-                {/* Reminders Card */}
+                {/* 2. Reminders Card */}
                 <section className="potion-wf-widget">
                   <div className="potion-wf-widget-head">
                     <span className="potion-wf-widget-title">
@@ -1175,7 +1193,60 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </section>
 
-                {/* Watchlist Card (Live from Media Tracker) */}
+                {/* 3. Calendar Events Card */}
+                <section className="potion-wf-widget">
+                  <div className="potion-wf-widget-head">
+                    <span className="potion-wf-widget-title">
+                      <CalendarIcon size={13} />
+                      Calendar Events
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      onClick={() => onNavigateView('calendar')}
+                    >
+                      Calendar
+                    </button>
+                  </div>
+                  {upcomingEvents.length === 0 ? (
+                    <div className="potion-wf-widget-empty">No upcoming events</div>
+                  ) : (
+                    <div className="potion-wf-widget-list">
+                      {upcomingEvents.map((ev) => {
+                        const whole = Math.floor(ev.startHour);
+                        const mins = Math.round((ev.startHour - whole) * 60);
+                        const ampm = whole >= 12 ? 'PM' : 'AM';
+                        const h12 = whole % 12 || 12;
+                        const timeLabel = `${h12}:${String(mins).padStart(2, '0')} ${ampm}`;
+                        const evColors: Record<string, string> = {
+                          orange: '#f97316',
+                          emerald: '#10b981',
+                          blue: '#3b82f6',
+                          violet: '#8b5cf6',
+                        };
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            className="potion-wf-ev-row"
+                            onClick={() => onNavigateView('calendar')}
+                          >
+                            <span
+                              className="potion-wf-ev-bar"
+                              style={{ background: evColors[ev.color] || '#3b82f6' }}
+                            />
+                            <span className="potion-wf-wtext">{ev.title}</span>
+                            <span className="potion-wf-wmeta">
+                              {ev.date === todayIso ? timeLabel : ev.date.slice(5)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+
+                {/* 4. Watchlist Card (Live from Media Tracker) */}
                 <section className="potion-wf-widget">
                   <div className="potion-wf-widget-head">
                     <span className="potion-wf-widget-title">
@@ -1212,6 +1283,89 @@ export const CurationView: React.FC<CurationViewProps> = ({
                           <span className="potion-wf-watch-name">{m.title}</span>
                         </button>
                       ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* 5. Spotify Player Card (Full-Width 2-Col Span) */}
+                <section className="potion-wf-spotify-card">
+                  <div className="potion-wf-spotify-head">
+                    <span className="potion-wf-spotify-brand">
+                      <span className="potion-wf-spotify-dot" />
+                      Spotify Player
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      onClick={() => {
+                        setSpotifyDraft(profile.playlistEmbedUrl || '');
+                        setEditingSpotify((v) => !v);
+                      }}
+                    >
+                      {editingSpotify ? 'Close' : dashboardSpotifyEmbed ? 'Change link' : '+ Connect link'}
+                    </button>
+                  </div>
+
+                  {editingSpotify && (
+                    <div className="potion-wf-spotify-form">
+                      <input
+                        type="url"
+                        autoFocus
+                        className="potion-curate-inline-input"
+                        placeholder="Paste Spotify playlist, album, or track URL…"
+                        value={spotifyDraft}
+                        onChange={(e) => setSpotifyDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            updateProfile({ playlistEmbedUrl: spotifyDraft.trim() || undefined });
+                            setEditingSpotify(false);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="potion-tasks-new-btn"
+                        style={{ height: 32, flexShrink: 0 }}
+                        onClick={() => {
+                          updateProfile({ playlistEmbedUrl: spotifyDraft.trim() || undefined });
+                          setEditingSpotify(false);
+                        }}
+                      >
+                        Save
+                      </button>
+                    </div>
+                  )}
+
+                  {dashboardSpotifyEmbed ? (
+                    <iframe
+                      src={dashboardSpotifyEmbed.src}
+                      title="Spotify Player"
+                      className="potion-wf-spotify-frame"
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="potion-wf-spotify-shell">
+                      <div className="potion-wf-spotify-art">
+                        <HeadphonesIcon size={20} />
+                      </div>
+                      <div className="potion-wf-spotify-info">
+                        <div className="potion-wf-spotify-track">Your Daily Soundtrack</div>
+                        <div className="potion-wf-spotify-sub">
+                          Paste any Spotify playlist, album, or track link to play here
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="potion-wf-spotify-play"
+                        title="Add Spotify playlist"
+                        onClick={() => {
+                          setSpotifyDraft(profile.playlistEmbedUrl || '');
+                          setEditingSpotify(true);
+                        }}
+                      >
+                        ▶
+                      </button>
                     </div>
                   )}
                 </section>
