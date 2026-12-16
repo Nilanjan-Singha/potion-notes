@@ -1536,6 +1536,19 @@ export const App: React.FC = () => {
             tasks={tasks}
             reminders={reminders}
             onChangeEvents={handleChangeCalendarEvents}
+            onToggleTask={(taskId) => {
+              handleChangeTasks(
+                tasks.map((t) =>
+                  t.id === taskId
+                    ? {
+                        ...t,
+                        column: t.column === 'done' ? 'todo' : 'done',
+                        progress: t.column === 'done' ? 0 : 100,
+                      }
+                    : t
+                )
+              );
+            }}
             onOpenEventNote={handleOpenEventNote}
             onNavigateView={(v) => setActiveView(v)}
             onOpenDailyNote={(dateIso) => {

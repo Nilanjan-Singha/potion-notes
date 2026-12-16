@@ -8259,3 +8259,499 @@ body {
   color: var(--danger);
   background: var(--bg-elevated);
 }
+
+/* ─── Calendar Full-Width Topbar & Right-Hand Sidebar ────────── */
+.potion-cal-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.potion-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.potion-cal-header-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.potion-cal-title-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  padding: 2px 4px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+  transition: background 130ms ease;
+}
+
+.potion-cal-title-select:hover {
+  background: var(--bg-surface);
+}
+
+.potion-cal-title-select.is-month {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.potion-cal-title-select.is-year {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.potion-cal-title-select option {
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.potion-cal-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.potion-cal-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.potion-cal-nav-arrow {
+  width: 26px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-cal-nav-arrow:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.potion-cal-today-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.potion-cal-today-btn:hover {
+  background: var(--bg-elevated);
+}
+
+.potion-cal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.potion-cal-right-panel {
+  width: 274px;
+  flex: 0 0 274px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  overflow-y: auto;
+  padding: 16px 16px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Mini Month Calendar */
+.potion-cal-mini-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.potion-cal-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.potion-cal-mini-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.potion-cal-mini-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.potion-cal-mini-nav button {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.potion-cal-mini-nav button:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.potion-cal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 4px;
+  text-align: center;
+}
+
+.potion-cal-mini-wd {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 4px;
+}
+
+.potion-cal-mini-day {
+  position: relative;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  border-radius: 50%;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin: 0 auto;
+  width: 28px;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.potion-cal-mini-day:hover {
+  background: var(--bg-surface);
+}
+
+.potion-cal-mini-day.is-out {
+  color: var(--text-muted);
+  opacity: 0.42;
+}
+
+.potion-cal-mini-day.is-today {
+  background: #e5484d;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.potion-cal-mini-day.is-selected {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+}
+
+.potion-cal-mini-dot {
+  position: absolute;
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.potion-cal-mini-day.is-today .potion-cal-mini-dot {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* Right Sidebar Sections */
+.potion-cal-side-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.potion-cal-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.potion-cal-seeall {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+
+.potion-cal-seeall:hover {
+  color: var(--text-primary);
+}
+
+.potion-cal-side-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+/* Up Next Tinted Card */
+.potion-cal-upnext-card {
+  width: 100%;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(59, 130, 246, 0.12);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 130ms ease, background 130ms ease;
+}
+
+.potion-cal-upnext-card.color-emerald {
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.potion-cal-upnext-card.color-orange {
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.potion-cal-upnext-card.color-violet {
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.potion-cal-upnext-card:hover {
+  transform: translateY(-1px);
+}
+
+.potion-cal-upnext-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #3b82f6;
+}
+
+.potion-cal-upnext-card.color-emerald .potion-cal-upnext-badge {
+  color: #10b981;
+}
+
+.potion-cal-upnext-card.color-orange .potion-cal-upnext-badge {
+  color: #f97316;
+}
+
+.potion-cal-upnext-card.color-violet .potion-cal-upnext-badge {
+  color: #8b5cf6;
+}
+
+.potion-cal-upnext-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.potion-cal-upnext-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Today Vertical-Bar Events */
+.potion-cal-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.potion-cal-today-item {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.potion-cal-today-item:hover {
+  background: var(--bg-surface);
+}
+
+.potion-cal-today-bar {
+  width: 3px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+.potion-cal-today-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-cal-today-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-cal-today-time {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Right Sidebar Synced Tasks */
+.potion-cal-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.potion-cal-task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 4px 4px;
+  border-radius: 8px;
+  transition: background 120ms ease;
+}
+
+.potion-cal-task-item:hover {
+  background: var(--bg-surface);
+}
+
+.potion-cal-task-chk {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.potion-cal-task-chk:hover {
+  border-color: var(--text-primary);
+}
+
+.potion-cal-task-chk.is-overdue {
+  border-color: rgba(229, 72, 77, 0.78);
+}
+
+.potion-cal-task-body {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.potion-cal-task-title {
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-cal-task-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.potion-cal-task-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-cal-task-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.potion-cal-task-pill {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.potion-cal-task-pill.is-overdue {
+  background: rgba(229, 72, 77, 0.14);
+  color: #e5484d;
+}
