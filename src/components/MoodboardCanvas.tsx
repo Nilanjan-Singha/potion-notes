@@ -81,8 +81,25 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
   const [dragActive, setDragActive] = useState(false);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [colCount, setColCount] = useState(4);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const masonryWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = masonryWrapRef.current;
+    if (!el) return;
+    const updateCols = () => {
+      const w = el.clientWidth;
+      if (w <= 0) return;
+      const next = Math.max(1, Math.min(5, Math.floor((w + 16) / 266)));
+      setColCount(next);
+    };
+    updateCols();
+    const ro = new ResizeObserver(updateCols);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cards.length > 0]);
 
   useEffect(() => {
     setTitleDraft(tab.name);
@@ -469,8 +486,12 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
             </div>
           </div>
         ) : (
-          <div className="potion-mb-masonry">
-            {visibleCards.map((card) => {
+          <div ref={masonryWrapRef} className="potion-mb-masonry">
+            {Array.from({ length: colCount }, (_, colIdx) => {
+              const colCards = visibleCards.filter((_, idx) => idx % colCount === colIdx);
+              return (
+                <div key={colIdx} className="potion-mb-col">
+                  {colCards.map((card) => {
               const cardDragProps = {
                 draggable: true,
                 onDragStart: () => setDragCardId(card.id),
@@ -635,6 +656,9 @@ export const MoodboardCanvas: React.FC<MoodboardCanvasProps> = ({
                       <span>{card.siteName || card.author || card.url}</span>
                     </div>
                   </a>
+                </div>
+              );
+            })}
                 </div>
               );
             })}
