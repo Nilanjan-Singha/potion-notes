@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import type { PotionSpace } from '../types';
-import type { PotionTask, TaskCardTint } from './TasksView';
+import type { PotionTask } from './TasksView';
 import type { PotionReminder } from './RemindersView';
-import { BellIcon, CheckCircleIcon, CloseIcon, FileTextIcon, PlusIcon } from './Icons';
+import { BellIcon, CloseIcon, FileTextIcon, PlusIcon } from './Icons';
 
 export type CalendarColor = 'orange' | 'emerald' | 'blue' | 'violet';
 
@@ -11,10 +11,12 @@ export interface CalendarEvent {
   spaceId: string;
   title: string;
   date: string; // YYYY-MM-DD
-  startHour: number; // 7..22
-  durationHours: number; // 1..4
+  startHour: number; // 7..22 (supports .5 increments)
+  durationHours: number; // 0.5..4
   color: CalendarColor;
   category: string;
+  location?: string;
+  notes?: string;
   linkedNotePath?: string;
 }
 
@@ -44,14 +46,14 @@ const COLOR_HEX: Record<CalendarColor, string> = {
   violet: '#8b5cf6',
 };
 
-const TINT_HEX: Record<TaskCardTint, string> = {
-  blue: '#3b82f6',
-  emerald: '#10b981',
-  amber: '#f59e0b',
-  violet: '#8b5cf6',
-  rose: '#f43f5e',
-  cyan: '#06b6d4',
-};
+const DURATION_OPTIONS = [
+  { value: 0.5, label: '30m' },
+  { value: 1, label: '1h' },
+  { value: 1.5, label: '1.5h' },
+  { value: 2, label: '2h' },
+  { value: 3, label: '3h' },
+  { value: 4, label: '4h' },
+];
 
 const MONTHS = [
   'January',
@@ -101,19 +103,12 @@ function formatHour(h: number): string {
 }
 
 function formatHourFull(h: number): string {
-  if (h === 12) return '12:00 PM';
-  if (h > 12) return `${h - 12}:00 PM`;
-  return `${h}:00 AM`;
-}
-
-function formatTime12h(hhmm?: string): string {
-  if (!hhmm) return '';
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return hhmm;
-  let h = Number(m[1]);
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return `${h}:${m[2]} ${ampm}`;
+  const whole = Math.floor(h);
+  const mins = Math.round((h - whole) * 60);
+  const mm = String(mins).padStart(2, '0');
+  const ampm = whole >= 12 ? 'PM' : 'AM';
+  const h12 = whole % 12 || 12;
+  return `${h12}:${mm} ${ampm}`;
 }
 
 function parseTimeToHourFloat(timeStr: string): number | null {
@@ -123,44 +118,11 @@ function parseTimeToHourFloat(timeStr: string): number | null {
   return hh + (Number.isNaN(mm) ? 0 : mm / 60);
 }
 
-function formatCompactTaskDue(task: PotionTask, now: Date): { label: string; overdue: boolean } | null {
-  if (!task.dueDate) return null;
-  const due = parseIsoDate(task.dueDate);
-  if (!due) return null;
-  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.round((due.getTime() - today0.getTime()) / 86_400_000);
-  if (diffDays < 0) {
-    return { label: diffDays === -1 ? 'yesterday' : `${Math.abs(diffDays)}d ago`, overdue: true };
-  }
-  if (diffDays === 0) return { label: 'Today', overdue: false };
-  if (diffDays === 1) {
-    const end = new Date(due);
-    if (task.dueTime) {
-      const [hh, mm] = task.dueTime.split(':').map(Number);
-      end.setHours(hh || 9, mm || 0, 0, 0);
-    } else {
-      end.setHours(12, 0, 0, 0);
-    }
-    const hrs = Math.max(1, Math.round((end.getTime() - now.getTime()) / 3_600_000));
-    const d = Math.floor(hrs / 24);
-    const h = hrs % 24;
-    return { label: d >= 1 && h > 0 ? `${d}d ${h}h` : `${Math.max(1, d)}d`, overdue: false };
-  }
-  if (diffDays <= 7) {
-    const wd = due.toLocaleDateString('en-US', { weekday: 'short' });
-    return { label: `${wd} · ${diffDays}d`, overdue: false };
-  }
-  const mon = due.toLocaleDateString('en-US', { month: 'short' });
-  return { label: `${due.getDate()} ${mon}`, overdue: false };
-}
-
 export const CalendarView: React.FC<CalendarViewProps> = ({
   space,
   events,
-  tasks,
   reminders,
   onChangeEvents,
-  onToggleTask,
   onOpenDailyNote,
   onOpenEventNote,
   onNavigateView,
@@ -176,6 +138,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [draftTitle, setDraftTitle] = useState('');
   const [draftDuration, setDraftDuration] = useState(1);
   const [draftCategory, setDraftCategory] = useState('work');
+  const [draftLocation, setDraftLocation] = useState('');
+  const [draftNotes, setDraftNotes] = useState('');
 
   const monday = useMemo(() => getMondayOfWeek(anchorDate), [anchorDate]);
   const weekDays = useMemo(
@@ -200,26 +164,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     [events, space.id]
   );
 
-  const spaceOpenTasks = useMemo(
-    () =>
-      tasks
-        .filter((t) => t.spaceId === space.id && t.column !== 'done')
-        .sort((a, b) => {
-          if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) {
-            return a.dueDate.localeCompare(b.dueDate);
-          }
-          if (a.dueDate && !b.dueDate) return -1;
-          if (!a.dueDate && b.dueDate) return 1;
-          return a.createdAt - b.createdAt;
-        }),
-    [tasks, space.id]
-  );
-
-  const spaceTasksWithDue = useMemo(
-    () => tasks.filter((t) => t.spaceId === space.id && Boolean(t.dueDate)),
-    [tasks, space.id]
-  );
-
   const spaceRemindersWithDate = useMemo(
     () => reminders.filter((r) => r.spaceId === space.id && Boolean(r.dueDate) && !r.done),
     [reminders, space.id]
@@ -228,19 +172,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const busyDates = useMemo(() => {
     const s = new Set<string>();
     for (const ev of spaceEvents) s.add(ev.date);
-    for (const t of spaceTasksWithDue) if (t.dueDate && t.column !== 'done') s.add(t.dueDate);
     for (const r of spaceRemindersWithDate) s.add(r.dueDate);
     return s;
-  }, [spaceEvents, spaceTasksWithDue, spaceRemindersWithDate]);
+  }, [spaceEvents, spaceRemindersWithDate]);
 
   const hasAnyAllDay = useMemo(() => {
     const isos = new Set(visibleDays.map((w) => w.iso));
-    const hasTask = spaceTasksWithDue.some((t) => t.dueDate && isos.has(t.dueDate));
-    const hasAllDayRem = spaceRemindersWithDate.some(
-      (r) => isos.has(r.dueDate) && !r.dueTime
-    );
-    return hasTask || hasAllDayRem;
-  }, [visibleDays, spaceTasksWithDue, spaceRemindersWithDate]);
+    return spaceRemindersWithDate.some((r) => isos.has(r.dueDate) && !r.dueTime);
+  }, [visibleDays, spaceRemindersWithDate]);
 
   // Mini month calendar cells (42 cells = 6 weeks starting Monday)
   const miniCells = useMemo(() => {
@@ -283,6 +222,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setMiniMonthDate(new Date(next.getFullYear(), next.getMonth(), 1));
   };
 
+  const openNewEventModal = (date: string, hour: number) => {
+    setDraftSlot({ date, hour });
+    setDraftTitle('');
+    setDraftDuration(1);
+    setDraftLocation('');
+    setDraftNotes('');
+  };
+
   const handleCreateEvent = (e: React.FormEvent) => {
     e.preventDefault();
     const title = draftTitle.trim();
@@ -297,10 +244,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       durationHours: draftDuration,
       color: cat.color,
       category: cat.id,
+      location: draftLocation.trim() || undefined,
+      notes: draftNotes.trim() || undefined,
     };
     onChangeEvents([...events, newEv]);
     setDraftTitle('');
     setDraftDuration(1);
+    setDraftLocation('');
+    setDraftNotes('');
     setDraftSlot(null);
   };
 
@@ -405,15 +356,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             >
               Week
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={false}
-              className="potion-tasks-seg-btn"
-              onClick={() => onNavigateView('tasks')}
-            >
-              Tasks
-            </button>
           </div>
 
           <div className="potion-cal-nav-group">
@@ -449,7 +391,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <button
             type="button"
             className="potion-tasks-new-btn"
-            onClick={() => setDraftSlot({ date: selectedIso, hour: 10 })}
+            onClick={() => openNewEventModal(selectedIso, 10)}
           >
             <PlusIcon size={13} />
             <span>New</span>
@@ -489,7 +431,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             })}
           </div>
 
-          {/* All-Day Synced Tasks & Untimed Reminders Row */}
+          {/* All-Day Synced Untimed Reminders Row */}
           {hasAnyAllDay && (
             <div
               className="potion-cal-allday-row"
@@ -501,24 +443,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             >
               <div className="potion-cal-allday-label">all-day</div>
               {visibleDays.map((day) => {
-                const dayTasks = spaceTasksWithDue.filter((t) => t.dueDate === day.iso);
                 const dayAllDayRems = spaceRemindersWithDate.filter(
                   (r) => r.dueDate === day.iso && !r.dueTime
                 );
                 return (
                   <div key={day.iso} className="potion-cal-allday-cell">
-                    {dayTasks.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        className={`potion-cal-sync-chip is-task${t.column === 'done' ? ' is-done' : ''}`}
-                        title={`Task: ${t.title} (click to open Tasks)`}
-                        onClick={() => onNavigateView('tasks')}
-                      >
-                        <CheckCircleIcon size={11} />
-                        <span>{t.title}</span>
-                      </button>
-                    ))}
                     {dayAllDayRems.map((r) => (
                       <button
                         key={r.id}
@@ -567,10 +496,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <div
                         key={h}
                         className="potion-cal-slot"
-                        onClick={() => {
-                          setDraftSlot({ date: day.iso, hour: h });
-                          setDraftTitle('');
-                        }}
+                        onClick={() => openNewEventModal(day.iso, h)}
                       />
                     ))}
 
@@ -615,6 +541,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           </div>
                           <span className="potion-cal-event-time">
                             {formatHourFull(ev.startHour)}
+                            {ev.location ? ` · ${ev.location}` : ''}
                           </span>
                         </div>
                       );
@@ -734,7 +661,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <div className="potion-cal-upnext-title">{upNext.event.title}</div>
                 <div className="potion-cal-upnext-meta">
                   {formatHourFull(upNext.event.startHour)} ·{' '}
-                  {CATEGORIES.find((c) => c.id === upNext.event.category)?.label || 'Event'}
+                  {upNext.event.location ||
+                    CATEGORIES.find((c) => c.id === upNext.event.category)?.label ||
+                    'Event'}
                 </div>
               </button>
             ) : (
@@ -766,6 +695,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       <div className="potion-cal-today-title">{ev.title}</div>
                       <div className="potion-cal-today-time">
                         {formatHourFull(ev.startHour)} – {formatHourFull(ev.startHour + ev.durationHours)}
+                        {ev.location ? ` · ${ev.location}` : ''}
                       </div>
                     </div>
                   </button>
@@ -773,103 +703,67 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </div>
             )}
           </div>
-
-          {/* 4. Synced Tasks List */}
-          <div className="potion-cal-side-sec">
-            <div className="potion-cal-side-head">
-              <span>Tasks</span>
-              <button
-                type="button"
-                className="potion-cal-seeall"
-                onClick={() => onNavigateView('tasks')}
-              >
-                See all
-              </button>
-            </div>
-            {spaceOpenTasks.length === 0 ? (
-              <div className="potion-cal-side-empty">No open tasks</div>
-            ) : (
-              <div className="potion-cal-tasks-list">
-                {spaceOpenTasks.slice(0, 6).map((t) => {
-                  const due = formatCompactTaskDue(t, now);
-                  return (
-                    <div key={t.id} className="potion-cal-task-item">
-                      <button
-                        type="button"
-                        className={`potion-cal-task-chk${due?.overdue ? ' is-overdue' : ''}`}
-                        aria-label={`Complete "${t.title}"`}
-                        onClick={() => {
-                          if (onToggleTask) onToggleTask(t.id);
-                          else onNavigateView('tasks');
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="potion-cal-task-body"
-                        onClick={() => onNavigateView('tasks')}
-                      >
-                        <div className="potion-cal-task-title">{t.title}</div>
-                        {(t.category || t.dueTime) && (
-                          <div className="potion-cal-task-sub">
-                            {t.category && (
-                              <span className="potion-cal-task-cat">
-                                <span
-                                  className="potion-cal-task-dot"
-                                  style={{ background: TINT_HEX[t.tint] }}
-                                />
-                                {t.category}
-                              </span>
-                            )}
-                            {t.dueTime && <span>{formatTime12h(t.dueTime)}</span>}
-                          </div>
-                        )}
-                      </button>
-                      {due && (
-                        <span className={`potion-cal-task-pill${due.overdue ? ' is-overdue' : ''}`}>
-                          {due.label}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </aside>
       </div>
 
-      {/* Create Event Modal */}
+      {/* Upgraded Create Event Modal */}
       {draftSlot && (
         <div className="potion-modal-backdrop" onClick={() => setDraftSlot(null)}>
-          <div className="potion-cal-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="potion-cal-modal-header">
-              <h3>New Event</h3>
-              <button
-                type="button"
-                className="potion-icon-btn"
-                onClick={() => setDraftSlot(null)}
-              >
-                <CloseIcon size={12} />
-              </button>
-            </div>
-            <form onSubmit={handleCreateEvent} className="potion-cal-form">
-              <label className="potion-field">
-                <span>Title</span>
+          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
+            <form onSubmit={handleCreateEvent} className="potion-ev-form">
+              {/* Top Title Row with live category color dot */}
+              <div className="potion-ev-head">
+                <span
+                  className="potion-ev-dot"
+                  style={{
+                    background:
+                      CATEGORIES.find((c) => c.id === draftCategory)?.hex || '#f97316',
+                  }}
+                />
                 <input
                   type="text"
                   autoFocus
                   required
-                  placeholder="e.g. Calculus Lecture"
+                  className="potion-ev-title-input"
+                  placeholder="Event title…"
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
                 />
-              </label>
+                <button
+                  type="button"
+                  className="potion-icon-btn"
+                  aria-label="Close"
+                  onClick={() => setDraftSlot(null)}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
 
-              <div className="potion-field-row">
-                <label className="potion-field">
-                  <span>Date</span>
+              {/* Calendar / Category Pills */}
+              <div className="potion-ev-section">
+                <span className="potion-ev-label">Calendar</span>
+                <div className="potion-ev-cat-pills">
+                  {CATEGORIES.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`potion-ev-cat-pill${draftCategory === c.id ? ' is-active' : ''}`}
+                      onClick={() => setDraftCategory(c.id)}
+                    >
+                      <span className="potion-ev-cat-dot" style={{ background: c.hex }} />
+                      <span>{c.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Date & Start Time */}
+              <div className="potion-ev-row-2">
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Date</span>
                   <input
                     type="date"
+                    className="potion-ev-input"
                     value={draftSlot.date}
                     onChange={(e) =>
                       setDraftSlot((prev) => (prev ? { ...prev, date: e.target.value } : prev))
@@ -877,9 +771,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   />
                 </label>
 
-                <label className="potion-field">
-                  <span>Start Time</span>
+                <label className="potion-ev-field">
+                  <span className="potion-ev-label">Start time</span>
                   <select
+                    className="potion-ev-input"
                     value={draftSlot.hour}
                     onChange={(e) =>
                       setDraftSlot((prev) =>
@@ -887,7 +782,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       )
                     }
                   >
-                    {HOURS.map((h) => (
+                    {HOURS.flatMap((h) => [h, h + 0.5]).map((h) => (
                       <option key={h} value={h}>
                         {formatHourFull(h)}
                       </option>
@@ -896,45 +791,66 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 </label>
               </div>
 
-              <div className="potion-field-row">
-                <label className="potion-field">
-                  <span>Duration</span>
-                  <select
-                    value={draftDuration}
-                    onChange={(e) => setDraftDuration(Number(e.target.value))}
-                  >
-                    <option value={1}>1 hour</option>
-                    <option value={2}>2 hours</option>
-                    <option value={3}>3 hours</option>
-                    <option value={4}>4 hours</option>
-                  </select>
-                </label>
-
-                <label className="potion-field">
-                  <span>Calendar</span>
-                  <select
-                    value={draftCategory}
-                    onChange={(e) => setDraftCategory(e.target.value)}
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {/* Duration Pills */}
+              <div className="potion-ev-section">
+                <div className="potion-ev-label-row">
+                  <span className="potion-ev-label">Duration</span>
+                  <span className="potion-ev-range-preview">
+                    {formatHourFull(draftSlot.hour)} – {formatHourFull(draftSlot.hour + draftDuration)}
+                  </span>
+                </div>
+                <div className="potion-ev-dur-pills">
+                  {DURATION_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`potion-ev-dur-pill${draftDuration === opt.value ? ' is-active' : ''}`}
+                      onClick={() => setDraftDuration(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="potion-cal-modal-actions">
+              {/* Location & Notes */}
+              <label className="potion-ev-field">
+                <span className="potion-ev-label">Location or room (optional)</span>
+                <input
+                  type="text"
+                  className="potion-ev-input"
+                  placeholder="e.g. Room C4, Lab 2.14, Zoom"
+                  value={draftLocation}
+                  onChange={(e) => setDraftLocation(e.target.value)}
+                />
+              </label>
+
+              <label className="potion-ev-field">
+                <span className="potion-ev-label">Notes (optional)</span>
+                <textarea
+                  rows={2}
+                  className="potion-ev-textarea"
+                  placeholder="Agenda, links, or reminders…"
+                  value={draftNotes}
+                  onChange={(e) => setDraftNotes(e.target.value)}
+                />
+              </label>
+
+              {/* Footer Actions */}
+              <div className="potion-ev-footer">
                 <button
                   type="button"
-                  className="potion-btn"
+                  className="potion-ev-cancel"
                   onClick={() => setDraftSlot(null)}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="potion-btn potion-btn-primary">
-                  Save Event
+                <button
+                  type="submit"
+                  className="potion-tasks-new-btn"
+                  disabled={!draftTitle.trim()}
+                >
+                  Create Event
                 </button>
               </div>
             </form>

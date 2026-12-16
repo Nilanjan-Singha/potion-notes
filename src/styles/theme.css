@@ -8755,3 +8755,239 @@ body {
   background: rgba(229, 72, 77, 0.14);
   color: #e5484d;
 }
+
+/* ─── Upgraded Add Calendar Event Modal ──────────────────────── */
+.potion-ev-modal {
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  border-radius: 18px;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(28px) saturate(175%);
+  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.potion-ev-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 18px 20px 18px;
+}
+
+.potion-ev-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-ev-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 140ms ease;
+}
+
+.potion-ev-title-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  outline: none;
+}
+
+.potion-ev-title-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.potion-ev-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.potion-ev-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.potion-ev-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.potion-ev-range-preview {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.potion-ev-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.potion-ev-cat-pill {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.potion-ev-cat-pill:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.potion-ev-cat-pill.is-active {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.potion-ev-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.potion-ev-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.potion-ev-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.potion-ev-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.potion-ev-input:focus {
+  border-color: var(--text-muted);
+}
+
+.potion-ev-input option {
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+}
+
+.potion-ev-dur-pills {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.potion-ev-dur-pill {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.potion-ev-dur-pill:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.potion-ev-dur-pill.is-active {
+  background: var(--text-primary);
+  color: var(--bg-canvas);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.potion-ev-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.potion-ev-textarea:focus {
+  border-color: var(--text-muted);
+}
+
+.potion-ev-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.potion-ev-cancel {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.potion-ev-cancel:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
