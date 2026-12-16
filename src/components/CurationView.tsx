@@ -338,6 +338,8 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const [customItemBusy, setCustomItemBusy] = useState(false);
   const [editingSpotify, setEditingSpotify] = useState(false);
   const [spotifyDraft, setSpotifyDraft] = useState(profile.playlistEmbedUrl || '');
+  const [spotifyBusy, setSpotifyBusy] = useState(false);
+  const [spotifyPlaying, setSpotifyPlaying] = useState(false);
 
   // Cover & Avatar popovers
   const [editingCover, setEditingCover] = useState(false);
@@ -451,6 +453,43 @@ export const CurationView: React.FC<CurationViewProps> = ({
     const raw = profile.playlistEmbedUrl || playlists.find((p) => p.url?.includes('spotify.com'))?.url;
     return raw ? toEmbedUrl(raw) : null;
   }, [profile.playlistEmbedUrl, playlists]);
+
+  const handleSaveSpotifyUrl = async () => {
+    const clean = spotifyDraft.trim();
+    if (!clean) {
+      updateProfile({
+        playlistEmbedUrl: undefined,
+        playlistTitle: undefined,
+        playlistArtist: undefined,
+        playlistCover: undefined,
+      });
+      setSpotifyPlaying(false);
+      setEditingSpotify(false);
+      return;
+    }
+    setSpotifyBusy(true);
+    let title = profile.playlistTitle;
+    let artist = profile.playlistArtist;
+    let cover = profile.playlistCover;
+    try {
+      const meta = await onFetchMetadata(clean);
+      if (meta.title) title = meta.title.replace(/\s*[-–|]\s*(Spotify|YouTube).*$/i, '').trim();
+      if (meta.author) artist = meta.author;
+      else if (meta.siteName) artist = meta.siteName;
+      if (meta.image) cover = meta.image;
+    } catch {
+      // keep fallback
+    } finally {
+      setSpotifyBusy(false);
+    }
+    updateProfile({
+      playlistEmbedUrl: clean,
+      playlistTitle: title || 'Saved Track',
+      playlistArtist: artist || 'Spotify',
+      playlistCover: cover,
+    });
+    setEditingSpotify(false);
+  };
 
   const moodStrip = useMemo(() => {
     return Array.from({ length: 28 }, (_, i) => {
@@ -1287,23 +1326,84 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </section>
 
-                {/* 5. Spotify Player Card (Full-Width 2-Col Span) */}
-                <section className="potion-wf-spotify-card">
-                  <div className="potion-wf-spotify-head">
-                    <span className="potion-wf-spotify-brand">
-                      <span className="potion-wf-spotify-dot" />
-                      Spotify Player
-                    </span>
-                    <button
-                      type="button"
-                      className="potion-cal-seeall"
-                      onClick={() => {
+                {/* 5. Sleek Spotify Mini-Player Bar (Full-Width 2-Col Span — no devices/heart icons) */}
+                <section className="potion-wf-miniplayer-wrap">
+                  <div
+                    className={`potion-wf-miniplayer${spotifyPlaying ? ' is-playing' : ''}`}
+                    onClick={() => {
+                      if (!dashboardSpotifyEmbed) {
+                        setSpotifyDraft(profile.playlistEmbedUrl || '');
+                        setEditingSpotify((v) => !v);
+                      }
+                    }}
+                  >
+                    <div className="potion-wf-mp-art">
+                      {profile.playlistCover || playlists[0]?.coverUrl ? (
+                        <img
+                          src={profile.playlistCover || playlists[0]?.coverUrl}
+                          alt={profile.playlistTitle || 'Cover'}
+                        />
+                      ) : (
+                        <HeadphonesIcon size={18} />
+                      )}
+                    </div>
+
+                    <div
+                      className="potion-wf-mp-info"
+                      title="Click to change Spotify / YouTube link"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setSpotifyDraft(profile.playlistEmbedUrl || '');
                         setEditingSpotify((v) => !v);
                       }}
                     >
-                      {editingSpotify ? 'Close' : dashboardSpotifyEmbed ? 'Change link' : '+ Connect link'}
+                      <div className="potion-wf-mp-title">
+                        {profile.playlistTitle || playlists[0]?.title || 'Add a track or playlist'}
+                      </div>
+                      <div className="potion-wf-mp-artist">
+                        {profile.playlistArtist ||
+                          playlists[0]?.vibe ||
+                          'Click to paste a Spotify or YouTube link'}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="potion-wf-mp-playbtn"
+                      aria-label={spotifyPlaying ? 'Pause' : 'Play'}
+                      title={
+                        dashboardSpotifyEmbed
+                          ? spotifyPlaying
+                            ? 'Hide player'
+                            : 'Play'
+                          : 'Set Spotify / YouTube link'
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dashboardSpotifyEmbed) {
+                          setSpotifyDraft(profile.playlistEmbedUrl || '');
+                          setEditingSpotify(true);
+                        } else {
+                          setSpotifyPlaying((v) => !v);
+                        }
+                      }}
+                    >
+                      {spotifyPlaying ? (
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <rect x="3" y="2" width="3.5" height="12" rx="1" />
+                          <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <path d="M4 2.4a.8.8 0 0 1 1.22-.68l8.6 5.6a.8.8 0 0 1 0 1.36l-8.6 5.6A.8.8 0 0 1 4 13.6V2.4Z" />
+                        </svg>
+                      )}
                     </button>
+
+                    {/* Razor-thin bottom progress line */}
+                    <div className="potion-wf-mp-progress">
+                      <div className="potion-wf-mp-progress-fill" />
+                    </div>
                   </div>
 
                   {editingSpotify && (
@@ -1312,61 +1412,33 @@ export const CurationView: React.FC<CurationViewProps> = ({
                         type="url"
                         autoFocus
                         className="potion-curate-inline-input"
-                        placeholder="Paste Spotify playlist, album, or track URL…"
+                        placeholder="Paste Spotify or YouTube track/playlist URL…"
                         value={spotifyDraft}
                         onChange={(e) => setSpotifyDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            updateProfile({ playlistEmbedUrl: spotifyDraft.trim() || undefined });
-                            setEditingSpotify(false);
-                          }
+                          if (e.key === 'Enter') void handleSaveSpotifyUrl();
+                          if (e.key === 'Escape') setEditingSpotify(false);
                         }}
                       />
                       <button
                         type="button"
                         className="potion-tasks-new-btn"
                         style={{ height: 32, flexShrink: 0 }}
-                        onClick={() => {
-                          updateProfile({ playlistEmbedUrl: spotifyDraft.trim() || undefined });
-                          setEditingSpotify(false);
-                        }}
+                        disabled={spotifyBusy}
+                        onClick={() => void handleSaveSpotifyUrl()}
                       >
-                        Save
+                        {spotifyBusy ? '…' : 'Save'}
                       </button>
                     </div>
                   )}
 
-                  {dashboardSpotifyEmbed ? (
+                  {spotifyPlaying && dashboardSpotifyEmbed && (
                     <iframe
                       src={dashboardSpotifyEmbed.src}
                       title="Spotify Player"
                       className="potion-wf-spotify-frame"
                       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                      loading="lazy"
                     />
-                  ) : (
-                    <div className="potion-wf-spotify-shell">
-                      <div className="potion-wf-spotify-art">
-                        <HeadphonesIcon size={20} />
-                      </div>
-                      <div className="potion-wf-spotify-info">
-                        <div className="potion-wf-spotify-track">Your Daily Soundtrack</div>
-                        <div className="potion-wf-spotify-sub">
-                          Paste any Spotify playlist, album, or track link to play here
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="potion-wf-spotify-play"
-                        title="Add Spotify playlist"
-                        onClick={() => {
-                          setSpotifyDraft(profile.playlistEmbedUrl || '');
-                          setEditingSpotify(true);
-                        }}
-                      >
-                        ▶
-                      </button>
-                    </div>
                   )}
                 </section>
               </div>

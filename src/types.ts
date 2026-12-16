@@ -201,6 +201,9 @@ export interface CurationProfile {
   quote?: string;
   sectionTitle?: string;
   playlistEmbedUrl?: string;
+  playlistTitle?: string;
+  playlistArtist?: string;
+  playlistCover?: string;
   sidePhotoUrl?: string;
 }
 
