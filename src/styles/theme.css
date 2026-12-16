@@ -5432,29 +5432,30 @@ html, body, #root {
   transform: translateY(-2px);
 }
 
-/* ─── Obsidian-Style Multi-Section Settings Modal ────────────── */
+/* ─── Minimal Linear/macOS-Style Settings Modal ──────────────── */
 .potion-settings-modal {
   width: 100%;
-  max-width: 860px;
-  height: min(620px, 84vh);
+  max-width: 780px;
+  height: min(560px, 82vh);
   display: flex;
   border-radius: var(--radius-xl);
   background: var(--bg-modal);
-  backdrop-filter: blur(var(--blur-modal)) saturate(170%);
+  backdrop-filter: blur(var(--blur-modal)) saturate(150%);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-glass);
   overflow: hidden;
-  animation: potionSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: potionSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .potion-settings-nav {
-  width: 215px;
-  padding: 18px 10px;
+  width: 178px;
+  padding: 16px 10px 14px;
   border-right: 1px solid var(--border-subtle);
   background: var(--bg-sidebar);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
   overflow-y: auto;
   flex-shrink: 0;
 }
@@ -5465,13 +5466,13 @@ html, body, #root {
   gap: 2px;
 }
 
-.potion-settings-nav-heading {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
-  padding: 0 10px 6px;
+.potion-settings-nav-foot {
+  padding: 10px 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-faint);
+  cursor: default;
+  user-select: none;
 }
 
 .potion-settings-nav-item {
@@ -5509,37 +5510,51 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px 12px;
+  padding: 15px 22px 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .potion-settings-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .potion-settings-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 24px 28px;
+  padding: 16px 22px 24px;
 }
 
 .potion-settings-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
+}
+
+.potion-setting-section-label {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  margin-bottom: -4px;
 }
 
 .potion-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding-bottom: 14px;
+  gap: 16px;
+  padding-bottom: 13px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-setting-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .potion-setting-row.is-stacked {
@@ -5549,7 +5564,7 @@ html, body, #root {
 }
 
 .potion-setting-row.is-compact {
-  padding-bottom: 10px;
+  padding-bottom: 9px;
 }
 
 .potion-setting-info {
@@ -5560,18 +5575,63 @@ html, body, #root {
 }
 
 .potion-setting-name {
-  font-size: 13.2px;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-primary);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
-.potion-setting-desc {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
+.potion-setting-tip {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  flex-shrink: 0;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.potion-setting-tip:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.potion-setting-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%) translateY(3px);
+  width: max-content;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.4;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 60;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+  transition: opacity 110ms ease, transform 110ms ease;
+}
+
+.potion-setting-tip:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .potion-segmented {
