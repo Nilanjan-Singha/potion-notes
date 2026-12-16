@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { formatClock, type FocusTimerState } from '../hooks/useFocusTimer';
 import { isPermanentJournalFolder } from '../utils/dailyJournal';
 import type {
+  DashboardMusicPlayer,
   PotionSpace,
   SearchResult,
   VaultFileNode,
@@ -22,6 +23,7 @@ import {
   FocusTimerIcon,
   FolderIcon,
   GridIcon,
+  HeadphonesIcon,
   HelpCircleIcon,
   NetworkGraphIcon,
   PlusIcon,
@@ -49,6 +51,7 @@ interface SidebarProps {
   archivedCount: number;
   deletedCount: number;
   focusTimer: FocusTimerState;
+  musicPlayer: DashboardMusicPlayer;
   searchOpen: boolean;
   searchQuery: string;
   caseSensitive: boolean;
@@ -107,6 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   archivedCount,
   deletedCount,
   focusTimer,
+  musicPlayer,
   searchOpen,
   searchQuery,
   caseSensitive,
@@ -708,6 +712,96 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Single-Line Mini Music Player Card above Settings when switched away from Dashboard */}
+      {musicPlayer.engaged && activeView !== 'curation' && (
+        <div
+          className="potion-mini-music-card"
+          onClick={() => onSelectView('curation')}
+          title="Return to Dashboard music player"
+        >
+          <div className="potion-mini-music-art">
+            {musicPlayer.coverUrl ? (
+              <img src={musicPlayer.coverUrl} alt={musicPlayer.title} />
+            ) : (
+              <HeadphonesIcon size={13} />
+            )}
+          </div>
+          <div className="potion-mini-music-info">
+            <span className="potion-mini-music-title">{musicPlayer.title}</span>
+            {musicPlayer.artist && (
+              <span className="potion-mini-music-artist">{musicPlayer.artist}</span>
+            )}
+          </div>
+          <div className="potion-mini-music-ctrls">
+            {musicPlayer.tracksCount > 1 && (
+              <button
+                type="button"
+                className="potion-mini-timer-icon-btn"
+                style={{ width: 22, height: 22 }}
+                aria-label="Previous track"
+                title="Previous"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  musicPlayer.prevTrack();
+                }}
+              >
+                ‹
+              </button>
+            )}
+            <button
+              type="button"
+              className="potion-mini-timer-icon-btn"
+              style={{ width: 24, height: 24 }}
+              aria-label={musicPlayer.playing ? 'Pause music' : 'Play music'}
+              title={musicPlayer.playing ? 'Pause' : 'Play'}
+              onClick={(e) => {
+                e.stopPropagation();
+                musicPlayer.togglePlay();
+              }}
+            >
+              {musicPlayer.playing ? (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+                </svg>
+              )}
+            </button>
+            {musicPlayer.tracksCount > 1 && (
+              <button
+                type="button"
+                className="potion-mini-timer-icon-btn"
+                style={{ width: 22, height: 22 }}
+                aria-label="Next track"
+                title="Next"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  musicPlayer.nextTrack();
+                }}
+              >
+                ›
+              </button>
+            )}
+            <button
+              type="button"
+              className="potion-mini-timer-icon-btn"
+              style={{ width: 20, height: 20, border: 'none', opacity: 0.65 }}
+              aria-label="Stop music"
+              title="Close player"
+              onClick={(e) => {
+                e.stopPropagation();
+                musicPlayer.stop();
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Single-Line Mini Focus Timer Card above Settings */}
       {focusTimer.status !== 'idle' && activeView !== 'focus' && (

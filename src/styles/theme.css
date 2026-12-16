@@ -3928,6 +3928,91 @@ html, body, #root {
   cursor: default;
 }
 
+/* Single-Line Mini Music Player Card (Sidebar & Floating Dock fallback) */
+.potion-mini-music-card {
+  margin: 6px 10px 4px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.potion-mini-music-card:hover {
+  border-color: var(--accent);
+}
+
+.potion-mini-music-card.is-floating {
+  position: fixed;
+  left: 16px;
+  bottom: 40px;
+  z-index: 980;
+  margin: 0;
+  width: 248px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-sidebar);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+}
+
+.potion-mini-music-art {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.potion-mini-music-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.potion-mini-music-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.potion-mini-music-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-mini-music-artist {
+  font-size: 10px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-mini-music-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
 /* Single-Line Mini Timer Card above Settings in Sidebar */
 .potion-mini-timer-card {
   margin: 6px 10px 4px;

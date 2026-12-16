@@ -5,6 +5,7 @@ import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import {
   isDarkPotionTheme,
   type CurationStore,
+  type DashboardMusicPlayer,
   type DatabaseSceneData,
   KanbanSceneData,
   LibraryItem,
@@ -44,7 +45,7 @@ import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
 import { TrackerView } from './components/TrackerView';
 import { ConnectionsView } from './components/ConnectionsView';
-import { CurationView } from './components/CurationView';
+import { CurationView, toEmbedUrl } from './components/CurationView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -134,6 +135,10 @@ export const App: React.FC = () => {
   const api = useMemo(() => getPotionAdapter(), []);
   const isElectron = useMemo(() => isElectronRuntime(), []);
   const focusTimer = useFocusTimer();
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicEngaged, setMusicEngaged] = useState(false);
+  const [musicSongIdx, setMusicSongIdx] = useState(0);
+  const globalAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
   const [ready, setReady] = useState(false);
@@ -513,6 +518,71 @@ export const App: React.FC = () => {
     () => new Set(spaces.map((s) => s.folderName).filter(Boolean)),
     [spaces]
   );
+
+  // Persistent Dashboard Music Player (keeps playing across all views & canvases)
+  const spaceMusicTracks = useMemo(
+    () => curation.playlists.filter((p) => p.spaceId === activeSpace.id),
+    [curation.playlists, activeSpace.id]
+  );
+
+  const musicPlayer = useMemo<DashboardMusicPlayer>(() => {
+    const profile = curation.profile?.[activeSpace.id] || {};
+    const count = spaceMusicTracks.length;
+    const safeIdx = count > 0 ? ((musicSongIdx % count) + count) % count : 0;
+    const current = spaceMusicTracks[safeIdx] || null;
+    const rawUrl = current?.url || profile.playlistEmbedUrl;
+    const embed = rawUrl ? toEmbedUrl(rawUrl) : null;
+    return {
+      playing: musicPlaying,
+      engaged: musicEngaged && Boolean(embed),
+      activeIdx: safeIdx,
+      tracksCount: count,
+      title: current?.title || profile.playlistTitle || 'Now Playing',
+      artist: current?.vibe || profile.playlistArtist || '',
+      coverUrl: current?.coverUrl || profile.playlistCover,
+      embedKind: embed?.kind,
+      embedSrc: embed?.src,
+      embedCompact: embed?.isCompact,
+      togglePlay: () => {
+        if (!embed) return;
+        setMusicEngaged(true);
+        setMusicPlaying((v) => !v);
+      },
+      setPlaying: (v: boolean) => {
+        if (v && embed) setMusicEngaged(true);
+        setMusicPlaying(v);
+      },
+      selectTrack: (idx: number, autoPlay = true) => {
+        setMusicSongIdx(idx);
+        if (autoPlay) {
+          setMusicEngaged(true);
+          setMusicPlaying(true);
+        }
+      },
+      prevTrack: () => {
+        if (count <= 1) return;
+        setMusicSongIdx((i) => (i - 1 + count) % count);
+      },
+      nextTrack: () => {
+        if (count <= 1) return;
+        setMusicSongIdx((i) => (i + 1) % count);
+      },
+      stop: () => {
+        setMusicPlaying(false);
+        setMusicEngaged(false);
+      },
+    };
+  }, [curation.profile, activeSpace.id, spaceMusicTracks, musicSongIdx, musicPlaying, musicEngaged]);
+
+  useEffect(() => {
+    const el = globalAudioRef.current;
+    if (!el || musicPlayer.embedKind !== 'audio') return;
+    if (musicPlayer.playing) {
+      void el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [musicPlayer.playing, musicPlayer.embedKind, musicPlayer.embedSrc]);
 
   const spaceTree = useMemo<VaultNode[]>(() => {
     if (!activeSpace.folderName) {
@@ -1582,6 +1652,7 @@ export const App: React.FC = () => {
               archivedCount={archivedItems.length}
               deletedCount={trashItems.length}
               focusTimer={focusTimer}
+              musicPlayer={musicPlayer}
               searchOpen={searchOpen}
               searchQuery={searchQuery}
               caseSensitive={caseSensitive}
@@ -1703,6 +1774,7 @@ export const App: React.FC = () => {
             reminders={reminders}
             events={calendarEvents}
             availableNotes={spaceFileList}
+            musicPlayer={musicPlayer}
             onChangeCuration={handleChangeCuration}
             onOpenNote={(p) => void openNote(p)}
             onToggleTask={(taskId) => {
@@ -2363,6 +2435,130 @@ export const App: React.FC = () => {
             setLeftOpen(true);
           }}
         />
+      )}
+
+      {/* Persistent Lightweight Audio Engine (keeps playing across all canvases & views) */}
+      {musicPlayer.playing && musicPlayer.embedKind === 'youtube' && musicPlayer.embedSrc && (
+        <iframe
+          key={musicPlayer.embedSrc}
+          src={musicPlayer.embedSrc}
+          title="Potion Background Music"
+          width={240}
+          height={135}
+          style={{
+            position: 'fixed',
+            left: -9999,
+            top: -9999,
+            width: 240,
+            height: 135,
+            border: 0,
+            opacity: 0.01,
+            pointerEvents: 'none',
+          }}
+          allow="autoplay; encrypted-media; picture-in-picture"
+        />
+      )}
+
+      {musicPlayer.embedKind === 'audio' && musicPlayer.embedSrc && (
+        <audio
+          ref={globalAudioRef}
+          key={musicPlayer.embedSrc}
+          src={musicPlayer.embedSrc}
+          autoPlay={musicPlayer.playing}
+          onEnded={() => {
+            if (musicPlayer.tracksCount > 1) {
+              musicPlayer.nextTrack();
+            } else {
+              musicPlayer.setPlaying(false);
+            }
+          }}
+        />
+      )}
+
+      {/* Floating Mini Music Player Card in Dock Layout (or when Sidebar is collapsed) */}
+      {(isDockLayout || !leftOpen) && musicPlayer.engaged && activeView !== 'curation' && (
+        <div
+          className="potion-mini-music-card is-floating"
+          onClick={() => setActiveView('curation')}
+          title="Return to Dashboard music player"
+        >
+          <div className="potion-mini-music-art">
+            {musicPlayer.coverUrl ? (
+              <img src={musicPlayer.coverUrl} alt={musicPlayer.title} />
+            ) : (
+              <span style={{ fontSize: 12 }}>♪</span>
+            )}
+          </div>
+          <div className="potion-mini-music-info">
+            <span className="potion-mini-music-title">{musicPlayer.title}</span>
+            {musicPlayer.artist && (
+              <span className="potion-mini-music-artist">{musicPlayer.artist}</span>
+            )}
+          </div>
+          <div className="potion-mini-music-ctrls">
+            {musicPlayer.tracksCount > 1 && (
+              <button
+                type="button"
+                className="potion-mini-timer-icon-btn"
+                style={{ width: 22, height: 22 }}
+                aria-label="Previous track"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  musicPlayer.prevTrack();
+                }}
+              >
+                ‹
+              </button>
+            )}
+            <button
+              type="button"
+              className="potion-mini-timer-icon-btn"
+              style={{ width: 24, height: 24 }}
+              aria-label={musicPlayer.playing ? 'Pause music' : 'Play music'}
+              onClick={(e) => {
+                e.stopPropagation();
+                musicPlayer.togglePlay();
+              }}
+            >
+              {musicPlayer.playing ? (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+                </svg>
+              )}
+            </button>
+            {musicPlayer.tracksCount > 1 && (
+              <button
+                type="button"
+                className="potion-mini-timer-icon-btn"
+                style={{ width: 22, height: 22 }}
+                aria-label="Next track"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  musicPlayer.nextTrack();
+                }}
+              >
+                ›
+              </button>
+            )}
+            <button
+              type="button"
+              className="potion-mini-timer-icon-btn"
+              style={{ width: 20, height: 20, border: 'none', opacity: 0.65 }}
+              aria-label="Stop music"
+              onClick={(e) => {
+                e.stopPropagation();
+                musicPlayer.stop();
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
       )}
 
       <AiChatDrawer

@@ -8,6 +8,7 @@ import type {
   CurationProfile,
   CurationStore,
   CustomCurationFolder,
+  DashboardMusicPlayer,
   LinkMetadata,
   MediaTrackerItem,
   MoodId,
@@ -42,6 +43,7 @@ interface CurationViewProps {
   reminders: PotionReminder[];
   events: CalendarEvent[];
   availableNotes: { path: string; name: string }[];
+  musicPlayer: DashboardMusicPlayer;
   onChangeCuration: (next: CurationStore) => void;
   onOpenNote: (path: string) => void;
   onToggleTask: (taskId: string) => void;
@@ -165,7 +167,7 @@ const DashboardClock: React.FC = React.memo(() => {
   );
 });
 
-function toEmbedUrl(
+export function toEmbedUrl(
   raw?: string
 ): { src: string; kind: 'spotify' | 'youtube' | 'audio'; isCompact?: boolean } | null {
   if (!raw?.trim()) return null;
@@ -390,6 +392,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   tasks,
   reminders,
   events,
+  musicPlayer,
   onChangeCuration,
   onToggleTask,
   onToggleReminder,
@@ -420,14 +423,10 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
 
   // Multi-song Spotify / Music Modal state
   const [songsModalOpen, setSongsModalOpen] = useState(false);
-  const [activeSongIdx, setActiveSongIdx] = useState(0);
   const [songUrlDraft, setSongUrlDraft] = useState('');
   const [songTitleDraft, setSongTitleDraft] = useState('');
   const [songArtistDraft, setSongArtistDraft] = useState('');
   const [songBusy, setSongBusy] = useState(false);
-  const [spotifyPlaying, setSpotifyPlaying] = useState(false);
-  const [audioProgress, setAudioProgress] = useState(0);
-  const audioElRef = useRef<HTMLAudioElement | null>(null);
 
   // Website Favicon Strip Modal state
   const [siteModalOpen, setSiteModalOpen] = useState(false);
@@ -604,22 +603,8 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
     [events, space.id, todayIso]
   );
 
-  const safeSongIdx = playlists.length > 0 ? activeSongIdx % playlists.length : 0;
+  const safeSongIdx = playlists.length > 0 ? musicPlayer.activeIdx % playlists.length : 0;
   const currentSong = playlists[safeSongIdx] || null;
-  const dashboardSpotifyEmbed = useMemo(() => {
-    const raw = currentSong?.url || profile.playlistEmbedUrl;
-    return raw ? toEmbedUrl(raw) : null;
-  }, [currentSong, profile.playlistEmbedUrl]);
-
-  useEffect(() => {
-    const el = audioElRef.current;
-    if (!el || dashboardSpotifyEmbed?.kind !== 'audio') return;
-    if (spotifyPlaying) {
-      void el.play().catch(() => {});
-    } else {
-      el.pause();
-    }
-  }, [spotifyPlaying, dashboardSpotifyEmbed]);
 
   const handleAddSongToPlayer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -654,7 +639,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
       createdAt: Date.now(),
     };
     onChangeCuration({ ...curation, playlists: [item, ...curation.playlists] });
-    setActiveSongIdx(0);
+    musicPlayer.selectTrack(0, true);
     setSongUrlDraft('');
     setSongTitleDraft('');
     setSongArtistDraft('');
@@ -1451,7 +1436,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                 {/* 5. Taller Spotify Mini-Player Bar (opens multi-song modal) */}
                 <section className="potion-wf-miniplayer-wrap">
                   <div
-                    className={`potion-wf-miniplayer${spotifyPlaying ? ' is-playing' : ''}`}
+                    className={`potion-wf-miniplayer${musicPlayer.playing ? ' is-playing' : ''}`}
                     onClick={() => setSongsModalOpen(true)}
                   >
                     <div className="potion-wf-mp-art">
@@ -1473,7 +1458,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                         {currentSong?.vibe ||
                           profile.playlistArtist ||
                           (playlists.length > 0
-                            ? `${playlists.length} saved Â· Click to manage queue`
+                            ? `${playlists.length} saved · Click to manage queue`
                             : 'Click to add Spotify or YouTube song links')}
                       </div>
                     </div>
@@ -1486,10 +1471,10 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                           title="Previous track"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setActiveSongIdx((i) => (i - 1 + playlists.length) % playlists.length);
+                            musicPlayer.prevTrack();
                           }}
                         >
-                          â€¹
+                          ‹
                         </button>
                         <button
                           type="button"
@@ -1497,10 +1482,10 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                           title="Next track"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setActiveSongIdx((i) => (i + 1) % playlists.length);
+                            musicPlayer.nextTrack();
                           }}
                         >
-                          â€º
+                          ›
                         </button>
                       </div>
                     )}
@@ -1508,17 +1493,17 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                     <button
                       type="button"
                       className="potion-wf-mp-playbtn"
-                      aria-label={spotifyPlaying ? 'Pause' : 'Play'}
+                      aria-label={musicPlayer.playing ? 'Pause' : 'Play'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!dashboardSpotifyEmbed) {
+                        if (!musicPlayer.embedSrc) {
                           setSongsModalOpen(true);
                         } else {
-                          setSpotifyPlaying((v) => !v);
+                          musicPlayer.togglePlay();
                         }
                       }}
                     >
-                      {spotifyPlaying ? (
+                      {musicPlayer.playing ? (
                         <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
                           <rect x="3" y="2" width="3.5" height="12" rx="1" />
                           <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
@@ -1529,72 +1514,15 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                         </svg>
                       )}
                     </button>
-
-                    {/* Razor-thin bottom progress line */}
-                    <div className="potion-wf-mp-progress">
-                      <div
-                        className="potion-wf-mp-progress-fill"
-                        style={
-                          dashboardSpotifyEmbed?.kind === 'audio'
-                            ? { width: `${audioProgress}%` }
-                            : undefined
-                        }
-                      />
-                    </div>
                   </div>
 
-                  {/* Real Audio Engine: Offscreen YouTube autoplay iframe / Native <audio> / Compact Spotify Embed */}
-                  {spotifyPlaying && dashboardSpotifyEmbed?.kind === 'youtube' && (
+                  {musicPlayer.playing && musicPlayer.embedKind === 'spotify' && musicPlayer.embedSrc && (
                     <iframe
-                      key={dashboardSpotifyEmbed.src}
-                      src={dashboardSpotifyEmbed.src}
-                      title="Dashboard YouTube Audio"
-                      width={240}
-                      height={135}
-                      style={{
-                        position: 'fixed',
-                        left: -9999,
-                        top: -9999,
-                        width: 240,
-                        height: 135,
-                        border: 0,
-                        opacity: 0.01,
-                        pointerEvents: 'none',
-                      }}
-                      allow="autoplay; encrypted-media; picture-in-picture"
-                    />
-                  )}
-
-                  {dashboardSpotifyEmbed?.kind === 'audio' && (
-                    <audio
-                      ref={audioElRef}
-                      key={dashboardSpotifyEmbed.src}
-                      src={dashboardSpotifyEmbed.src}
-                      autoPlay={spotifyPlaying}
-                      onTimeUpdate={(e) => {
-                        const a = e.currentTarget;
-                        if (a.duration && Number.isFinite(a.duration)) {
-                          setAudioProgress(Math.min(100, (a.currentTime / a.duration) * 100));
-                        }
-                      }}
-                      onEnded={() => {
-                        if (playlists.length > 1) {
-                          setActiveSongIdx((i) => (i + 1) % playlists.length);
-                        } else {
-                          setSpotifyPlaying(false);
-                          setAudioProgress(0);
-                        }
-                      }}
-                    />
-                  )}
-
-                  {spotifyPlaying && dashboardSpotifyEmbed?.kind === 'spotify' && (
-                    <iframe
-                      key={dashboardSpotifyEmbed.src}
-                      src={dashboardSpotifyEmbed.src}
+                      key={musicPlayer.embedSrc}
+                      src={musicPlayer.embedSrc}
                       title="Spotify Player"
                       className="potion-wf-spotify-frame"
-                      style={{ height: dashboardSpotifyEmbed.isCompact ? 80 : 152 }}
+                      style={{ height: musicPlayer.embedCompact ? 80 : 152 }}
                       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                     />
                   )}
@@ -1800,8 +1728,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                       className={`potion-curate-media-row${idx === safeSongIdx ? ' is-active-song' : ''}`}
                       style={{ cursor: 'pointer' }}
                       onClick={() => {
-                        setActiveSongIdx(idx);
-                        setSpotifyPlaying(true);
+                        musicPlayer.selectTrack(idx, true);
                       }}
                     >
                       <div className="potion-curate-thumb">
