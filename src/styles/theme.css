@@ -12275,3 +12275,178 @@ body {
   background: var(--text-primary);
   border-color: var(--text-primary);
 }
+
+/* ─── Centered Curation Folder Gallery/Table Database Page ───── */
+.potion-cdb-page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 32px 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.potion-cdb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.potion-cdb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.potion-cdb-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.potion-cdb-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.potion-cdb-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--bg-surface);
+}
+
+.potion-cdb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-cdb-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.potion-cdb-search input {
+  width: 190px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.potion-cdb-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.potion-cdb-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+@media (max-width: 940px) {
+  .potion-cdb-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 660px) {
+  .potion-cdb-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.potion-cdb-mood-card {
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.potion-cdb-table-wrap {
+  border-radius: 13px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-sidebar);
+  overflow: hidden;
+}
+
+.potion-cdb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.potion-cdb-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-cdb-table td {
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.potion-cdb-table tr:last-child td {
+  border-bottom: none;
+}
+
+.potion-cdb-table tr:hover td {
+  background: var(--bg-surface);
+}
+
+.potion-cdb-table tr.is-done td.is-strong {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.potion-cdb-table td.is-strong {
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.potion-cdb-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.potion-cdb-link:hover {
+  text-decoration: underline;
+}

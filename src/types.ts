@@ -151,6 +151,7 @@ export interface BucketListItem {
   title: string;
   category: 'Travel' | 'Skill' | 'Creative' | 'Wild' | 'Life';
   targetYear?: string;
+  imageUrl?: string;
   done: boolean;
   createdAt: number;
 }
@@ -162,6 +163,7 @@ export interface PersonalGoal {
   progress: number; // 0..100
   targetDate?: string;
   category?: string;
+  imageUrl?: string;
   createdAt: number;
 }
 
@@ -189,6 +191,7 @@ export interface CuratedPlace {
   name: string;
   city?: string;
   vibe?: string;
+  imageUrl?: string;
   visited: boolean;
   createdAt: number;
 }
