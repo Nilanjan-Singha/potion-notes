@@ -2,8 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { NoteKind, NoteTab, PotionSpace, PotionTheme, VaultNode } from '../types';
 import { isDarkPotionTheme } from '../types';
 import type { CalendarEvent } from './CalendarView';
-import { decodeNoteDocument } from '../utils/noteCodec';
+import {
+  decodeNoteDocument,
+  encodeDatabaseContent,
+  encodeKanbanContent,
+  encodeMoodboardContent,
+  encodeNoteContent,
+  encodeReaderContent,
+  encodeWhiteboardContent,
+} from '../utils/noteCodec';
 import { extractPlainTextFromBlocks, extractWikiLinks } from '../utils/backlinks';
+import { DocCardSnapshot } from './DocCardSnapshot';
 import { SearchIcon } from './Icons';
 
 type GraphNodeKind = NoteKind | 'folder' | 'tag' | 'event';
@@ -13,6 +22,8 @@ interface GraphNode {
   label: string;
   kind: GraphNodeKind;
   path?: string;
+  rawContent?: string;
+  previewLines?: string[];
   degree: number;
   x: number;
   y: number;
@@ -108,8 +119,15 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
       const openMap = new Map<string, NoteTab>();
       for (const t of openTabs) openMap.set(t.path, t);
 
-      const addNode = (id: string, label: string, kind: GraphNodeKind, path?: string) => {
-        if (!nodeMap.has(id)) {
+      const addNode = (
+        id: string,
+        label: string,
+        kind: GraphNodeKind,
+        path?: string,
+        extra?: { rawContent?: string; previewLines?: string[] }
+      ) => {
+        const existing = nodeMap.get(id);
+        if (!existing) {
           const angle = nodeMap.size * 2.39996; // golden angle spiral seed
           const radius = 32 + Math.sqrt(nodeMap.size + 1) * 34;
           nodeMap.set(id, {
@@ -117,12 +135,17 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             label,
             kind,
             path,
+            rawContent: extra?.rawContent,
+            previewLines: extra?.previewLines,
             degree: 0,
             x: Math.cos(angle) * radius,
             y: Math.sin(angle) * radius,
             vx: 0,
             vy: 0,
           });
+        } else if (extra) {
+          if (extra.rawContent !== undefined) existing.rawContent = extra.rawContent;
+          if (extra.previewLines !== undefined) existing.previewLines = extra.previewLines;
         }
       };
 
@@ -140,7 +163,13 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         for (const n of nodes) {
           if (n.type === 'folder') {
             const folderId = `folder:${n.path}`;
-            addNode(folderId, n.name, 'folder', n.path);
+            const childNames = n.children.slice(0, 4).map((c) => c.name);
+            addNode(folderId, n.name, 'folder', n.path, {
+              previewLines:
+                childNames.length > 0
+                  ? childNames
+                  : ['Empty folder'],
+            });
             if (parentFolderId) addEdge(parentFolderId, folderId, 'folder');
             walk(n.children, folderId);
           } else {
@@ -158,22 +187,37 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
       };
       walk(tree);
 
-      // Decode every file in parallel to classify canvas kind + extract tags & [[wikilinks]]
+      // Decode every file in parallel to classify canvas kind + extract tags, [[wikilinks]], and live raw snapshot
       await Promise.all(
         fileEntries.map(async (f) => {
           const fileId = `file:${f.path}`;
           let kind: NoteKind = 'note';
           let tags: string[] = [];
           let plain = '';
+          let rawContent = '';
 
           const openTab = openMap.get(f.path);
           if (openTab && openTab.loaded) {
             kind = openTab.kind;
             tags = openTab.tags || [];
-            if (openTab.kind === 'note') plain = extractPlainTextFromBlocks(openTab.data);
+            if (openTab.kind === 'note') {
+              plain = extractPlainTextFromBlocks(openTab.data);
+              rawContent = encodeNoteContent(openTab.data, tags);
+            } else if (openTab.kind === 'whiteboard' && openTab.whiteboardData) {
+              rawContent = encodeWhiteboardContent(openTab.whiteboardData, tags);
+            } else if (openTab.kind === 'database' && openTab.databaseData) {
+              rawContent = encodeDatabaseContent(openTab.databaseData, tags);
+            } else if (openTab.kind === 'moodboard' && openTab.moodboardData) {
+              rawContent = encodeMoodboardContent(openTab.moodboardData, tags);
+            } else if (openTab.kind === 'reader' && openTab.readerData) {
+              rawContent = encodeReaderContent(openTab.readerData, tags);
+            } else if (openTab.kind === 'kanban' && openTab.kanbanData) {
+              rawContent = encodeKanbanContent(openTab.kanbanData, tags);
+            }
           } else {
             try {
               const res = await readNote(f.path);
+              rawContent = res.content;
               const decoded = decodeNoteDocument(res.content);
               kind = decoded.kind;
               tags = decoded.tags || [];
@@ -183,7 +227,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             }
           }
 
-          addNode(fileId, f.name, kind, f.path);
+          addNode(fileId, f.name, kind, f.path, { rawContent });
 
           if (f.parentFolderId) {
             addEdge(f.parentFolderId, fileId, 'folder');
@@ -193,7 +237,13 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             const cleanTag = rawTag.trim();
             if (!cleanTag) continue;
             const tagId = `tag:${cleanTag.toLowerCase()}`;
-            addNode(tagId, `#${cleanTag}`, 'tag');
+            const existingTag = nodeMap.get(tagId);
+            const nextPreview = existingTag?.previewLines
+              ? existingTag.previewLines.length < 4
+                ? [...existingTag.previewLines, f.name]
+                : existingTag.previewLines
+              : [f.name];
+            addNode(tagId, `#${cleanTag}`, 'tag', undefined, { previewLines: nextPreview });
             addEdge(fileId, tagId, 'tag');
           }
 
@@ -213,7 +263,12 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
       const spaceEvents = events.filter((ev) => ev.spaceId === space.id);
       for (const ev of spaceEvents) {
         const evId = `event:${ev.id}`;
-        addNode(evId, ev.title, 'event');
+        const previewLines = [
+          `${ev.date} · ${ev.startHour}:00 (${ev.durationHours}h)`,
+          ...(ev.location ? [ev.location] : []),
+          ...(ev.notes ? [ev.notes] : []),
+        ];
+        addNode(evId, ev.title, 'event', undefined, { previewLines });
         if (ev.linkedNotePath) {
           const linkedFileId = `file:${ev.linkedNotePath}`;
           if (nodeMap.has(linkedFileId)) {
@@ -683,27 +738,61 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           </div>
         )}
 
-        {/* Hover Tooltip (minimal kind + connection count) */}
+        {/* Hover Live Snapshot Preview Card */}
         {hoveredNode && (
           <div
-            className="potion-graph-tooltip"
+            className="potion-graph-preview-card"
             style={{
-              left: Math.min(
-                (containerRef.current?.clientWidth || 600) - 210,
-                hoveredNode.screenX + 18
+              left: Math.max(
+                14,
+                Math.min(
+                  (containerRef.current?.clientWidth || 720) - 282,
+                  hoveredNode.screenX + 18
+                )
               ),
-              top: Math.max(12, hoveredNode.screenY + 18),
+              top: Math.max(
+                14,
+                Math.min(
+                  (containerRef.current?.clientHeight || 520) - 220,
+                  hoveredNode.screenY + 14
+                )
+              ),
             }}
           >
-            <div className="potion-graph-tt-kind">
-              <span>{NODE_COLORS[hoveredNode.node.kind].label}</span>
+            <div className="potion-graph-prev-head">
+              <span className="potion-graph-tt-kind">
+                {NODE_COLORS[hoveredNode.node.kind].label}
+              </span>
+              <span className="potion-graph-prev-deg">
+                {hoveredNode.node.degree}{' '}
+                {hoveredNode.node.degree === 1 ? 'link' : 'links'}
+              </span>
             </div>
-            <div className="potion-graph-tt-meta">
-              {hoveredNode.node.degree}{' '}
-              {hoveredNode.node.degree === 1 ? 'connection' : 'connections'}
+
+            <div className="potion-graph-prev-title">{hoveredNode.node.label}</div>
+
+            {hoveredNode.node.rawContent !== undefined ? (
+              <div className="potion-graph-prev-snap">
+                <DocCardSnapshot raw={hoveredNode.node.rawContent} />
+              </div>
+            ) : hoveredNode.node.previewLines && hoveredNode.node.previewLines.length > 0 ? (
+              <div className="potion-graph-prev-lines">
+                {hoveredNode.node.previewLines.map((line, idx) => (
+                  <div key={`${line}-${idx}`} className="potion-graph-prev-line">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="potion-graph-prev-foot">
               {hoveredNode.node.path && hoveredNode.node.kind !== 'folder'
-                ? ' · Click to open'
-                : ''}
+                ? 'Click to open · Alt+Click for split'
+                : hoveredNode.node.kind === 'event'
+                ? 'Click to view in Calendar'
+                : hoveredNode.node.kind === 'folder'
+                ? 'Click to browse in All Docs'
+                : 'Tag cluster hub'}
             </div>
           </div>
         )}
