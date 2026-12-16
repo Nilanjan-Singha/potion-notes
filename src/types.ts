@@ -357,12 +357,14 @@ export interface DatabaseColumn {
 
 export interface DatabaseRow {
   id: string;
+  cover?: string;
   cells: Record<string, string | boolean>;
 }
 
 export interface DatabaseSceneData {
   columns: DatabaseColumn[];
   rows: DatabaseRow[];
+  viewMode?: 'table' | 'gallery';
   rowHeight?: 'compact' | 'medium' | 'tall';
   striped?: boolean;
 }

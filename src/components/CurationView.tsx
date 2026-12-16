@@ -25,9 +25,11 @@ import {
   CheckCircleIcon,
   CloseIcon,
   EditPencilIcon,
+  GridIcon,
   HeadphonesIcon,
   ImageIcon,
   PlusIcon,
+  TableIcon,
   TrackerIcon,
   TrashIcon,
 } from './Icons';
@@ -347,6 +349,7 @@ export const CurationView: React.FC<CurationViewProps> = ({
   const profile: CurationProfile = curation.profile?.[space.id] || {};
 
   const [openFolder, setOpenFolder] = useState<CurationFolderId | null>(null);
+  const [folderLayout, setFolderLayout] = useState<'gallery' | 'table'>('gallery');
 
   // Folder Create / Customize Modal state
   const [folderModalMode, setFolderModalMode] = useState<'create' | 'edit' | null>(null);
@@ -1462,6 +1465,32 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   />
                   <span>{activeFolderMeta?.label}</span>
                 </div>
+                {openFolder !== 'mood' && (
+                  <div className="potion-tasks-segmented" role="tablist" aria-label="Folder view">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={folderLayout === 'gallery'}
+                      className={`potion-tasks-seg-btn${folderLayout === 'gallery' ? ' is-active' : ''}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px' }}
+                      onClick={() => setFolderLayout('gallery')}
+                    >
+                      <GridIcon size={11} />
+                      <span>Gallery</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={folderLayout === 'table'}
+                      className={`potion-tasks-seg-btn${folderLayout === 'table' ? ' is-active' : ''}`}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 24, padding: '0 8px' }}
+                      onClick={() => setFolderLayout('table')}
+                    >
+                      <TableIcon size={11} />
+                      <span>Table</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* FOLDER: Mood & Vibe */}
@@ -1558,6 +1587,47 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
                   {playlists.length === 0 ? (
                     <div className="potion-curate-empty">No playlists saved yet.</div>
+                  ) : folderLayout === 'gallery' ? (
+                    <div className="potion-cur-gal-grid">
+                      {playlists.map((pl) => (
+                        <div key={pl.id} className="potion-db-gcard">
+                          <div className="potion-db-gcard-cover">
+                            {pl.coverUrl ? (
+                              <img src={pl.coverUrl} alt={pl.title} />
+                            ) : (
+                              <div className="potion-db-gcard-placeholder">
+                                <HeadphonesIcon size={20} />
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              className="potion-db-gcard-del"
+                              onClick={() =>
+                                onChangeCuration({
+                                  ...curation,
+                                  playlists: curation.playlists.filter((p) => p.id !== pl.id),
+                                })
+                              }
+                            >
+                              <TrashIcon size={11} />
+                            </button>
+                          </div>
+                          <div className="potion-db-gcard-body">
+                            <a
+                              href={pl.url || undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="potion-cur-gal-title"
+                            >
+                              {pl.title}
+                            </a>
+                            {pl.vibe && (
+                              <span className="potion-db-select-pill tone-1">{pl.vibe}</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <div className="potion-curate-list">
                       {playlists.map((pl) => (
@@ -1649,6 +1719,77 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
                   {wishlist.length === 0 ? (
                     <div className="potion-curate-empty">Your wishlist is empty.</div>
+                  ) : folderLayout === 'gallery' ? (
+                    <div className="potion-cur-gal-grid">
+                      {wishlist.map((w) => (
+                        <div
+                          key={w.id}
+                          className={`potion-db-gcard${w.bought ? ' is-done' : ''}`}
+                        >
+                          <div className="potion-db-gcard-cover">
+                            {w.imageUrl ? (
+                              <img src={w.imageUrl} alt={w.title} />
+                            ) : (
+                              <div className="potion-db-gcard-placeholder">
+                                <ImageIcon size={20} />
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              className="potion-db-gcard-del"
+                              onClick={() =>
+                                onChangeCuration({
+                                  ...curation,
+                                  wishlist: curation.wishlist.filter((item) => item.id !== w.id),
+                                })
+                              }
+                            >
+                              <TrashIcon size={11} />
+                            </button>
+                          </div>
+                          <div className="potion-db-gcard-body">
+                            <a
+                              href={w.url || undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="potion-cur-gal-title"
+                            >
+                              {w.title}
+                            </a>
+                            <div className="potion-cur-gal-meta">
+                              <span
+                                className={`potion-db-select-pill ${
+                                  w.priority === 'must'
+                                    ? 'tone-3'
+                                    : w.priority === 'want'
+                                    ? 'tone-0'
+                                    : 'tone-4'
+                                }`}
+                              >
+                                {w.priority}
+                              </span>
+                              {w.price && <span className="potion-curate-meta">{w.price}</span>}
+                              <button
+                                type="button"
+                                className={`potion-task-circle${w.bought ? ' is-checked' : ''}`}
+                                style={{ width: 16, height: 16, flexBasis: 16, marginLeft: 'auto' }}
+                                title={w.bought ? 'Bought' : 'Mark as bought'}
+                                onClick={() =>
+                                  onChangeCuration({
+                                    ...curation,
+                                    wishlist: curation.wishlist.map((item) =>
+                                      item.id === w.id ? { ...item, bought: !item.bought } : item
+                                    ),
+                                  })
+                                }
+                              >
+                                {w.bought ? '✓' : ''}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <div className="potion-curate-list">
                       {wishlist.map((w) => (
@@ -1750,6 +1891,57 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
                   {bucketList.length === 0 ? (
                     <div className="potion-curate-empty">No bucket list items yet.</div>
+                  ) : folderLayout === 'gallery' ? (
+                    <div className="potion-cur-gal-grid">
+                      {bucketList.map((b) => (
+                        <div
+                          key={b.id}
+                          className={`potion-db-gcard is-compact${b.done ? ' is-done' : ''}`}
+                        >
+                          <div className="potion-db-gcard-body" style={{ paddingTop: 12 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <button
+                                type="button"
+                                className={`potion-task-circle${b.done ? ' is-checked' : ''}`}
+                                style={{ width: 17, height: 17, flexBasis: 17 }}
+                                onClick={() =>
+                                  onChangeCuration({
+                                    ...curation,
+                                    bucketList: curation.bucketList.map((item) =>
+                                      item.id === b.id ? { ...item, done: !item.done } : item
+                                    ),
+                                  })
+                                }
+                              >
+                                {b.done ? '✓' : ''}
+                              </button>
+                              <span className="potion-cur-gal-title" style={{ flex: 1 }}>
+                                {b.title}
+                              </span>
+                            </div>
+                            <div className="potion-cur-gal-meta">
+                              <span className="potion-db-select-pill tone-2">{b.category}</span>
+                              {b.targetYear && (
+                                <span className="potion-curate-meta">{b.targetYear}</span>
+                              )}
+                              <button
+                                type="button"
+                                className="potion-task-del-btn"
+                                style={{ marginLeft: 'auto', opacity: 0.7 }}
+                                onClick={() =>
+                                  onChangeCuration({
+                                    ...curation,
+                                    bucketList: curation.bucketList.filter((item) => item.id !== b.id),
+                                  })
+                                }
+                              >
+                                <TrashIcon size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <div className="potion-curate-list">
                       {bucketList.map((b) => (
@@ -1823,6 +2015,63 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
                   {goals.length === 0 ? (
                     <div className="potion-curate-empty">No goals added yet.</div>
+                  ) : folderLayout === 'gallery' ? (
+                    <div className="potion-cur-gal-grid">
+                      {goals.map((g) => {
+                        const filled = Math.round(g.progress / 10);
+                        return (
+                          <div key={g.id} className="potion-db-gcard is-compact">
+                            <div className="potion-db-gcard-body" style={{ paddingTop: 12 }}>
+                              <div className="potion-cur-gal-title">{g.title}</div>
+                              <div className="potion-curate-meta">
+                                {g.progress}% complete{g.targetDate ? ` · ${g.targetDate}` : ''}
+                              </div>
+                              {/* Notion-style 10-square clickable progress meter */}
+                              <div
+                                className="potion-notion-squares"
+                                title="Click any square to set progress"
+                              >
+                                {Array.from({ length: 10 }, (_, idx) => (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    className={`potion-notion-sq${idx < filled ? ' is-filled' : ''}`}
+                                    onClick={() =>
+                                      onChangeCuration({
+                                        ...curation,
+                                        goals: curation.goals.map((item) =>
+                                          item.id === g.id
+                                            ? { ...item, progress: (idx + 1) * 10 }
+                                            : item
+                                        ),
+                                      })
+                                    }
+                                  />
+                                ))}
+                              </div>
+                              <div className="potion-cur-gal-meta">
+                                <span className="potion-db-select-pill tone-1">
+                                  {g.progress >= 100 ? 'Completed' : 'In Progress'}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="potion-task-del-btn"
+                                  style={{ marginLeft: 'auto', opacity: 0.7 }}
+                                  onClick={() =>
+                                    onChangeCuration({
+                                      ...curation,
+                                      goals: curation.goals.filter((item) => item.id !== g.id),
+                                    })
+                                  }
+                                >
+                                  <TrashIcon size={12} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <div className="potion-curate-list">
                       {goals.map((g) => (
@@ -2033,6 +2282,55 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
                     {cf.items.length === 0 ? (
                       <div className="potion-curate-empty">This folder is empty.</div>
+                    ) : folderLayout === 'gallery' ? (
+                      <div className="potion-cur-gal-grid">
+                        {cf.items.map((it) => (
+                          <div
+                            key={it.id}
+                            className={`potion-db-gcard${it.done ? ' is-done' : ''}`}
+                          >
+                            <div className="potion-db-gcard-cover">
+                              {it.imageUrl ? (
+                                <img src={it.imageUrl} alt={it.text} />
+                              ) : (
+                                <div className="potion-db-gcard-placeholder">
+                                  <ImageIcon size={20} />
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                className="potion-db-gcard-del"
+                                onClick={() =>
+                                  onChangeCuration({
+                                    ...curation,
+                                    customFolders: (curation.customFolders || []).map((f) =>
+                                      f.id === cf.id
+                                        ? { ...f, items: f.items.filter((x) => x.id !== it.id) }
+                                        : f
+                                    ),
+                                  })
+                                }
+                              >
+                                <TrashIcon size={11} />
+                              </button>
+                            </div>
+                            <div className="potion-db-gcard-body">
+                              {it.url ? (
+                                <a
+                                  href={it.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="potion-cur-gal-title"
+                                >
+                                  {it.text}
+                                </a>
+                              ) : (
+                                <span className="potion-cur-gal-title">{it.text}</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
                       <div className="potion-curate-list">
                         {cf.items.map((it) => (

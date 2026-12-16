@@ -10,6 +10,8 @@ import type {
 import {
   EditPencilIcon,
   FolderIcon,
+  GridIcon,
+  ImageIcon,
   MoreHorizontalIcon,
   PinIcon,
   PlusIcon,
@@ -80,6 +82,14 @@ export const DatabaseCanvas: React.FC<DatabaseCanvasProps> = ({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [groupColId, setGroupColId] = useState<string>('');
   const [editingSelectCell, setEditingSelectCell] = useState<string | null>(null);
+  const viewMode: 'table' | 'gallery' = db.viewMode === 'gallery' ? 'gallery' : 'table';
+
+  const updateRowCover = (rowId: string, cover?: string) => {
+    commitDb({
+      ...db,
+      rows: db.rows.map((r) => (r.id === rowId ? { ...r, cover } : r)),
+    });
+  };
 
   useEffect(() => {
     setTitleDraft(tab.name);
@@ -384,6 +394,31 @@ export const DatabaseCanvas: React.FC<DatabaseCanvasProps> = ({
             </>
           )}
 
+          <div className="potion-tasks-segmented" role="tablist" aria-label="Database layout">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'table'}
+              className={`potion-tasks-seg-btn${viewMode === 'table' ? ' is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 9px' }}
+              onClick={() => commitDb({ ...db, viewMode: 'table' })}
+            >
+              <TableIcon size={12} />
+              <span>Table</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'gallery'}
+              className={`potion-tasks-seg-btn${viewMode === 'gallery' ? ' is-active' : ''}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 24, padding: '0 9px' }}
+              onClick={() => commitDb({ ...db, viewMode: 'gallery' })}
+            >
+              <GridIcon size={12} />
+              <span>Gallery</span>
+            </button>
+          </div>
+
           <button
             type="button"
             className={`potion-db-action-btn${activePopover === 'fields' ? ' is-active' : ''}`}
@@ -630,7 +665,140 @@ export const DatabaseCanvas: React.FC<DatabaseCanvasProps> = ({
         </div>
       </div>
 
-      {/* Edge-to-Edge Full-Canvas Spreadsheet Grid */}
+      {/* Table View OR Notion-Style Gallery Card View */}
+      {viewMode === 'gallery' ? (
+        <div className="potion-db-gallery-scroll">
+          {groupedRows.map(({ key: groupLabel, rows }) => (
+            <div key={groupLabel || '__all__'} className="potion-db-gallery-group">
+              {groupColId && (
+                <div className="potion-db-gallery-group-head">
+                  <span>{groupLabel || 'Empty'}</span>
+                  <span className="potion-db-count">{rows.length}</span>
+                </div>
+              )}
+              <div className="potion-db-gallery-grid">
+                {rows.map((row) => {
+                  const titleCol = visibleColumns[0];
+                  const restCols = visibleColumns.slice(1);
+                  const titleVal = titleCol ? String(row.cells[titleCol.id] ?? '') : '';
+                  return (
+                    <div key={row.id} className="potion-db-gcard">
+                      <div className="potion-db-gcard-cover">
+                        {row.cover ? (
+                          <img src={row.cover} alt={titleVal || 'Cover'} />
+                        ) : (
+                          <div className="potion-db-gcard-placeholder">
+                            <ImageIcon size={20} />
+                          </div>
+                        )}
+                        {!readOnly && (
+                          <label className="potion-db-gcard-cover-btn" title="Upload cover image">
+                            <ImageIcon size={11} />
+                            <span>{row.cover ? 'Change' : 'Cover'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              style={{ display: 'none' }}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  updateRowCover(row.id, String(reader.result || ''));
+                                };
+                                reader.readAsDataURL(file);
+                              }}
+                            />
+                          </label>
+                        )}
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className="potion-db-gcard-del"
+                            title="Delete record"
+                            onClick={() =>
+                              commitDb({
+                                ...db,
+                                rows: db.rows.filter((r) => r.id !== row.id),
+                              })
+                            }
+                          >
+                            <TrashIcon size={11} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="potion-db-gcard-body">
+                        {titleCol && (
+                          <input
+                            type="text"
+                            className="potion-db-gcard-title"
+                            value={titleVal}
+                            placeholder="Untitled"
+                            readOnly={readOnly}
+                            onChange={(e) => updateCell(row.id, titleCol.id, e.target.value)}
+                          />
+                        )}
+
+                        <div className="potion-db-gcard-props">
+                          {restCols.map((col) => {
+                            const rawVal = row.cells[col.id];
+                            if (col.type === 'checkbox') {
+                              return (
+                                <label key={col.id} className="potion-db-gcard-prop is-check">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(rawVal)}
+                                    disabled={readOnly}
+                                    onChange={(e) => updateCell(row.id, col.id, e.target.checked)}
+                                  />
+                                  <span>{col.name}</span>
+                                </label>
+                              );
+                            }
+                            if (col.type === 'select') {
+                              const str = String(rawVal ?? '').trim();
+                              if (!str) return null;
+                              return (
+                                <span
+                                  key={col.id}
+                                  className={`potion-db-select-pill ${pillTone(str)}`}
+                                >
+                                  {str}
+                                </span>
+                              );
+                            }
+                            const str = String(rawVal ?? '').trim();
+                            if (!str) return null;
+                            return (
+                              <div key={col.id} className="potion-db-gcard-prop">
+                                <span className="potion-db-gcard-prop-k">{col.name}</span>
+                                <span className="potion-db-gcard-prop-v">{str}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {!readOnly && (
+                  <button
+                    type="button"
+                    className="potion-db-gcard-add"
+                    onClick={addRecord}
+                  >
+                    <PlusIcon size={16} />
+                    <span>New card</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+      /* Edge-to-Edge Full-Canvas Spreadsheet Grid */
       <div className={`potion-db-grid-scroll row-${db.rowHeight || 'medium'}${db.striped ? ' is-striped' : ''}`}>
         <table className="potion-db-table">
           <thead>
@@ -805,6 +973,7 @@ export const DatabaseCanvas: React.FC<DatabaseCanvasProps> = ({
           </tbody>
         </table>
       </div>
+      )}
     </main>
   );
 };
