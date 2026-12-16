@@ -274,18 +274,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 
           <button
             type="button"
-            className={`potion-dock-item${activeView === 'all-docs' ? ' is-active' : ''}`}
-            data-label="All Docs"
-            onClick={() => {
-              setPopover('none');
-              onSelectView('all-docs');
-            }}
-          >
-            <GridIcon size={18} />
-          </button>
-
-          <button
-            type="button"
             className={`potion-dock-item${activeView === 'curation' ? ' is-active' : ''}`}
             data-label="Curation"
             onClick={() => {
@@ -294,6 +282,18 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
             }}
           >
             <SparklesIcon size={18} />
+          </button>
+
+          <button
+            type="button"
+            className={`potion-dock-item${activeView === 'all-docs' ? ' is-active' : ''}`}
+            data-label="All Docs"
+            onClick={() => {
+              setPopover('none');
+              onSelectView('all-docs');
+            }}
+          >
+            <GridIcon size={18} />
           </button>
 
           <button
