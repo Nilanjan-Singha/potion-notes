@@ -312,12 +312,12 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
       const nodeById = new Map<string, GraphNode>();
       for (const n of nodes) nodeById.set(n.id, n);
 
-      // 1. Physics forces
-      const repulsion = 2200;
-      const springLen = 108;
-      const springK = 0.018;
-      const gravity = 0.008;
-      const damping = 0.84;
+      // 1. Physics forces (spacious Obsidian-like constellation)
+      const repulsion = 3800;
+      const springLen = 148;
+      const springK = 0.014;
+      const gravity = 0.0045;
+      const damping = 0.85;
 
       for (let i = 0; i < nodes.length; i += 1) {
         const a = nodes[i];
@@ -370,25 +370,18 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         n.y += Math.max(-14, Math.min(14, n.vy));
       }
 
-      // 2. Render
+      // 2. Render (Minimal Obsidian-style Hollow Ring Constellation)
       ctx.clearRect(0, 0, w, h);
 
       const cam = camRef.current;
       const cx = w / 2 + cam.x;
       const cy = h / 2 + cam.y;
 
-      // Subtle dot-grid backdrop
-      const gridStep = 28 * cam.zoom;
-      if (gridStep > 10) {
-        const offX = ((cx % gridStep) + gridStep) % gridStep;
-        const offY = ((cy % gridStep) + gridStep) % gridStep;
-        ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(15, 23, 42, 0.065)';
-        for (let gx = offX; gx < w; gx += gridStep) {
-          for (let gy = offY; gy < h; gy += gridStep) {
-            ctx.fillRect(gx, gy, 1.3, 1.3);
-          }
-        }
-      }
+      const accentHex = isDark ? '#8b7cf6' : '#7c6cf6';
+      const canvasBg = isDark ? '#111216' : '#ffffff';
+      const baseStroke = isDark ? 'rgba(226, 232, 240, 0.34)' : 'rgba(15, 23, 42, 0.28)';
+      const baseEdge = isDark ? 'rgba(226, 232, 240, 0.14)' : 'rgba(15, 23, 42, 0.12)';
+      const dimEdge = isDark ? 'rgba(226, 232, 240, 0.035)' : 'rgba(15, 23, 42, 0.035)';
 
       const hovId = hoveredIdRef.current;
       const neighborSet = new Set<string>();
@@ -400,7 +393,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         }
       }
 
-      // Draw edges
+      // Draw crisp hairline edges
       for (const e of edges) {
         const a = nodeById.get(e.source);
         const b = nodeById.get(e.target);
@@ -410,91 +403,87 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         const bx = cx + b.x * cam.zoom;
         const by = cy + b.y * cam.zoom;
 
-        const isHighlighted = hovId && (e.source === hovId || e.target === hovId);
+        const isHighlighted = Boolean(hovId && (e.source === hovId || e.target === hovId));
         const isDimmed = Boolean(hovId && !isHighlighted);
 
         ctx.beginPath();
         ctx.moveTo(ax, ay);
         ctx.lineTo(bx, by);
-        if (e.kind === 'wikilink') {
-          ctx.strokeStyle = isHighlighted
-            ? '#60a5fa'
-            : isDimmed
-            ? isDark
-              ? 'rgba(255,255,255,0.04)'
-              : 'rgba(15,23,42,0.05)'
-            : isDark
-            ? 'rgba(96, 165, 250, 0.45)'
-            : 'rgba(37, 99, 235, 0.35)';
-          ctx.lineWidth = isHighlighted ? 2 : 1.4;
+        if (isHighlighted) {
+          ctx.strokeStyle = accentHex;
+          ctx.lineWidth = 1.35;
+        } else if (isDimmed) {
+          ctx.strokeStyle = dimEdge;
+          ctx.lineWidth = 0.85;
         } else {
-          ctx.strokeStyle = isHighlighted
-            ? isDark
-              ? 'rgba(255, 255, 255, 0.55)'
-              : 'rgba(15, 23, 42, 0.45)'
-            : isDimmed
-            ? isDark
-              ? 'rgba(255,255,255,0.03)'
-              : 'rgba(15,23,42,0.04)'
-            : isDark
-            ? 'rgba(255, 255, 255, 0.12)'
-            : 'rgba(15, 23, 42, 0.13)';
-          ctx.lineWidth = isHighlighted ? 1.5 : 1;
+          ctx.strokeStyle = baseEdge;
+          ctx.lineWidth = 1;
         }
         ctx.stroke();
       }
 
-      // Draw nodes + labels
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
+      // Draw hollow ring nodes + solid accent hovered hub + right-aligned side labels
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
 
       for (const n of nodes) {
         const sx = cx + n.x * cam.zoom;
         const sy = cy + n.y * cam.zoom;
-        if (sx < -60 || sx > w + 60 || sy < -60 || sy > h + 60) continue;
+        if (sx < -120 || sx > w + 120 || sy < -60 || sy > h + 60) continue;
 
         const baseR =
           n.kind === 'folder'
-            ? 8.5
+            ? 5.8
             : n.kind === 'tag'
-            ? 5.5
-            : Math.min(13, 6.2 + Math.sqrt(n.degree) * 1.9);
-        const r = Math.max(4, baseR * Math.min(1.4, Math.max(0.65, cam.zoom)));
+            ? 3.8
+            : Math.min(11.5, 4.4 + Math.sqrt(n.degree) * 1.95);
+        const r = Math.max(3.2, baseR * Math.min(1.35, Math.max(0.65, cam.zoom)));
 
         const matchesSearch = queryNorm ? n.label.toLowerCase().includes(queryNorm) : true;
         const isHov = hovId === n.id;
-        const isNeighbor = !hovId || neighborSet.has(n.id);
-        const alpha = !matchesSearch ? 0.15 : isNeighbor ? 1 : 0.2;
-
-        const col = NODE_COLORS[n.kind].hex;
-
-        // Soft glow for hovered or search-matched nodes
-        if (isHov || (queryNorm && matchesSearch)) {
-          ctx.beginPath();
-          ctx.arc(sx, sy, r + 6, 0, Math.PI * 2);
-          ctx.fillStyle = `${col}33`;
-          ctx.fill();
-        }
+        const isNeighbor = Boolean(hovId && neighborSet.has(n.id) && !isHov);
+        const isDimmed = Boolean((hovId && !isHov && !isNeighbor) || (queryNorm && !matchesSearch));
 
         ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fillStyle = col;
-        ctx.fill();
+        ctx.globalAlpha = isDimmed ? 0.16 : 1;
 
-        if (isHov) {
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = isDark ? '#ffffff' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(sx, sy, isHov ? r + 2.2 : r, 0, Math.PI * 2);
+
+        if (isHov || (queryNorm && matchesSearch)) {
+          // Solid violet/accent filled focus orb
+          ctx.fillStyle = accentHex;
+          ctx.fill();
+        } else {
+          // Crisp hollow ring node (Obsidian aesthetic)
+          ctx.fillStyle = canvasBg;
+          ctx.fill();
+          ctx.lineWidth = isNeighbor ? 1.5 : 1.2;
+          ctx.strokeStyle = isNeighbor
+            ? isDark
+              ? 'rgba(226, 232, 240, 0.78)'
+              : 'rgba(51, 65, 85, 0.72)'
+            : baseStroke;
           ctx.stroke();
         }
 
-        // Labels (always visible when zoomed enough, hovered, or matched)
-        if (cam.zoom >= 0.65 || isHov || (queryNorm && matchesSearch)) {
-          ctx.font = `${isHov ? '600' : '500'} ${Math.max(10, Math.min(12.5, 11.5 * Math.sqrt(cam.zoom)))}px Inter, -apple-system, sans-serif`;
-          ctx.fillStyle = isDark ? 'rgba(241, 245, 249, 0.88)' : 'rgba(15, 23, 42, 0.86)';
-          const shortLabel = n.label.length > 24 ? `${n.label.slice(0, 23)}…` : n.label;
-          ctx.fillText(shortLabel, sx, sy + r + 5);
+        // Right-aligned clean label next to node
+        if (cam.zoom >= 0.55 || isHov || isNeighbor || (queryNorm && matchesSearch)) {
+          const fontSize = isHov
+            ? Math.max(12.5, Math.min(15, 13.5 * Math.sqrt(cam.zoom)))
+            : Math.max(10.5, Math.min(12.5, 11.5 * Math.sqrt(cam.zoom)));
+          ctx.font = `${isHov ? '600' : '450'} ${fontSize}px Inter, -apple-system, sans-serif`;
+          ctx.fillStyle = isHov
+            ? accentHex
+            : isNeighbor
+            ? isDark
+              ? 'rgba(241, 245, 249, 0.92)'
+              : 'rgba(30, 41, 59, 0.88)'
+            : isDark
+            ? 'rgba(203, 213, 225, 0.58)'
+            : 'rgba(71, 85, 105, 0.58)';
+          const shortLabel = n.label.length > 26 ? `${n.label.slice(0, 25)}…` : n.label;
+          ctx.fillText(shortLabel, sx + (isHov ? r + 9 : r + 7), sy);
         }
         ctx.restore();
       }
@@ -694,26 +683,21 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           </div>
         )}
 
-        {/* Hover Tooltip */}
+        {/* Hover Tooltip (minimal kind + connection count) */}
         {hoveredNode && (
           <div
             className="potion-graph-tooltip"
             style={{
               left: Math.min(
-                (containerRef.current?.clientWidth || 600) - 220,
-                hoveredNode.screenX + 14
+                (containerRef.current?.clientWidth || 600) - 210,
+                hoveredNode.screenX + 18
               ),
-              top: Math.max(12, hoveredNode.screenY - 12),
+              top: Math.max(12, hoveredNode.screenY + 18),
             }}
           >
             <div className="potion-graph-tt-kind">
-              <span
-                className="potion-graph-legend-dot"
-                style={{ background: NODE_COLORS[hoveredNode.node.kind].hex }}
-              />
               <span>{NODE_COLORS[hoveredNode.node.kind].label}</span>
             </div>
-            <div className="potion-graph-tt-title">{hoveredNode.node.label}</div>
             <div className="potion-graph-tt-meta">
               {hoveredNode.node.degree}{' '}
               {hoveredNode.node.degree === 1 ? 'connection' : 'connections'}
@@ -723,23 +707,6 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             </div>
           </div>
         )}
-
-        {/* Bottom-Left Legend */}
-        <div className="potion-graph-legend">
-          {(Object.keys(NODE_COLORS) as GraphNodeKind[]).map((k) => {
-            const count = filtered.nodes.filter((n) => n.kind === k).length;
-            if (count === 0) return null;
-            return (
-              <span key={k} className="potion-graph-legend-item">
-                <span
-                  className="potion-graph-legend-dot"
-                  style={{ background: NODE_COLORS[k].hex }}
-                />
-                <span>{NODE_COLORS[k].label}</span>
-              </span>
-            );
-          })}
-        </div>
 
         {/* Bottom-Right Zoom Controls */}
         <div className="potion-graph-zoom">
