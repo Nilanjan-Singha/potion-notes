@@ -165,27 +165,36 @@ const DashboardClock: React.FC = React.memo(() => {
   );
 });
 
-function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } | null {
+function toEmbedUrl(
+  raw?: string
+): { src: string; kind: 'spotify' | 'youtube' | 'audio'; isCompact?: boolean } | null {
   if (!raw?.trim()) return null;
   const u = raw.trim();
-  const spot = /open\.spotify\.com\/(playlist|album|track|artist)\/([a-zA-Z0-9]+)/.exec(u);
+  if (/^data:audio\//i.test(u) || /\.(mp3|wav|ogg|m4a|flac|aac)(\?.*)?$/i.test(u)) {
+    return { src: u, kind: 'audio' };
+  }
+  const spot = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist)\/([a-zA-Z0-9]+)/i.exec(u);
   if (spot) {
+    const kindType = spot[1].toLowerCase();
     return {
-      src: `https://open.spotify.com/embed/${spot[1]}/${spot[2]}?utm_source=generator&theme=0`,
+      src: `https://open.spotify.com/embed/${kindType}/${spot[2]}?utm_source=generator&theme=0`,
       kind: 'spotify',
+      isCompact: kindType === 'track',
     };
   }
-  const ytList = /[?&]list=([a-zA-Z0-9_-]+)/.exec(u);
-  if (ytList) {
+  const ytVid =
+    /(?:(?:music\.)?youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i.exec(u);
+  const ytList = /[?&]list=([a-zA-Z0-9_-]+)/i.exec(u);
+  if (ytVid) {
+    const listParam = ytList ? `&list=${ytList[1]}` : '';
     return {
-      src: `https://www.youtube.com/embed/videoseries?list=${ytList[1]}`,
+      src: `https://www.youtube.com/embed/${ytVid[1]}?autoplay=1&enablejsapi=1&rel=0&playsinline=1${listParam}`,
       kind: 'youtube',
     };
   }
-  const ytVid = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{6,})/.exec(u);
-  if (ytVid) {
+  if (ytList) {
     return {
-      src: `https://www.youtube.com/embed/${ytVid[1]}`,
+      src: `https://www.youtube.com/embed/videoseries?list=${ytList[1]}&autoplay=1&enablejsapi=1&rel=0&playsinline=1`,
       kind: 'youtube',
     };
   }
@@ -417,6 +426,8 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   const [songArtistDraft, setSongArtistDraft] = useState('');
   const [songBusy, setSongBusy] = useState(false);
   const [spotifyPlaying, setSpotifyPlaying] = useState(false);
+  const [audioProgress, setAudioProgress] = useState(0);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
 
   // Website Favicon Strip Modal state
   const [siteModalOpen, setSiteModalOpen] = useState(false);
@@ -599,6 +610,16 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
     const raw = currentSong?.url || profile.playlistEmbedUrl;
     return raw ? toEmbedUrl(raw) : null;
   }, [currentSong, profile.playlistEmbedUrl]);
+
+  useEffect(() => {
+    const el = audioElRef.current;
+    if (!el || dashboardSpotifyEmbed?.kind !== 'audio') return;
+    if (spotifyPlaying) {
+      void el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [spotifyPlaying, dashboardSpotifyEmbed]);
 
   const handleAddSongToPlayer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1511,16 +1532,69 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
 
                     {/* Razor-thin bottom progress line */}
                     <div className="potion-wf-mp-progress">
-                      <div className="potion-wf-mp-progress-fill" />
+                      <div
+                        className="potion-wf-mp-progress-fill"
+                        style={
+                          dashboardSpotifyEmbed?.kind === 'audio'
+                            ? { width: `${audioProgress}%` }
+                            : undefined
+                        }
+                      />
                     </div>
                   </div>
 
-                  {spotifyPlaying && dashboardSpotifyEmbed && (
+                  {/* Real Audio Engine: Offscreen YouTube autoplay iframe / Native <audio> / Compact Spotify Embed */}
+                  {spotifyPlaying && dashboardSpotifyEmbed?.kind === 'youtube' && (
+                    <iframe
+                      key={dashboardSpotifyEmbed.src}
+                      src={dashboardSpotifyEmbed.src}
+                      title="Dashboard YouTube Audio"
+                      width={240}
+                      height={135}
+                      style={{
+                        position: 'fixed',
+                        left: -9999,
+                        top: -9999,
+                        width: 240,
+                        height: 135,
+                        border: 0,
+                        opacity: 0.01,
+                        pointerEvents: 'none',
+                      }}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                    />
+                  )}
+
+                  {dashboardSpotifyEmbed?.kind === 'audio' && (
+                    <audio
+                      ref={audioElRef}
+                      key={dashboardSpotifyEmbed.src}
+                      src={dashboardSpotifyEmbed.src}
+                      autoPlay={spotifyPlaying}
+                      onTimeUpdate={(e) => {
+                        const a = e.currentTarget;
+                        if (a.duration && Number.isFinite(a.duration)) {
+                          setAudioProgress(Math.min(100, (a.currentTime / a.duration) * 100));
+                        }
+                      }}
+                      onEnded={() => {
+                        if (playlists.length > 1) {
+                          setActiveSongIdx((i) => (i + 1) % playlists.length);
+                        } else {
+                          setSpotifyPlaying(false);
+                          setAudioProgress(0);
+                        }
+                      }}
+                    />
+                  )}
+
+                  {spotifyPlaying && dashboardSpotifyEmbed?.kind === 'spotify' && (
                     <iframe
                       key={dashboardSpotifyEmbed.src}
                       src={dashboardSpotifyEmbed.src}
                       title="Spotify Player"
                       className="potion-wf-spotify-frame"
+                      style={{ height: dashboardSpotifyEmbed.isCompact ? 80 : 152 }}
                       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                     />
                   )}
