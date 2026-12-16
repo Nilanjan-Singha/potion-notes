@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BucketListItem,
   CuratedPlace,
@@ -6,17 +6,22 @@ import type {
   CuratedQuote,
   CurationProfile,
   CurationStore,
+  CustomCurationFolder,
   LinkMetadata,
   MediaTrackerItem,
   MoodId,
+  PastelFolderTone,
   PersonalGoal,
   PotionSpace,
   WishlistItem,
   WorkspaceView,
 } from '../types';
 import type { PotionTask } from './TasksView';
+import type { PotionReminder } from './RemindersView';
 import type { CalendarEvent } from './CalendarView';
 import {
+  BellIcon,
+  CheckCircleIcon,
   CloseIcon,
   FileTextIcon,
   HeadphonesIcon,
@@ -32,17 +37,43 @@ interface CurationViewProps {
   curation: CurationStore;
   trackerItems: MediaTrackerItem[];
   tasks: PotionTask[];
+  reminders: PotionReminder[];
   events: CalendarEvent[];
   availableNotes: { path: string; name: string }[];
   onChangeCuration: (next: CurationStore) => void;
   onOpenNote: (path: string) => void;
   onToggleTask: (taskId: string) => void;
+  onToggleReminder: (remId: string) => void;
   onFetchMetadata: (url: string) => Promise<LinkMetadata>;
   onNavigateView: (view: WorkspaceView) => void;
   onOpenDailyNote: (dateIso: string) => void;
 }
 
-type CurationFolderId = 'mood' | 'playlists' | 'wishlist' | 'bucket' | 'goals' | 'quotes-places';
+type CurationFolderId =
+  | 'mood'
+  | 'playlists'
+  | 'wishlist'
+  | 'bucket'
+  | 'goals'
+  | 'quotes-places'
+  | `custom:${string}`;
+
+const PASTEL_TONES: { id: PastelFolderTone; label: string; hex: string }[] = [
+  { id: 'blush', label: 'Blush', hex: '#f5b3c4' },
+  { id: 'sage', label: 'Sage', hex: '#82ad9d' },
+  { id: 'peach', label: 'Peach', hex: '#f8c486' },
+  { id: 'butter', label: 'Butter', hex: '#f2d588' },
+  { id: 'lavender', label: 'Lavender', hex: '#eeb2f5' },
+  { id: 'sky', label: 'Sky', hex: '#b3e0f7' },
+];
+
+const REM_DOT_HEX: Record<string, string> = {
+  amber: '#f59e0b',
+  rose: '#f43f5e',
+  sky: '#38bdf8',
+  emerald: '#10b981',
+  violet: '#a855f7',
+};
 
 const MOODS: { id: MoodId; label: string; color: string }[] = [
   { id: 'radiant', label: 'Radiant', color: '#f59e0b' },
@@ -273,16 +304,23 @@ export const CurationView: React.FC<CurationViewProps> = ({
   curation,
   trackerItems,
   tasks,
-  events,
+  reminders,
   availableNotes,
   onChangeCuration,
   onOpenNote,
   onToggleTask,
+  onToggleReminder,
   onFetchMetadata,
   onNavigateView,
   onOpenDailyNote,
 }) => {
-  const today = new Date();
+  const [nowDate, setNowDate] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowDate(new Date()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const today = nowDate;
   const todayIso = toLocalIso(today);
   const todayKey = `${space.id}::${todayIso}`;
   const todayMood = curation.moods[todayKey];
@@ -290,7 +328,12 @@ export const CurationView: React.FC<CurationViewProps> = ({
 
   const [openFolder, setOpenFolder] = useState<CurationFolderId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showMoreStrip, setShowMoreStrip] = useState(false);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderTone, setNewFolderTone] = useState<PastelFolderTone>('sky');
+  const [customItemText, setCustomItemText] = useState('');
+  const [customItemUrl, setCustomItemUrl] = useState('');
+  const [customItemBusy, setCustomItemBusy] = useState(false);
 
   // Cover & Avatar popovers
   const [editingCover, setEditingCover] = useState(false);
@@ -360,32 +403,35 @@ export const CurationView: React.FC<CurationViewProps> = ({
     () => (curation.places || []).filter((p) => p.spaceId === space.id),
     [curation.places, space.id]
   );
+  const customFolders = useMemo(
+    () => (curation.customFolders || []).filter((f) => f.spaceId === space.id),
+    [curation.customFolders, space.id]
+  );
 
   // Live-synced from existing Potion views
-  const activeMedia = useMemo(
+  const watchlistMedia = useMemo(
     () =>
       trackerItems
-        .filter((i) => i.spaceId === space.id && i.status === 'in-progress')
-        .slice(0, 6),
+        .filter((i) => i.spaceId === space.id && (i.status === 'in-progress' || i.status === 'planned'))
+        .sort((a, b) => (a.status === 'in-progress' && b.status !== 'in-progress' ? -1 : 1))
+        .slice(0, 4),
     [trackerItems, space.id]
   );
 
   const todayTasks = useMemo(
     () =>
       tasks
-        .filter(
-          (t) =>
-            t.spaceId === space.id &&
-            t.column !== 'done' &&
-            (!t.dueDate || t.dueDate <= todayIso)
-        )
+        .filter((t) => t.spaceId === space.id && t.column !== 'done')
         .slice(0, 4),
-    [tasks, space.id, todayIso]
+    [tasks, space.id]
   );
 
-  const todayEventsCount = useMemo(
-    () => events.filter((e) => e.spaceId === space.id && e.date === todayIso).length,
-    [events, space.id, todayIso]
+  const activeReminders = useMemo(
+    () =>
+      reminders
+        .filter((r) => r.spaceId === space.id && !r.done)
+        .slice(0, 4),
+    [reminders, space.id]
   );
 
   const moodStrip = useMemo(() => {
@@ -563,7 +609,80 @@ export const CurationView: React.FC<CurationViewProps> = ({
       color: '#38bdf8',
       count: quotes.length + places.length,
     },
+    ...customFolders.map((cf) => ({
+      id: `custom:${cf.id}` as CurationFolderId,
+      label: cf.label,
+      tone: cf.tone,
+      color: PASTEL_TONES.find((t) => t.id === cf.tone)?.hex || '#38bdf8',
+      count: cf.items.length,
+      images: cf.items.map((it) => it.imageUrl || '').filter(Boolean),
+    })),
   ];
+
+  const handleCreateCustomFolder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newFolderName.trim();
+    if (!label) return;
+    const created: CustomCurationFolder = {
+      id: `cf-${Date.now()}`,
+      spaceId: space.id,
+      label,
+      tone: newFolderTone,
+      items: [],
+      createdAt: Date.now(),
+    };
+    onChangeCuration({
+      ...curation,
+      customFolders: [...(curation.customFolders || []), created],
+    });
+    setNewFolderName('');
+    setCreatingFolder(false);
+    setOpenFolder(`custom:${created.id}`);
+  };
+
+  const handleAddCustomItem = async (folderId: string, e: React.FormEvent) => {
+    e.preventDefault();
+    const rawText = customItemText.trim();
+    const rawUrl = customItemUrl.trim();
+    if (!rawText && !rawUrl) return;
+    setCustomItemBusy(true);
+    let text = rawText;
+    let imageUrl: string | undefined;
+    try {
+      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+        const meta = await onFetchMetadata(rawUrl);
+        if (!text && meta.title) text = meta.title;
+        if (meta.image) imageUrl = meta.image;
+      }
+    } catch {
+      // ignore
+    } finally {
+      setCustomItemBusy(false);
+    }
+    onChangeCuration({
+      ...curation,
+      customFolders: (curation.customFolders || []).map((f) =>
+        f.id === folderId
+          ? {
+              ...f,
+              items: [
+                {
+                  id: `ci-${Date.now()}`,
+                  text: text || rawUrl,
+                  url: rawUrl || undefined,
+                  imageUrl,
+                  done: false,
+                  createdAt: Date.now(),
+                },
+                ...f.items,
+              ],
+            }
+          : f
+      ),
+    });
+    setCustomItemText('');
+    setCustomItemUrl('');
+  };
 
   // Handlers
   const setMoodForToday = (mood: MoodId) => {
@@ -893,13 +1012,19 @@ export const CurationView: React.FC<CurationViewProps> = ({
             placeholder="Your space name"
             onChange={(e) => updateProfile({ title: e.target.value })}
           />
-          <div className="potion-wf-subtitle">
-            {today.toLocaleDateString('en-US', {
-              weekday: 'long',
-              month: 'long',
-              day: 'numeric',
-            })}
-            {todayMood ? ` · Feeling ${todayMood.mood}` : ''}
+          <div className="potion-wf-datetime">
+            <span className="potion-wf-clock">
+              {today.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+            </span>
+            <span className="potion-wf-dt-sep">·</span>
+            <span>
+              {today.toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
           </div>
 
           {/* 3. Centered Search / Capture Pill ("What do you have in mind ?") */}
@@ -960,12 +1085,185 @@ export const CurationView: React.FC<CurationViewProps> = ({
               </div>
             )}
           </div>
+          {/* Editable Personal Quote */}
+          <div className="potion-wf-quote-bar">
+            <input
+              type="text"
+              className="potion-wf-quote-input"
+              value={profile.mantra ?? ''}
+              placeholder="“Write a quote, mantra, or intention for today…”"
+              onChange={(e) => updateProfile({ mantra: e.target.value })}
+            />
+          </div>
         </div>
 
-        {/* 4. Main Centered Body: Quick Links Card + Colored Curation Folders */}
+        {/* 4. Main Centered Body: Live Tasks / Reminders / Watchlist + Pastel Folders */}
         <div className="potion-wf-stage">
           {!openFolder ? (
             <>
+              {/* Live Synced Overview Row: Tasks · Reminders · Watchlist */}
+              <div className="potion-wf-widgets-row">
+                {/* Tasks Card */}
+                <section className="potion-wf-widget">
+                  <div className="potion-wf-widget-head">
+                    <span className="potion-wf-widget-title">
+                      <CheckCircleIcon size={13} />
+                      Tasks
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      onClick={() => onNavigateView('tasks')}
+                    >
+                      All
+                    </button>
+                  </div>
+                  {todayTasks.length === 0 ? (
+                    <div className="potion-wf-widget-empty">No open tasks</div>
+                  ) : (
+                    <div className="potion-wf-widget-list">
+                      {todayTasks.map((t) => (
+                        <div key={t.id} className="potion-wf-wrow">
+                          <button
+                            type="button"
+                            className="potion-cal-task-chk"
+                            aria-label={`Complete ${t.title}`}
+                            onClick={() => onToggleTask(t.id)}
+                          />
+                          <span className="potion-wf-wtext">{t.title}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Reminders Card */}
+                <section className="potion-wf-widget">
+                  <div className="potion-wf-widget-head">
+                    <span className="potion-wf-widget-title">
+                      <BellIcon size={13} />
+                      Reminders
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      onClick={() => onNavigateView('reminders')}
+                    >
+                      All
+                    </button>
+                  </div>
+                  {activeReminders.length === 0 ? (
+                    <div className="potion-wf-widget-empty">No active reminders</div>
+                  ) : (
+                    <div className="potion-wf-widget-list">
+                      {activeReminders.map((r) => (
+                        <div key={r.id} className="potion-wf-wrow">
+                          <button
+                            type="button"
+                            className="potion-cal-task-chk"
+                            style={{
+                              borderColor: REM_DOT_HEX[r.color] || 'var(--border-strong)',
+                            }}
+                            aria-label={`Done ${r.title}`}
+                            onClick={() => onToggleReminder(r.id)}
+                          />
+                          <span className="potion-wf-wtext">{r.title}</span>
+                          {r.dueTime && <span className="potion-wf-wmeta">{r.dueTime}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Watchlist Card (Live from Media Tracker) */}
+                <section className="potion-wf-widget">
+                  <div className="potion-wf-widget-head">
+                    <span className="potion-wf-widget-title">
+                      <TrackerIcon size={13} />
+                      Watchlist
+                    </span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      onClick={() => onNavigateView('tracker')}
+                    >
+                      Tracker
+                    </button>
+                  </div>
+                  {watchlistMedia.length === 0 ? (
+                    <div className="potion-wf-widget-empty">Add items in Tracker</div>
+                  ) : (
+                    <div className="potion-wf-watch-grid">
+                      {watchlistMedia.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          className="potion-wf-watch-tile"
+                          title={m.title}
+                          onClick={() => onNavigateView('tracker')}
+                        >
+                          <div className="potion-wf-watch-poster">
+                            {m.coverUrl ? (
+                              <img src={m.coverUrl} alt={m.title} />
+                            ) : (
+                              <span>{m.title.slice(0, 2).toUpperCase()}</span>
+                            )}
+                          </div>
+                          <span className="potion-wf-watch-name">{m.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Folders Header + Subtle Create Folder "+" Icon */}
+              <div className="potion-wf-folders-bar">
+                <span className="potion-wf-folders-heading">Folders</span>
+                <button
+                  type="button"
+                  className="potion-wf-add-folder-btn"
+                  title="Create new folder"
+                  aria-label="Create new folder"
+                  onClick={() => setCreatingFolder((v) => !v)}
+                >
+                  {creatingFolder ? <CloseIcon size={11} /> : <PlusIcon size={13} />}
+                </button>
+              </div>
+
+              {creatingFolder && (
+                <form className="potion-wf-new-folder-bar" onSubmit={handleCreateCustomFolder}>
+                  <input
+                    type="text"
+                    autoFocus
+                    className="potion-curate-inline-input"
+                    placeholder="New folder name (e.g. Recipes, Outfit Inspo, Books…)"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                  />
+                  <div className="potion-wf-tone-dots">
+                    {PASTEL_TONES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        title={t.label}
+                        className={`potion-hp-mood-dot${newFolderTone === t.id ? ' is-active' : ''}`}
+                        style={{ background: t.hex, width: 16, height: 16 }}
+                        onClick={() => setNewFolderTone(t.id)}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="submit"
+                    className="potion-tasks-new-btn"
+                    style={{ height: 30, flexShrink: 0 }}
+                    disabled={!newFolderName.trim()}
+                  >
+                    Create
+                  </button>
+                </form>
+              )}
+
               <div className="potion-wf-main-row">
                 {/* Matte Pastel "Tucked Inside My Folder" Collage Grid */}
                 <section className="potion-wf-folders-grid" aria-label="Curation folders">
@@ -994,89 +1292,6 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   ))}
                 </section>
               </div>
-
-              {/* 5. Bottom Minimal "•••" Expand Toggle for Live Media & Today Strip */}
-              <div className="potion-wf-dots-wrap">
-                <button
-                  type="button"
-                  className={`potion-wf-dots-btn${showMoreStrip ? ' is-open' : ''}`}
-                  title={showMoreStrip ? 'Hide live shelf' : 'Show Currently Into & Today'}
-                  onClick={() => setShowMoreStrip((v) => !v)}
-                >
-                  •••
-                </button>
-              </div>
-
-              {showMoreStrip && (
-                <div className="potion-wf-more-panel">
-                  <div className="potion-wf-more-col">
-                    <div className="potion-wf-more-head">
-                      <span>currently into</span>
-                      <button
-                        type="button"
-                        className="potion-cal-seeall"
-                        onClick={() => onNavigateView('tracker')}
-                      >
-                        Tracker
-                      </button>
-                    </div>
-                    {activeMedia.length === 0 ? (
-                      <div className="potion-curate-empty">
-                        Mark items as In Progress in Tracker to show them here.
-                      </div>
-                    ) : (
-                      <div className="potion-curate-media-strip">
-                        {activeMedia.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            className="potion-curate-media-tile"
-                            onClick={() => onNavigateView('tracker')}
-                          >
-                            <div className="potion-curate-media-poster">
-                              {m.coverUrl ? (
-                                <img src={m.coverUrl} alt={m.title} />
-                              ) : (
-                                <span>{m.title.slice(0, 2).toUpperCase()}</span>
-                              )}
-                            </div>
-                            <div className="potion-curate-media-name">{m.title}</div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="potion-wf-more-col">
-                    <div className="potion-wf-more-head">
-                      <span>today&apos;s tasks</span>
-                      <button
-                        type="button"
-                        className="potion-cal-seeall"
-                        onClick={() => onNavigateView('tasks')}
-                      >
-                        See all
-                      </button>
-                    </div>
-                    {todayTasks.length === 0 ? (
-                      <div className="potion-curate-empty">All clear for today.</div>
-                    ) : (
-                      <div className="potion-curate-list">
-                        {todayTasks.map((t) => (
-                          <div key={t.id} className="potion-curate-check-row">
-                            <button
-                              type="button"
-                              className="potion-cal-task-chk"
-                              onClick={() => onToggleTask(t.id)}
-                            />
-                            <span className="potion-curate-row-title">{t.title}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
             </>
           ) : (
             /* ── Opened Curation Folder View (clean inline panel with ← Back) ── */
@@ -1626,6 +1841,135 @@ export const CurationView: React.FC<CurationViewProps> = ({
                   )}
                 </div>
               )}
+
+              {/* FOLDER: Custom User Folder */}
+              {openFolder.startsWith('custom:') && (() => {
+                const cfId = openFolder.slice('custom:'.length);
+                const cf = customFolders.find((f) => f.id === cfId);
+                if (!cf) return null;
+                return (
+                  <div className="potion-wf-fp-body">
+                    <form
+                      className="potion-curate-mini-form"
+                      onSubmit={(e) => void handleAddCustomItem(cf.id, e)}
+                    >
+                      <input
+                        type="url"
+                        className="potion-curate-inline-input"
+                        placeholder="Optional link (auto-fetches cover & title)…"
+                        value={customItemUrl}
+                        onChange={(e) => setCustomItemUrl(e.target.value)}
+                      />
+                      <div className="potion-curate-form-row">
+                        <input
+                          type="text"
+                          autoFocus
+                          className="potion-curate-inline-input"
+                          placeholder={`Add to ${cf.label}…`}
+                          value={customItemText}
+                          onChange={(e) => setCustomItemText(e.target.value)}
+                        />
+                        <button
+                          type="submit"
+                          className="potion-tasks-new-btn"
+                          style={{ height: 30 }}
+                          disabled={customItemBusy}
+                        >
+                          {customItemBusy ? '…' : 'Add'}
+                        </button>
+                      </div>
+                    </form>
+
+                    {cf.items.length === 0 ? (
+                      <div className="potion-curate-empty">This folder is empty.</div>
+                    ) : (
+                      <div className="potion-curate-list">
+                        {cf.items.map((it) => (
+                          <div
+                            key={it.id}
+                            className={`potion-curate-media-row${it.done ? ' is-done' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className={`potion-task-circle${it.done ? ' is-checked' : ''}`}
+                              style={{ width: 17, height: 17, flexBasis: 17 }}
+                              onClick={() =>
+                                onChangeCuration({
+                                  ...curation,
+                                  customFolders: (curation.customFolders || []).map((f) =>
+                                    f.id === cf.id
+                                      ? {
+                                          ...f,
+                                          items: f.items.map((x) =>
+                                            x.id === it.id ? { ...x, done: !x.done } : x
+                                          ),
+                                        }
+                                      : f
+                                  ),
+                                })
+                              }
+                            >
+                              {it.done ? '✓' : ''}
+                            </button>
+                            {it.imageUrl && (
+                              <div className="potion-curate-thumb">
+                                <img src={it.imageUrl} alt={it.text} />
+                              </div>
+                            )}
+                            {it.url ? (
+                              <a
+                                href={it.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="potion-curate-row-link"
+                              >
+                                <span className="potion-curate-row-title">{it.text}</span>
+                              </a>
+                            ) : (
+                              <span className="potion-curate-row-title">{it.text}</span>
+                            )}
+                            <button
+                              type="button"
+                              className="potion-task-del-btn"
+                              onClick={() =>
+                                onChangeCuration({
+                                  ...curation,
+                                  customFolders: (curation.customFolders || []).map((f) =>
+                                    f.id === cf.id
+                                      ? { ...f, items: f.items.filter((x) => x.id !== it.id) }
+                                      : f
+                                  ),
+                                })
+                              }
+                            >
+                              <TrashIcon size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 6 }}>
+                      <button
+                        type="button"
+                        className="potion-ev-cancel"
+                        style={{ color: 'var(--danger)', height: 28, fontSize: 11.5 }}
+                        onClick={() => {
+                          onChangeCuration({
+                            ...curation,
+                            customFolders: (curation.customFolders || []).filter(
+                              (f) => f.id !== cf.id
+                            ),
+                          });
+                          setOpenFolder(null);
+                        }}
+                      >
+                        Delete folder
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>

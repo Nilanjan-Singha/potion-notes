@@ -259,6 +259,7 @@ export const App: React.FC = () => {
           goals: Array.isArray(parsed.goals) ? parsed.goals : [],
           quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
           places: Array.isArray(parsed.places) ? parsed.places : [],
+          customFolders: Array.isArray(parsed.customFolders) ? parsed.customFolders : [],
         };
       }
     } catch {
@@ -274,6 +275,7 @@ export const App: React.FC = () => {
       goals: [],
       quotes: [],
       places: [],
+      customFolders: [],
     };
   });
 
@@ -1662,6 +1664,7 @@ export const App: React.FC = () => {
             curation={curation}
             trackerItems={trackerItems}
             tasks={tasks}
+            reminders={reminders}
             events={calendarEvents}
             availableNotes={spaceFileList}
             onChangeCuration={handleChangeCuration}
@@ -1677,6 +1680,11 @@ export const App: React.FC = () => {
                       }
                     : t
                 )
+              );
+            }}
+            onToggleReminder={(remId) => {
+              handleChangeReminders(
+                reminders.map((r) => (r.id === remId ? { ...r, done: !r.done } : r))
               );
             }}
             onFetchMetadata={(url) => api.fetchMetadata(url)}

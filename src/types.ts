@@ -204,6 +204,26 @@ export interface CurationProfile {
   sidePhotoUrl?: string;
 }
 
+export type PastelFolderTone = 'blush' | 'sage' | 'peach' | 'butter' | 'lavender' | 'sky';
+
+export interface CustomCurationItem {
+  id: string;
+  text: string;
+  url?: string;
+  imageUrl?: string;
+  done?: boolean;
+  createdAt: number;
+}
+
+export interface CustomCurationFolder {
+  id: string;
+  spaceId: string;
+  label: string;
+  tone: PastelFolderTone;
+  items: CustomCurationItem[];
+  createdAt: number;
+}
+
 export interface CurationStore {
   profile?: Record<string, CurationProfile>; // keyed by spaceId
   galleryCards?: CurationGalleryCard[];
@@ -214,6 +234,7 @@ export interface CurationStore {
   goals: PersonalGoal[];
   quotes?: CuratedQuote[];
   places?: CuratedPlace[];
+  customFolders?: CustomCurationFolder[];
 }
 
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';

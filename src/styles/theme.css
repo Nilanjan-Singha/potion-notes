@@ -10876,6 +10876,234 @@ body {
   letter-spacing: 0.01em;
 }
 
+.potion-wf-datetime {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.potion-wf-clock {
+  font-weight: 650;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.potion-wf-dt-sep {
+  opacity: 0.5;
+}
+
+.potion-wf-quote-bar {
+  width: 100%;
+  max-width: 580px;
+  margin-top: 14px;
+}
+
+.potion-wf-quote-input {
+  width: 100%;
+  text-align: center;
+  border: none;
+  background: transparent;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  outline: none;
+  padding: 5px 12px;
+  border-radius: 9px;
+}
+
+.potion-wf-quote-input:hover,
+.potion-wf-quote-input:focus {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Live Tasks · Reminders · Watchlist Strip */
+.potion-wf-widgets-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 740px) {
+  .potion-wf-widgets-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.potion-wf-widget {
+  border-radius: 15px;
+  padding: 13px 14px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.potion-wf-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.potion-wf-widget-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.potion-wf-widget-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 0;
+}
+
+.potion-wf-widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.potion-wf-wrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.potion-wf-wtext {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.potion-wf-wmeta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.potion-wf-watch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.potion-wf-watch-tile {
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  min-width: 0;
+}
+
+.potion-wf-watch-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: transform 130ms ease;
+}
+
+.potion-wf-watch-tile:hover .potion-wf-watch-poster {
+  transform: translateY(-2px);
+}
+
+.potion-wf-watch-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.potion-wf-watch-name {
+  font-size: 10px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Subtle Folders Section Header + Create Folder "+" Button */
+.potion-wf-folders-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 0 4px;
+}
+
+.potion-wf-folders-heading {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.potion-wf-add-folder-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.potion-wf-add-folder-btn:hover {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.potion-wf-new-folder-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+}
+
+.potion-wf-tone-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Spotlight-Style Frosted Search Pill */
 .potion-wf-search-wrap {
   position: relative;
