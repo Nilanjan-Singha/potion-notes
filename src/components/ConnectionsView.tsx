@@ -432,11 +432,13 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
       const cx = w / 2 + cam.x;
       const cy = h / 2 + cam.y;
 
-      const accentHex = isDark ? '#8b7cf6' : '#7c6cf6';
+      const accentHex =
+        getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() ||
+        (isDark ? '#8b7cf6' : '#7c6cf6');
       const canvasBg = isDark ? '#111216' : '#ffffff';
       const baseStroke = isDark ? 'rgba(226, 232, 240, 0.34)' : 'rgba(15, 23, 42, 0.28)';
-      const baseEdge = isDark ? 'rgba(226, 232, 240, 0.14)' : 'rgba(15, 23, 42, 0.12)';
-      const dimEdge = isDark ? 'rgba(226, 232, 240, 0.035)' : 'rgba(15, 23, 42, 0.035)';
+      const baseEdge = accentHex;
+      const dimEdge = isDark ? 'rgba(226, 232, 240, 0.04)' : 'rgba(15, 23, 42, 0.04)';
 
       const hovId = hoveredIdRef.current;
       const neighborSet = new Set<string>();
@@ -448,7 +450,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         }
       }
 
-      // Draw crisp hairline edges
+      // Draw crisp hairline edges matching app accent color
       for (const e of edges) {
         const a = nodeById.get(e.source);
         const b = nodeById.get(e.target);
@@ -461,20 +463,24 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         const isHighlighted = Boolean(hovId && (e.source === hovId || e.target === hovId));
         const isDimmed = Boolean(hovId && !isHighlighted);
 
+        ctx.save();
         ctx.beginPath();
         ctx.moveTo(ax, ay);
         ctx.lineTo(bx, by);
         if (isHighlighted) {
           ctx.strokeStyle = accentHex;
-          ctx.lineWidth = 1.35;
+          ctx.globalAlpha = 0.95;
+          ctx.lineWidth = 1.45;
         } else if (isDimmed) {
           ctx.strokeStyle = dimEdge;
           ctx.lineWidth = 0.85;
         } else {
           ctx.strokeStyle = baseEdge;
-          ctx.lineWidth = 1;
+          ctx.globalAlpha = isDark ? 0.32 : 0.28;
+          ctx.lineWidth = 1.05;
         }
         ctx.stroke();
+        ctx.restore();
       }
 
       // Draw hollow ring nodes + solid accent hovered hub + right-aligned side labels

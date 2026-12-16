@@ -9479,8 +9479,9 @@ body {
 
 .potion-graph-zoom {
   position: absolute;
-  right: 84px;
-  bottom: 16px;
+  top: 14px;
+  right: 16px;
+  z-index: 15;
   display: inline-flex;
   align-items: center;
   gap: 2px;
