@@ -27,6 +27,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  SparklesIcon,
   SplitPaneIcon,
   StarIcon,
   TrackerIcon,
@@ -462,6 +463,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <GridIcon size={14} />
           <span className="potion-nav-action-label">All Docs</span>
           {allFiles.length > 0 && <span className="potion-count-badge">{allFiles.length}</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`potion-nav-action${activeView === 'curation' ? ' is-active' : ''}`}
+          onClick={() => onSelectView('curation')}
+        >
+          <SparklesIcon size={14} />
+          <span className="potion-nav-action-label">Curation</span>
         </button>
 
         <button

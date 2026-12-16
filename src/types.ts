@@ -104,6 +104,7 @@ export interface MoodboardSceneData {
 }
 export type WorkspaceView =
   | 'all-docs'
+  | 'curation'
   | 'tasks'
   | 'calendar'
   | 'reminders'
@@ -113,6 +114,64 @@ export type WorkspaceView =
   | 'archived'
   | 'deleted'
   | 'editor';
+
+export type MoodId = 'radiant' | 'focused' | 'calm' | 'electric' | 'meh' | 'drained';
+
+export interface MoodEntry {
+  dateIso: string; // YYYY-MM-DD
+  mood: MoodId;
+  note?: string;
+}
+
+export interface CuratedPlaylist {
+  id: string;
+  spaceId: string;
+  title: string;
+  url: string;
+  coverUrl?: string;
+  vibe?: string;
+  createdAt: number;
+}
+
+export interface WishlistItem {
+  id: string;
+  spaceId: string;
+  title: string;
+  url?: string;
+  imageUrl?: string;
+  price?: string;
+  priority: 'must' | 'want' | 'someday';
+  bought: boolean;
+  createdAt: number;
+}
+
+export interface BucketListItem {
+  id: string;
+  spaceId: string;
+  title: string;
+  category: 'Travel' | 'Skill' | 'Creative' | 'Wild' | 'Life';
+  targetYear?: string;
+  done: boolean;
+  createdAt: number;
+}
+
+export interface PersonalGoal {
+  id: string;
+  spaceId: string;
+  title: string;
+  progress: number; // 0..100
+  targetDate?: string;
+  category?: string;
+  createdAt: number;
+}
+
+export interface CurationStore {
+  moods: Record<string, MoodEntry>; // keyed by `${spaceId}::${dateIso}`
+  playlists: CuratedPlaylist[];
+  wishlist: WishlistItem[];
+  bucketList: BucketListItem[];
+  goals: PersonalGoal[];
+}
 
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';
 export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';

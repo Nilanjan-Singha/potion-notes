@@ -4,6 +4,7 @@ import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import {
   isDarkPotionTheme,
+  type CurationStore,
   type DatabaseSceneData,
   KanbanSceneData,
   LibraryItem,
@@ -43,6 +44,7 @@ import { RemindersView, type PotionReminder } from './components/RemindersView';
 import { FocusView } from './components/FocusView';
 import { TrackerView } from './components/TrackerView';
 import { ConnectionsView } from './components/ConnectionsView';
+import { CurationView } from './components/CurationView';
 import { LibraryView } from './components/LibraryView';
 import { RightInspector } from './components/RightInspector';
 import { OnboardingModal } from './components/OnboardingModal';
@@ -237,6 +239,34 @@ export const App: React.FC = () => {
     setTrackerItems(next);
     try {
       localStorage.setItem('potion_tracker_v1', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const [curation, setCuration] = useState<CurationStore>(() => {
+    try {
+      const raw = localStorage.getItem('potion_curation_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<CurationStore>;
+        return {
+          moods: parsed.moods || {},
+          playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
+          wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : [],
+          bucketList: Array.isArray(parsed.bucketList) ? parsed.bucketList : [],
+          goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return { moods: {}, playlists: [], wishlist: [], bucketList: [], goals: [] };
+  });
+
+  const handleChangeCuration = useCallback((next: CurationStore) => {
+    setCuration(next);
+    try {
+      localStorage.setItem('potion_curation_v1', JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -1611,6 +1641,33 @@ export const App: React.FC = () => {
               else void openNote(p);
             }}
             onNavigateView={(v) => setActiveView(v)}
+          />
+        ) : activeView === 'curation' ? (
+          <CurationView
+            space={activeSpace}
+            curation={curation}
+            trackerItems={trackerItems}
+            tasks={tasks}
+            events={calendarEvents}
+            onChangeCuration={handleChangeCuration}
+            onToggleTask={(taskId) => {
+              handleChangeTasks(
+                tasks.map((t) =>
+                  t.id === taskId
+                    ? {
+                        ...t,
+                        column: t.column === 'done' ? 'todo' : 'done',
+                        progress: t.column === 'done' ? 0 : 100,
+                      }
+                    : t
+                )
+              );
+            }}
+            onFetchMetadata={(url) => api.fetchMetadata(url)}
+            onNavigateView={(v) => setActiveView(v)}
+            onOpenDailyNote={(dateIso) => {
+              void handleCreateDailyNote(dateIso);
+            }}
           />
         ) : activeView === 'reminders' ? (
           <RemindersView

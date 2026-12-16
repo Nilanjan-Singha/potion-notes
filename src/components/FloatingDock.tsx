@@ -17,6 +17,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  SparklesIcon,
   SidebarLeftIcon,
   StarIcon,
   TableIcon,
@@ -281,6 +282,18 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
             }}
           >
             <GridIcon size={18} />
+          </button>
+
+          <button
+            type="button"
+            className={`potion-dock-item${activeView === 'curation' ? ' is-active' : ''}`}
+            data-label="Curation"
+            onClick={() => {
+              setPopover('none');
+              onSelectView('curation');
+            }}
+          >
+            <SparklesIcon size={18} />
           </button>
 
           <button

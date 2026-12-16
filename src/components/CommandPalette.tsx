@@ -26,6 +26,7 @@ import {
   SettingsIcon,
   SidebarLeftIcon,
   SidebarRightIcon,
+  SparklesIcon,
   SplitPaneIcon,
   TableIcon,
   TrackerIcon,
@@ -307,6 +308,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords: 'connections graph network links backlinks mindmap',
         icon: <NetworkGraphIcon size={14} />,
         run: () => onNavigateView('connections'),
+      },
+      {
+        id: 'nav:curation',
+        group: 'Navigate',
+        label: 'Curation Dashboard',
+        keywords: 'curation mood playlists wishlist bucket list goals now dashboard',
+        icon: <SparklesIcon size={14} />,
+        run: () => onNavigateView('curation'),
       },
       {
         id: 'nav:archived',
