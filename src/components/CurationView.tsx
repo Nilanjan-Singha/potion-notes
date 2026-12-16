@@ -31,6 +31,7 @@ import {
   HeadphonesIcon,
   ImageIcon,
   PlusIcon,
+  PotionLogo,
   TrackerIcon,
   TrashIcon,
 } from './Icons';
@@ -61,6 +62,9 @@ type CurationFolderId =
   | 'goals'
   | 'quotes-places'
   | `custom:${string}`;
+
+const DEFAULT_DASHBOARD_COVER =
+  'https://i.pinimg.com/originals/97/6c/9a/976c9a0d1a0d17d8bd4421e8884e8704.jpg';
 
 const PASTEL_TONES: { id: PastelFolderTone; label: string; hex: string }[] = [
   { id: 'blush', label: 'Blush', hex: '#f5b3c4' },
@@ -1038,11 +1042,9 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
         {/* 1. Full-Bleed Top Cover Banner */}
         <div
           className="potion-wf-cover"
-          style={
-            profile.coverUrl
-              ? { backgroundImage: `url("${profile.coverUrl}")` }
-              : undefined
-          }
+          style={{
+            backgroundImage: `url("${profile.coverUrl || DEFAULT_DASHBOARD_COVER}")`,
+          }}
         >
           <div className="potion-hp-cover-actions">
             <button
@@ -1126,9 +1128,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
               {profile.avatarUrl ? (
                 <img src={profile.avatarUrl} alt="Avatar" />
               ) : (
-                <span className="potion-wf-avatar-initial">
-                  {(profile.title || space.name || 'P').trim().charAt(0).toUpperCase()}
-                </span>
+                <PotionLogo size={46} />
               )}
             </button>
             {todayMood && (
@@ -1190,18 +1190,18 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
           <input
             type="text"
             className="potion-wf-name-input"
-            value={profile.title ?? `${space.name} Space`}
-            placeholder="Your space name"
+            value={profile.title ?? 'Potion'}
+            placeholder="Potion"
             onChange={(e) => updateProfile({ title: e.target.value })}
           />
           <DashboardClock />
 
-          {/* Editable Personal Quote */}
+          {/* Editable Personal Quote / Subtitle */}
           <div className="potion-wf-quote-bar">
             <input
               type="text"
               className="potion-wf-quote-input"
-              value={profile.mantra ?? ''}
+              value={profile.mantra ?? 'No more chaotic notetaking'}
               placeholder="â€œWrite a quote, mantra, or intention for todayâ€¦â€"
               onChange={(e) => updateProfile({ mantra: e.target.value })}
             />
