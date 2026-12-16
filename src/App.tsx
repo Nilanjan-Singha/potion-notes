@@ -149,7 +149,7 @@ export const App: React.FC = () => {
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
-  const [activeView, setActiveView] = useState<WorkspaceView>('all-docs');
+  const [activeView, setActiveView] = useState<WorkspaceView>('curation');
   const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
 
@@ -1490,7 +1490,7 @@ export const App: React.FC = () => {
         leftOpen={!isDockLayout && leftOpen}
         rightOpen={rightOpen}
         splitOpen={splitOpen}
-        showHome={activeView === 'all-docs'}
+        showHome={activeView === 'curation'}
         sidebarWidth={sidebarWidth}
         tabs={tabs}
         activeTabPath={activeTabPath}
@@ -1508,7 +1508,7 @@ export const App: React.FC = () => {
         onToggleRight={() => setRightOpen((v) => !v)}
         onToggleSplit={handleToggleSplit}
         onToggleHome={() =>
-          setActiveView((v) => (v === 'all-docs' && activeTab ? 'editor' : 'all-docs'))
+          setActiveView((v) => (v === 'curation' && activeTab ? 'editor' : 'curation'))
         }
         onQuickSearch={() => setShowPalette(true)}
         onOpenSettings={() => setShowSettings(true)}
