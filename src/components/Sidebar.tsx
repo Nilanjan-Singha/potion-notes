@@ -254,7 +254,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                 />
               ) : (
-                <span className="potion-tree-label">{node.name}</span>
+                <>
+                  <span className="potion-tree-label">{node.name}</span>
+                  {!isPermanentJournalFolder(node.name, node.relPath, activeSpace.folderName) && (
+                    <button
+                      type="button"
+                      className="potion-tree-del-btn"
+                      title="Move folder to Trash"
+                      aria-label={`Move ${node.name} to Trash`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void onDeleteEntry(node.path);
+                      }}
+                    >
+                      <TrashIcon size={12} />
+                    </button>
+                  )}
+                </>
               )}
             </div>
             {isOpen && renderTree(node.children, depth + 1)}
@@ -301,7 +317,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             />
           ) : (
-            <span className="potion-tree-label">{node.name}</span>
+            <>
+              <span className="potion-tree-label">{node.name}</span>
+              <button
+                type="button"
+                className="potion-tree-del-btn"
+                title="Move to Trash"
+                aria-label={`Move ${node.name} to Trash`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onDeleteEntry(node.path);
+                }}
+              >
+                <TrashIcon size={12} />
+              </button>
+            </>
           )}
         </div>
       );

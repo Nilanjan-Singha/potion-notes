@@ -67,6 +67,11 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
   const [color, setColor] = useState<ReminderColor>('blue');
   const [filter, setFilter] = useState<FilterTab>('all');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editDueTime, setEditDueTime] = useState('');
+  const [editColor, setEditColor] = useState<ReminderColor>('blue');
 
   const spaceReminders = useMemo(
     () => reminders.filter((r) => r.spaceId === space.id),
@@ -122,7 +127,42 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
   };
 
   const deleteReminder = (id: string) => {
+    if (editingId === id) setEditingId(null);
     onChangeReminders(reminders.filter((r) => r.id !== id));
+  };
+
+  const startEdit = (rem: PotionReminder) => {
+    setComposerOpen(false);
+    setEditingId(rem.id);
+    setEditTitle(rem.title);
+    setEditDueDate(rem.dueDate);
+    setEditDueTime(rem.dueTime);
+    setEditColor(rem.color);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+  };
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingId) return;
+    const clean = editTitle.trim();
+    if (!clean) return;
+    onChangeReminders(
+      reminders.map((r) =>
+        r.id === editingId
+          ? {
+              ...r,
+              title: clean,
+              dueDate: editDueDate,
+              dueTime: editDueTime,
+              color: editColor,
+            }
+          : r
+      )
+    );
+    setEditingId(null);
   };
 
   const clearCompleted = () => {
@@ -160,6 +200,74 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
           {/* Reminder List */}
           <div className="potion-rem-list">
             {visible.map((rem) => {
+              if (editingId === rem.id) {
+                return (
+                  <form key={rem.id} className="potion-rem-composer is-editing" onSubmit={handleSaveEdit}>
+                    <input
+                      type="text"
+                      autoFocus
+                      className="potion-rem-input"
+                      placeholder="Reminder title…"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') cancelEdit();
+                      }}
+                    />
+
+                    <div className="potion-rem-composer-bottom">
+                      <div className="potion-rem-controls-left">
+                        <input
+                          type="date"
+                          className="potion-rem-chip-input"
+                          value={editDueDate}
+                          aria-label="Edit due date"
+                          onChange={(e) => setEditDueDate(e.target.value)}
+                        />
+                        <input
+                          type="time"
+                          className="potion-rem-chip-input"
+                          value={editDueTime}
+                          aria-label="Edit due time"
+                          onChange={(e) => setEditDueTime(e.target.value)}
+                        />
+                        <div className="potion-rem-colors" role="radiogroup" aria-label="Reminder color">
+                          {COLORS.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className={`potion-rem-dot${editColor === c.id ? ' is-selected' : ''}`}
+                              style={{ background: c.hex }}
+                              title={c.label}
+                              onClick={() => setEditColor(c.id)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="potion-btn-secondary"
+                          style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+                          onClick={cancelEdit}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="potion-btn-primary"
+                          style={{ height: 32, padding: '0 14px', fontSize: 12 }}
+                          disabled={!editTitle.trim()}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                );
+              }
+
               const due = formatDue(rem.dueDate, rem.dueTime, todayIso);
               return (
                 <div
@@ -175,7 +283,11 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
                     {rem.done && '✓'}
                   </button>
 
-                  <div className="potion-rem-body">
+                  <div
+                    className="potion-rem-body is-editable"
+                    title="Click to edit reminder"
+                    onClick={() => startEdit(rem)}
+                  >
                     <div className="potion-rem-title">{rem.title}</div>
                     {due && (
                       <div className={`potion-rem-due${due.overdue && !rem.done ? ' is-overdue' : ''}`}>
@@ -184,14 +296,38 @@ export const RemindersView: React.FC<RemindersViewProps> = ({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    className="potion-rem-del"
-                    title="Delete reminder"
-                    onClick={() => deleteReminder(rem.id)}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
+                  <div className="potion-rem-actions">
+                    <button
+                      type="button"
+                      className="potion-rem-edit"
+                      title="Edit reminder"
+                      aria-label="Edit reminder"
+                      onClick={() => startEdit(rem)}
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="potion-rem-del"
+                      title="Delete reminder"
+                      aria-label="Delete reminder"
+                      onClick={() => deleteReminder(rem.id)}
+                    >
+                      <CloseIcon size={12} />
+                    </button>
+                  </div>
                 </div>
               );
             })}

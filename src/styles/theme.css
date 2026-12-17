@@ -1045,6 +1045,34 @@ html, body, #root {
   font-weight: 500;
 }
 
+.potion-tree-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 110ms ease, color 110ms ease, background 110ms ease;
+}
+
+.potion-tree-row:hover .potion-tree-del-btn,
+.potion-tree-del-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.potion-tree-del-btn:hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
 .potion-tree-row.is-drop-target,
 .potion-blue-folder.is-drop-target .potion-blue-folder-pocket,
 .potion-section-header.is-drop-target,
@@ -3718,7 +3746,22 @@ html, body, #root {
   font-weight: 550;
 }
 
+.potion-rem-body.is-editable {
+  cursor: pointer;
+}
+
+.potion-rem-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.potion-rem-edit,
 .potion-rem-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -3726,10 +3769,18 @@ html, body, #root {
   cursor: pointer;
   padding: 4px;
   border-radius: 6px;
-  transition: opacity 120ms ease, color 120ms ease;
+  transition: opacity 120ms ease, color 120ms ease, background 120ms ease;
 }
 
-.potion-rem-item:hover .potion-rem-del { opacity: 1; }
+.potion-rem-item:hover .potion-rem-edit,
+.potion-rem-item:hover .potion-rem-del,
+.potion-rem-edit:focus-visible,
+.potion-rem-del:focus-visible { opacity: 1; }
+
+.potion-rem-edit:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
 .potion-rem-del:hover { color: var(--danger); }
 
 .potion-rem-empty {
