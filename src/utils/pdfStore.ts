@@ -47,6 +47,21 @@ export function getCachedPdfUrl(key?: string): string | null {
   return memoryUrlCache.get(key) || null;
 }
 
+export async function loadPdfBlob(key: string): Promise<Blob | null> {
+  try {
+    const db = await openPdfDb();
+    const blob = await new Promise<Blob | undefined>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result as Blob | undefined);
+      req.onerror = () => reject(req.error);
+    });
+    return blob || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadPdfBlobUrl(key: string): Promise<string | null> {
   const cached = memoryUrlCache.get(key);
   if (cached) return cached;

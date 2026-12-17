@@ -4,6 +4,10 @@ import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
 import {
   isDarkPotionTheme,
+  type AiActionRecord,
+  type AiChatWireMessage,
+  type AiSourceRef,
+  type AiToolCall,
   type CurationStore,
   type DatabaseSceneData,
   KanbanSceneData,
@@ -44,6 +48,8 @@ import { CurationView } from './components/CurationView';
 import type { SettingsSection } from './components/SettingsModal';
 import { VoiceOrb } from './components/VoiceOrb';
 import { SplashScreen } from './components/SplashScreen';
+import { POTION_AI_TOOLS } from './utils/aiTools';
+import { extractActiveCanvasContext, retrieveVaultContext } from './utils/vaultRag';
 import {
   CloseIcon,
   EditPencilIcon,
@@ -919,6 +925,7 @@ export const App: React.FC = () => {
         setActiveTabPath(created.path);
       }
       setActiveView('editor');
+      return created.path;
     },
     [api, config.vaultPath, config.defaultMode, activeSpaceRootPath, refreshTree]
   );
@@ -2513,82 +2520,357 @@ export const App: React.FC = () => {
       <AiChatDrawer
         open={showAiChat}
         aiConfig={config.aiAssistant}
-        activeNoteTitle={
-          activeView === 'editor' && activeTab && activeTab.kind === 'note'
-            ? activeTab.name
+        activeCanvasTitle={
+          activeView === 'editor' && activeTab && activeTab.kind !== 'whiteboard'
+            ? activeTab.kind === 'reader' && activeTab.readerData?.sourceType === 'pdf'
+              ? activeTab.readerData.pdfName || activeTab.name
+              : activeTab.name
             : undefined
         }
-        activeNoteText={
-          activeView === 'editor' && activeTab && activeTab.kind === 'note'
-            ? (activeTab.data.blocks || [])
-                .map((b) => {
-                  const d = b.data as Record<string, unknown>;
-                  if (typeof d?.text === 'string') return d.text.replace(/<[^>]+>/g, ' ').trim();
-                  if (typeof d?.code === 'string') return d.code;
-                  if (Array.isArray(d?.items)) {
-                    return d.items
-                      .map((it) =>
-                        typeof it === 'string'
-                          ? it
-                          : typeof (it as { content?: string; text?: string })?.content === 'string'
-                          ? (it as { content: string }).content
-                          : typeof (it as { text?: string })?.text === 'string'
-                          ? (it as { text: string }).text
-                          : ''
-                      )
-                      .filter(Boolean)
-                      .join('\n');
-                  }
-                  return '';
-                })
-                .filter(Boolean)
-                .join('\n\n')
-                .slice(0, 8000)
+        activeCanvasKind={
+          activeView === 'editor' && activeTab
+            ? activeTab.kind === 'reader'
+              ? activeTab.readerData?.sourceType === 'pdf'
+                ? 'pdf'
+                : 'reader'
+              : activeTab.kind === 'note' ||
+                activeTab.kind === 'database' ||
+                activeTab.kind === 'kanban' ||
+                activeTab.kind === 'moodboard'
+              ? activeTab.kind
+              : undefined
             : undefined
         }
-        onSendChat={async (msgs, includeNoteContext) => {
+        vaultFiles={flattenSpaceFiles(spaceTree)}
+        onSendChat={async (msgs, opts) => {
           const ai = config.aiAssistant || {
             provider: 'openai' as const,
             model: 'gpt-4o-mini',
             keys: {},
           };
           const apiKey = ai.keys?.[ai.provider] || '';
-          const noteText =
-            includeNoteContext && activeView === 'editor' && activeTab && activeTab.kind === 'note'
-              ? (activeTab.data.blocks || [])
-                  .map((b) => {
-                    const d = b.data as Record<string, unknown>;
-                    if (typeof d?.text === 'string') return d.text.replace(/<[^>]+>/g, ' ').trim();
-                    if (typeof d?.code === 'string') return d.code;
-                    return '';
-                  })
-                  .filter(Boolean)
-                  .join('\n\n')
-                  .slice(0, 8000)
-              : '';
+          const lastUserQuery = [...msgs].reverse().find((m) => m.role === 'user')?.content || '';
+          const todayIso = new Date().toISOString().slice(0, 10);
+
+          let contextText = '';
+          let sources: AiSourceRef[] = [];
+
+          try {
+            if (opts.scope === 'canvas' && activeView === 'editor' && activeTab) {
+              const activeRes = await extractActiveCanvasContext(activeTab, lastUserQuery);
+              contextText = activeRes.text;
+              sources = [...activeRes.sources];
+              if (opts.pinnedPaths.length > 0) {
+                const pinnedRes = await retrieveVaultContext({
+                  api,
+                  tree: spaceTree,
+                  query: lastUserQuery,
+                  pinnedPaths: opts.pinnedPaths,
+                  spaceId: activeSpace.id,
+                  maxChars: 5000,
+                });
+                if (pinnedRes.contextText) {
+                  contextText = [contextText, pinnedRes.contextText].filter(Boolean).join('\n\n');
+                  for (const s of pinnedRes.sources) {
+                    if (!sources.some((x) => x.path === s.path && x.page === s.page)) {
+                      sources.push(s);
+                    }
+                  }
+                }
+              }
+            } else if (opts.scope === 'vault') {
+              const vaultRes = await retrieveVaultContext({
+                api,
+                tree: spaceTree,
+                query: lastUserQuery,
+                pinnedPaths: opts.pinnedPaths,
+                tasks,
+                reminders,
+                events: calendarEvents,
+                spaceId: activeSpace.id,
+              });
+              contextText = vaultRes.contextText;
+              sources = vaultRes.sources;
+            } else if (opts.pinnedPaths.length > 0) {
+              const pinnedRes = await retrieveVaultContext({
+                api,
+                tree: spaceTree,
+                query: lastUserQuery,
+                pinnedPaths: opts.pinnedPaths,
+                spaceId: activeSpace.id,
+                maxChars: 6500,
+              });
+              contextText = pinnedRes.contextText;
+              sources = pinnedRes.sources;
+            }
+          } catch {
+            // Continue gracefully even if context extraction fails
+          }
+
           const systemPrompt = [
             ai.systemPrompt?.trim() ||
-              'You are Potion AI, a concise, helpful writing and thinking assistant inside the Potion workspace.',
-            noteText
-              ? `\n\nThe user currently has this note open ("${activeTab?.name || 'Untitled'}"):\n---\n${noteText}\n---`
+              'You are Potion AI, a concise, helpful writing and workspace assistant inside Potion.',
+            `\nToday's date is ${todayIso}. You have tools to create tasks, reminders, calendar events, and notes directly in the user's workspace when asked. Only call a tool when the user clearly asks to create/schedule/remind/save something.`,
+            contextText
+              ? `\n\nWorkspace Context:\n---\n${contextText}\n---`
               : '',
           ].join('');
+
+          const executeToolCall = async (
+            call: AiToolCall
+          ): Promise<{ resultText: string; record?: AiActionRecord }> => {
+            const args = call.arguments || {};
+            if (call.name === 'create_task') {
+              const title = String(args.title || '').trim();
+              if (!title) return { resultText: 'Error: missing task title.' };
+              const id = `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+              const colRaw = String(args.column || 'todo');
+              const column = (['todo', 'in-progress', 'in-review', 'done'].includes(colRaw)
+                ? colRaw
+                : 'todo') as PotionTask['column'];
+              const newTask: PotionTask = {
+                id,
+                spaceId: activeSpace.id,
+                column,
+                title,
+                note: typeof args.note === 'string' ? args.note : undefined,
+                dueDate: typeof args.dueDate === 'string' ? args.dueDate : undefined,
+                dueTime: typeof args.dueTime === 'string' ? args.dueTime : undefined,
+                category: typeof args.category === 'string' ? args.category : undefined,
+                tags: [],
+                tint: 'blue',
+                progress: column === 'done' ? 100 : 0,
+                subtasks: [],
+                createdAt: Date.now(),
+              };
+              setTasks((prev) => [newTask, ...prev]);
+              return {
+                resultText: JSON.stringify({ ok: true, id, title, dueDate: newTask.dueDate }),
+                record: {
+                  id: `act_${id}`,
+                  tool: 'create_task',
+                  label: `Task: ${title}`,
+                  detail: [newTask.dueDate, newTask.dueTime].filter(Boolean).join(' ') || undefined,
+                  entityType: 'task',
+                  entityId: id,
+                },
+              };
+            }
+
+            if (call.name === 'create_reminder') {
+              const title = String(args.title || '').trim();
+              if (!title) return { resultText: 'Error: missing reminder title.' };
+              const id = `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+              const colorRaw = String(args.color || 'blue');
+              const color = (['rose', 'amber', 'blue', 'emerald', 'violet'].includes(colorRaw)
+                ? colorRaw
+                : 'blue') as PotionReminder['color'];
+              const dueDate = typeof args.dueDate === 'string' && args.dueDate ? args.dueDate : todayIso;
+              const dueTime = typeof args.dueTime === 'string' ? args.dueTime : '';
+              const newRem: PotionReminder = {
+                id,
+                spaceId: activeSpace.id,
+                title,
+                dueDate,
+                dueTime,
+                color,
+                done: false,
+                createdAt: Date.now(),
+              };
+              setReminders((prev) => [newRem, ...prev]);
+              return {
+                resultText: JSON.stringify({ ok: true, id, title, dueDate, dueTime }),
+                record: {
+                  id: `act_${id}`,
+                  tool: 'create_reminder',
+                  label: `Reminder: ${title}`,
+                  detail: [dueDate, dueTime].filter(Boolean).join(' ') || undefined,
+                  entityType: 'reminder',
+                  entityId: id,
+                },
+              };
+            }
+
+            if (call.name === 'create_calendar_event') {
+              const title = String(args.title || '').trim();
+              if (!title) return { resultText: 'Error: missing event title.' };
+              const id = `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+              const date = typeof args.date === 'string' && args.date ? args.date : todayIso;
+              const rawStart = Number(args.startHour);
+              const startHour = Number.isFinite(rawStart) ? Math.min(22, Math.max(7, rawStart)) : 10;
+              const rawDur = Number(args.durationHours);
+              const durationHours = Number.isFinite(rawDur) ? Math.min(4, Math.max(0.5, rawDur)) : 1;
+              const catRaw = String(args.category || 'meetings');
+              const category = ['work', 'focus', 'personal', 'meetings'].includes(catRaw)
+                ? catRaw
+                : 'meetings';
+              const colorMap: Record<string, CalendarEvent['color']> = {
+                work: 'orange',
+                focus: 'emerald',
+                personal: 'blue',
+                meetings: 'violet',
+              };
+              const newEvt: CalendarEvent = {
+                id,
+                spaceId: activeSpace.id,
+                title,
+                date,
+                startHour,
+                durationHours,
+                color: colorMap[category] || 'violet',
+                category,
+                location: typeof args.location === 'string' ? args.location : undefined,
+                notes: typeof args.notes === 'string' ? args.notes : undefined,
+              };
+              setCalendarEvents((prev) => [...prev, newEvt]);
+              const hh = Math.floor(startHour);
+              const mm = Math.round((startHour - hh) * 60);
+              const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+              return {
+                resultText: JSON.stringify({ ok: true, id, title, date, time: timeStr }),
+                record: {
+                  id: `act_${id}`,
+                  tool: 'create_calendar_event',
+                  label: `Event: ${title}`,
+                  detail: `${date} ${timeStr}`,
+                  entityType: 'event',
+                  entityId: id,
+                },
+              };
+            }
+
+            if (call.name === 'create_note') {
+              const title = String(args.title || 'AI Note').trim();
+              const body = String(args.content || '').trim();
+              const tags = Array.isArray(args.tags)
+                ? args.tags.map((t) => String(t).trim()).filter(Boolean)
+                : [];
+              const paragraphs = body
+                .split(/\n{2,}/)
+                .map((p) => p.trim())
+                .filter(Boolean);
+              const createdPath = await handleCreateNote(null, title, {
+                tags,
+                data: {
+                  blocks: paragraphs.map((p) => ({ type: 'paragraph', data: { text: p } })),
+                },
+              });
+              if (createdPath) {
+                sources.push({ title, path: createdPath, kind: 'note' });
+              }
+              return {
+                resultText: JSON.stringify({ ok: true, title, path: createdPath || '' }),
+                record: createdPath
+                  ? {
+                      id: `act_note_${Date.now()}`,
+                      tool: 'create_note',
+                      label: `Note: ${title}`,
+                      entityType: 'note',
+                      entityId: createdPath,
+                    }
+                  : undefined,
+              };
+            }
+
+            return { resultText: `Unknown tool: ${call.name}` };
+          };
+
           try {
-            const res = await api.aiChat({
+            const wireMessages: AiChatWireMessage[] = msgs.map((m) => ({
+              role: m.role,
+              content: m.content,
+            }));
+            const executedActions: AiActionRecord[] = [];
+
+            let res = await api.aiChat({
               provider: ai.provider,
               model: ai.model,
               apiKey,
               baseUrl: ai.customBaseUrl,
               systemPrompt,
-              messages: msgs,
+              messages: wireMessages,
+              tools: POTION_AI_TOOLS,
             });
-            return { ok: true, reply: res.reply, model: res.model };
+
+            // Handle up to 2 rounds of tool calls cleanly
+            let round = 0;
+            while (res.toolCalls && res.toolCalls.length > 0 && round < 2) {
+              round += 1;
+              wireMessages.push({
+                role: 'assistant',
+                content: res.reply || '',
+                toolCalls: res.toolCalls,
+              });
+              for (const call of res.toolCalls) {
+                const { resultText, record } = await executeToolCall(call);
+                if (record) executedActions.push(record);
+                wireMessages.push({
+                  role: 'tool',
+                  toolCallId: call.id,
+                  toolName: call.name,
+                  content: resultText,
+                });
+              }
+              res = await api.aiChat({
+                provider: ai.provider,
+                model: ai.model,
+                apiKey,
+                baseUrl: ai.customBaseUrl,
+                systemPrompt,
+                messages: wireMessages,
+                tools: POTION_AI_TOOLS,
+              });
+            }
+
+            return {
+              ok: true,
+              reply: res.reply,
+              model: res.model,
+              sources,
+              actions: executedActions,
+            };
           } catch (err) {
             return {
               ok: false,
               error: err instanceof Error ? err.message : 'AI request failed.',
             };
           }
+        }}
+        onUndoAction={async (action) => {
+          if (action.entityType === 'task') {
+            setTasks((prev) => prev.filter((t) => t.id !== action.entityId));
+          } else if (action.entityType === 'reminder') {
+            setReminders((prev) => prev.filter((r) => r.id !== action.entityId));
+          } else if (action.entityType === 'event') {
+            setCalendarEvents((prev) => prev.filter((e) => e.id !== action.entityId));
+          } else if (action.entityType === 'note' && action.entityId) {
+            await handleDeleteEntry(action.entityId);
+          }
+        }}
+        onOpenSource={(src) => {
+          void openNote(src.path).then(() => {
+            if (src.kind === 'pdf' && src.page) {
+              setTabs((prev) =>
+                prev.map((t) =>
+                  t.path === src.path && t.kind === 'reader' && t.readerData
+                    ? { ...t, readerData: { ...t.readerData, pdfPage: src.page } }
+                    : t
+                )
+              );
+            }
+          });
+        }}
+        onSaveAsNote={async (title, content) => {
+          const paragraphs = content
+            .split(/\n{2,}/)
+            .map((p) => p.trim())
+            .filter(Boolean);
+          await handleCreateNote(null, title, {
+            tags: ['AI'],
+            data: {
+              blocks: paragraphs.map((p) => ({ type: 'paragraph', data: { text: p } })),
+            },
+          });
         }}
         onInsertIntoNote={
           activeView === 'editor' && activeTab && activeTab.kind === 'note'

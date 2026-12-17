@@ -298,11 +298,52 @@ export interface AiAssistantConfig {
   keys: Partial<Record<AiProvider, string>>;
 }
 
+export type AiChatScope = 'canvas' | 'vault' | 'none';
+
+export interface AiSourceRef {
+  title: string;
+  path: string;
+  kind: 'note' | 'pdf' | 'reader' | 'database' | 'kanban' | 'moodboard';
+  page?: number;
+}
+
+export interface AiToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface AiToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+}
+
+export interface AiActionRecord {
+  id: string;
+  tool: string;
+  label: string;
+  detail?: string;
+  entityType: 'task' | 'reminder' | 'event' | 'note';
+  entityId: string;
+  undone?: boolean;
+}
+
+export interface AiChatWireMessage {
+  role: 'user' | 'assistant' | 'tool';
+  content: string;
+  toolCallId?: string;
+  toolName?: string;
+  toolCalls?: AiToolCall[];
+}
+
 export interface AiChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   model?: string;
+  sources?: AiSourceRef[];
+  actions?: AiActionRecord[];
   createdAt: number;
 }
 
@@ -622,8 +663,9 @@ export interface PotionAPI {
     model?: string;
     baseUrl?: string;
     systemPrompt?: string;
-    messages: { role: 'user' | 'assistant'; content: string }[];
-  }) => Promise<{ reply: string; model: string }>;
+    messages: AiChatWireMessage[];
+    tools?: AiToolDefinition[];
+  }) => Promise<{ reply: string; model: string; toolCalls?: AiToolCall[] }>;
   ytControl?: (payload: {
     action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
     url?: string;
