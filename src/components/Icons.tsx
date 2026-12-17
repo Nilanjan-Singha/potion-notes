@@ -18,29 +18,15 @@ const base = (size: number, strokeWidth = 1.65) => ({
 });
 
 export const PotionLogo: React.FC<IconProps> = ({ size = 20, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
-    <defs>
-      <linearGradient id="potionGrad" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#818cf8" />
-        <stop offset="55%" stopColor="#6366f1" />
-        <stop offset="100%" stopColor="#38bdf8" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M9 3h6M10 3v4.6L5.4 15.8A3.2 3.2 0 0 0 8.15 20.5h7.7a3.2 3.2 0 0 0 2.75-4.7L14 7.6V3"
-      stroke="url(#potionGrad)"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M7.2 14.5c2.2-1 4.2 1 6.4 0 1.3-.6 2.3-.5 3.2-.1l1.1 1.9a2.2 2.2 0 0 1-1.9 3.2H8a2.2 2.2 0 0 1-1.9-3.2l1.1-1.8Z"
-      fill="url(#potionGrad)"
-      fillOpacity="0.28"
-    />
-    <circle cx="10.5" cy="16.5" r="0.9" fill="url(#potionGrad)" />
-    <circle cx="13.8" cy="15.2" r="0.65" fill="url(#potionGrad)" />
-  </svg>
+  <img
+    src="./potions/sapphire.png"
+    alt="Potion"
+    width={size}
+    height={size}
+    className={className}
+    draggable={false}
+    style={{ objectFit: 'contain', display: 'block', flexShrink: 0 }}
+  />
 );
 
 export const CalendarIcon: React.FC<IconProps> = ({ size = 15, className }) => (

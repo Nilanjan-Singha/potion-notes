@@ -7151,6 +7151,106 @@ html, body, #root {
     0 10px 26px rgba(168, 85, 247, 0.42);
 }
 
+/* Standalone Potion AI Launcher */
+.potion-ai-orb.is-potion {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  overflow: visible;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.potion-ai-orb.is-potion:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--accent);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+}
+
+.potion-ai-orb.is-potion.is-open {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.32);
+}
+
+.potion-ai-orb-img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.potion-ai-orb.is-potion:hover .potion-ai-orb-img {
+  transform: scale(1.06) rotate(-4deg);
+}
+
+/* Settings -> AI Assistant Icon Picker */
+.potion-ai-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.potion-ai-icon-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.potion-ai-icon-opt:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.potion-ai-icon-opt.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+  color: var(--text-primary);
+}
+
+.potion-ai-icon-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.potion-ai-icon-orb-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background:
+    radial-gradient(circle at 30% 26%, #67e8f9 0%, transparent 56%),
+    radial-gradient(circle at 75% 32%, #a855f7 0%, transparent 58%),
+    radial-gradient(circle at 68% 78%, #ec4899 0%, transparent 56%),
+    conic-gradient(from 0deg, #6366f1, #38bdf8, #c084fc, #f472b6, #6366f1);
+}
+
 .potion-ai-orb-mesh {
   position: absolute;
   inset: -12%;

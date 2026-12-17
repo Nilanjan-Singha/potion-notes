@@ -280,11 +280,21 @@ export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';
 
 export type AiProvider = 'openai' | 'claude' | 'gemini' | 'openrouter' | 'custom';
 
+export type AiAssistantIcon =
+  | 'sapphire'
+  | 'ruby'
+  | 'emerald'
+  | 'magenta'
+  | 'amethyst'
+  | 'amber'
+  | 'orb';
+
 export interface AiAssistantConfig {
   provider: AiProvider;
   model: string;
   customBaseUrl?: string;
   systemPrompt?: string;
+  icon?: AiAssistantIcon;
   keys: Partial<Record<AiProvider, string>>;
 }
 

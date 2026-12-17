@@ -7,6 +7,7 @@ import {
 } from '../config/editorBlocks';
 import type {
   AiAssistantConfig,
+  AiAssistantIcon,
   AiProvider,
   CloudSyncConfig,
   CloudSyncProvider,
@@ -777,6 +778,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={aiCfg.systemPrompt || ''}
                     onChange={(e) => updateAi({ systemPrompt: e.target.value })}
                   />
+                </div>
+
+                <div className="potion-setting-row is-stacked">
+                  <div className="potion-setting-name">
+                    Assistant icon
+                    <InfoTip text="Choose the floating AI Assistant launcher icon" />
+                  </div>
+                  <div className="potion-ai-icon-grid" role="radiogroup" aria-label="AI Assistant icon">
+                    {(
+                      [
+                        { id: 'sapphire', label: 'Sapphire' },
+                        { id: 'ruby', label: 'Ruby' },
+                        { id: 'emerald', label: 'Emerald' },
+                        { id: 'magenta', label: 'Magenta' },
+                        { id: 'amethyst', label: 'Amethyst' },
+                        { id: 'amber', label: 'Amber' },
+                        { id: 'orb', label: 'Orb' },
+                      ] as { id: AiAssistantIcon; label: string }[]
+                    ).map((opt) => {
+                      const active = (aiCfg.icon || 'sapphire') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`potion-ai-icon-opt${active ? ' is-active' : ''}`}
+                          onClick={() => updateAi({ icon: opt.id })}
+                          title={opt.label}
+                        >
+                          {opt.id === 'orb' ? (
+                            <span className="potion-ai-icon-orb-dot" aria-hidden="true" />
+                          ) : (
+                            <img
+                              src={`./potions/${opt.id}.png`}
+                              alt={opt.label}
+                              className="potion-ai-icon-thumb"
+                              draggable={false}
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

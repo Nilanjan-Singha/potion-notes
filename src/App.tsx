@@ -2585,6 +2585,7 @@ export const App: React.FC = () => {
 
       <VoiceOrb
         aiOpen={showAiChat}
+        aiIcon={config.aiAssistant?.icon || 'sapphire'}
         onToggleAi={() => setShowAiChat((v) => !v)}
         dictationState={voiceDictation.state}
         dictationProvider={config.voiceProvider || 'browser'}

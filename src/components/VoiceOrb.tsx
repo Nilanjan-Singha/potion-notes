@@ -1,9 +1,11 @@
 import React from 'react';
 import type { DictationState } from '../hooks/useVoiceDictation';
+import type { AiAssistantIcon } from '../types';
 import { CloseIcon } from './Icons';
 
 interface VoiceOrbProps {
   aiOpen: boolean;
+  aiIcon?: AiAssistantIcon;
   onToggleAi: () => void;
   dictationState: DictationState;
   dictationProvider: 'browser' | 'elevenlabs';
@@ -20,6 +22,7 @@ interface VoiceOrbProps {
 
 export const VoiceOrb: React.FC<VoiceOrbProps> = ({
   aiOpen,
+  aiIcon = 'sapphire',
   onToggleAi,
   dictationState,
   dictationProvider,
@@ -121,16 +124,27 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
         </button>
       )}
 
-      {/* Compact Iridescent Gradient AI Assistant Orb */}
+      {/* AI Assistant Trigger — Sapphire Potion (default) or selectable potion / gradient orb */}
       <button
         type="button"
-        className={`potion-ai-orb${aiOpen ? ' is-open' : ''}`}
+        className={`potion-ai-orb${aiIcon !== 'orb' ? ' is-potion' : ''}${aiOpen ? ' is-open' : ''}`}
         title={aiOpen ? 'Close Potion AI Assistant' : 'Open Potion AI Assistant'}
         aria-label="Potion AI Assistant"
         onClick={onToggleAi}
       >
-        <span className="potion-ai-orb-mesh" aria-hidden="true" />
-        <span className="potion-ai-orb-gloss" aria-hidden="true" />
+        {aiIcon === 'orb' ? (
+          <>
+            <span className="potion-ai-orb-mesh" aria-hidden="true" />
+            <span className="potion-ai-orb-gloss" aria-hidden="true" />
+          </>
+        ) : (
+          <img
+            src={`./potions/${aiIcon}.png`}
+            alt=""
+            className="potion-ai-orb-img"
+            draggable={false}
+          />
+        )}
       </button>
     </div>
   );
