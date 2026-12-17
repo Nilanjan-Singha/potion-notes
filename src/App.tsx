@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorJSData } from 'nextgen-block-editor';
 import { getPotionAdapter, isElectronRuntime } from './adapters';
 import { ESSENTIAL_BLOCKS } from './config/editorBlocks';
@@ -184,6 +184,9 @@ export const App: React.FC = () => {
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
   const [activeView, setActiveView] = useState<WorkspaceView>('curation');
+  const navigateView = useCallback((v: WorkspaceView) => {
+    startTransition(() => setActiveView(v));
+  }, []);
   const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
 
@@ -1666,7 +1669,6 @@ export const App: React.FC = () => {
       />
 
       <div className="potion-body">
-        <Suspense fallback={<main className="potion-workspace" />}>
         {!isDockLayout && leftOpen && (
           <>
             <Sidebar
@@ -1691,7 +1693,7 @@ export const App: React.FC = () => {
               searchInputRef={searchInputRef}
               onSelectSpace={handleSelectSpace}
               onCreateSpace={handleCreateSpace}
-              onSelectView={(v) => setActiveView(v)}
+              onSelectView={navigateView}
               onSearchQueryChange={setSearchQuery}
               onToggleCaseSensitive={() => setCaseSensitive((v) => !v)}
               onCloseSearch={() => {
@@ -1718,6 +1720,8 @@ export const App: React.FC = () => {
             />
           </>
         )}
+
+        <Suspense fallback={<main className="potion-workspace" />}>
 
         {activeView === 'all-docs' || (activeView === 'editor' && !activeTab) ? (
           <HomeView
