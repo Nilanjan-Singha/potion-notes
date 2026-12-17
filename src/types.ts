@@ -295,6 +295,8 @@ export interface AiAssistantConfig {
   customBaseUrl?: string;
   systemPrompt?: string;
   icon?: AiAssistantIcon;
+  toolsEnabled?: boolean;
+  disabledTools?: string[];
   keys: Partial<Record<AiProvider, string>>;
 }
 
@@ -324,8 +326,9 @@ export interface AiActionRecord {
   tool: string;
   label: string;
   detail?: string;
-  entityType: 'task' | 'reminder' | 'event' | 'note';
+  entityType: 'task' | 'reminder' | 'event' | 'note' | 'curation' | 'watchlist' | 'canvas';
   entityId: string;
+  undoSnapshot?: unknown;
   undone?: boolean;
 }
 

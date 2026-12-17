@@ -12,10 +12,14 @@ import {
   type DatabaseSceneData,
   KanbanSceneData,
   LibraryItem,
+  MediaCategory,
+  MediaStatus,
   MediaTrackerItem,
+  MoodId,
   MoodboardSceneData,
   NoteTab,
   NoteViewMode,
+  PastelFolderTone,
   PotionConfig,
   PotionLayoutMode,
   PotionSpace,
@@ -48,7 +52,7 @@ import { CurationView } from './components/CurationView';
 import type { SettingsSection } from './components/SettingsModal';
 import { VoiceOrb } from './components/VoiceOrb';
 import { SplashScreen } from './components/SplashScreen';
-import { POTION_AI_TOOLS } from './utils/aiTools';
+import { getActiveAiTools } from './utils/aiTools';
 import { extractActiveCanvasContext, retrieveVaultContext } from './utils/vaultRag';
 import {
   CloseIcon,
@@ -2607,10 +2611,13 @@ export const App: React.FC = () => {
             // Continue gracefully even if context extraction fails
           }
 
+          const activeTools = getActiveAiTools(config.aiAssistant);
           const systemPrompt = [
             ai.systemPrompt?.trim() ||
               'You are Potion AI, a concise, helpful writing and workspace assistant inside Potion.',
-            `\nToday's date is ${todayIso}. You have tools to create tasks, reminders, calendar events, and notes directly in the user's workspace when asked. Only call a tool when the user clearly asks to create/schedule/remind/save something.`,
+            activeTools.length > 0
+              ? `\nToday's date is ${todayIso}. You have tools to create tasks, reminders, calendar events, notes, visual canvases (Kanban/Database/Moodboard), modify existing canvases, manage dashboard folders/lists/songs, log moods & habits, and update the watchlist. Only call tools when the user clearly asks to create, add, remove, log, or modify something.`
+              : `\nToday's date is ${todayIso}.`,
             contextText
               ? `\n\nWorkspace Context:\n---\n${contextText}\n---`
               : '',
@@ -2772,6 +2779,778 @@ export const App: React.FC = () => {
               };
             }
 
+            if (call.name === 'create_canvas') {
+              const kind = String(args.kind || 'kanban');
+              const title = String(args.title || 'AI Canvas').trim();
+              if (!config.vaultPath) return { resultText: 'Error: no vault selected.' };
+
+              if (kind === 'kanban') {
+                const colNames =
+                  Array.isArray(args.columns) && args.columns.length > 0
+                    ? args.columns.map((c) => String(c).trim()).filter(Boolean)
+                    : ['Backlog', 'In Progress', 'Review', 'Done'];
+                const palette = ['#64748b', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'];
+                const columns = colNames.map((c, idx) => ({
+                  id: `col-${idx + 1}`,
+                  title: c,
+                  color: palette[idx % palette.length],
+                }));
+                const rawCards = Array.isArray(args.cards) ? (args.cards as Record<string, unknown>[]) : [];
+                const cards = rawCards.map((c, idx) => {
+                  const targetColName = String(c.column || '').toLowerCase();
+                  const matchedCol =
+                    columns.find((col) => col.title.toLowerCase() === targetColName) ||
+                    columns.find((col) => col.title.toLowerCase().includes(targetColName) && targetColName) ||
+                    columns[0];
+                  const prio = String(c.priority || 'medium');
+                  return {
+                    id: `kcard-${Date.now()}-${idx}`,
+                    columnId: matchedCol.id,
+                    title: String(c.title || 'Card').trim(),
+                    description: typeof c.description === 'string' ? c.description : undefined,
+                    priority: (['low', 'medium', 'high'].includes(prio) ? prio : 'medium') as
+                      | 'low'
+                      | 'medium'
+                      | 'high',
+                    createdAt: Date.now() + idx,
+                  };
+                });
+                const kbData: KanbanSceneData = { columns, cards };
+                const created = await api.createNote({
+                  folderPath: activeSpaceRootPath,
+                  title,
+                  initialContent: encodeKanbanContent(kbData, ['Kanban']),
+                });
+                await refreshTree();
+                await openNote(created.path);
+                sources.push({ title: created.name, path: created.path, kind: 'kanban' });
+                return {
+                  resultText: JSON.stringify({ ok: true, kind: 'kanban', title: created.name, cards: cards.length }),
+                  record: {
+                    id: `act_kb_${Date.now()}`,
+                    tool: 'create_canvas',
+                    label: `Kanban: ${created.name}`,
+                    detail: `${cards.length} cards`,
+                    entityType: 'note',
+                    entityId: created.path,
+                  },
+                };
+              }
+
+              if (kind === 'database') {
+                const colNames =
+                  Array.isArray(args.columns) && args.columns.length > 0
+                    ? args.columns.map((c) => String(c).trim()).filter(Boolean)
+                    : ['Name', 'Details', 'Status'];
+                const columns = colNames.map((c, idx) => ({
+                  id: `col_${idx + 1}`,
+                  name: c,
+                  type: 'text' as const,
+                }));
+                const rawRows = Array.isArray(args.rows) ? (args.rows as unknown[][]) : [];
+                const rows = rawRows.map((r, rIdx) => {
+                  const cells: Record<string, string | boolean> = {};
+                  columns.forEach((col, cIdx) => {
+                    cells[col.id] = Array.isArray(r) ? String(r[cIdx] ?? '') : '';
+                  });
+                  return { id: `row_${Date.now()}_${rIdx}`, cells };
+                });
+                const dbData: DatabaseSceneData = { columns, rows, viewMode: 'table' };
+                const created = await api.createNote({
+                  folderPath: activeSpaceRootPath,
+                  title,
+                  initialContent: encodeDatabaseContent(dbData, ['Database']),
+                });
+                await refreshTree();
+                await openNote(created.path);
+                sources.push({ title: created.name, path: created.path, kind: 'database' });
+                return {
+                  resultText: JSON.stringify({ ok: true, kind: 'database', title: created.name, rows: rows.length }),
+                  record: {
+                    id: `act_db_${Date.now()}`,
+                    tool: 'create_canvas',
+                    label: `Database: ${created.name}`,
+                    detail: `${rows.length} rows`,
+                    entityType: 'note',
+                    entityId: created.path,
+                  },
+                };
+              }
+
+              // Moodboard
+              const rawCards = Array.isArray(args.cards) ? (args.cards as Record<string, unknown>[]) : [];
+              const stickies = ['yellow', 'peach', 'mint', 'sky', 'lavender', 'rose'] as const;
+              const mbCards = rawCards.map((c, idx) => {
+                const url = typeof c.url === 'string' && c.url.startsWith('http') ? c.url : undefined;
+                if (url) {
+                  return {
+                    id: `mb-${Date.now()}-${idx}`,
+                    type: 'link' as const,
+                    url,
+                    title: String(c.title || url),
+                    description: typeof c.description === 'string' ? c.description : '',
+                    createdAt: Date.now() + idx,
+                  };
+                }
+                return {
+                  id: `mb-${Date.now()}-${idx}`,
+                  type: 'sticky' as const,
+                  title: String(c.title || '').trim(),
+                  text: String(c.description || c.title || '').trim(),
+                  color: stickies[idx % stickies.length],
+                  createdAt: Date.now() + idx,
+                };
+              });
+              const mbData: MoodboardSceneData = { cards: mbCards };
+              const created = await api.createNote({
+                folderPath: activeSpaceRootPath,
+                title,
+                initialContent: encodeMoodboardContent(mbData, ['Moodboard']),
+              });
+              await refreshTree();
+              await openNote(created.path);
+              sources.push({ title: created.name, path: created.path, kind: 'moodboard' });
+              return {
+                resultText: JSON.stringify({ ok: true, kind: 'moodboard', title: created.name, cards: mbCards.length }),
+                record: {
+                  id: `act_mb_${Date.now()}`,
+                  tool: 'create_canvas',
+                  label: `Moodboard: ${created.name}`,
+                  detail: `${mbCards.length} items`,
+                  entityType: 'note',
+                  entityId: created.path,
+                },
+              };
+            }
+
+            if (call.name === 'modify_canvas') {
+              const op = String(args.operation || 'add');
+              const targetName = String(args.canvasName || '').trim().toLowerCase();
+              const text = String(args.text || '').trim();
+
+              let targetPath: string | null = null;
+              let targetTitle = '';
+              if (targetName) {
+                const openMatch = tabs.find((t) => t.name.toLowerCase().includes(targetName));
+                if (openMatch) {
+                  targetPath = openMatch.path;
+                  targetTitle = openMatch.name;
+                } else {
+                  const fileMatch = flattenSpaceFiles(spaceTree).find((f) =>
+                    f.name.toLowerCase().includes(targetName)
+                  );
+                  if (fileMatch) {
+                    targetPath = fileMatch.path;
+                    targetTitle = fileMatch.name;
+                  }
+                }
+              } else if (activeTab) {
+                targetPath = activeTab.path;
+                targetTitle = activeTab.name;
+              }
+
+              if (!targetPath) {
+                return { resultText: 'Error: no matching canvas found. Open a canvas or specify canvasName.' };
+              }
+
+              const readRes = await api.readNote(targetPath);
+              const prevRaw = readRes.content;
+              const decoded = decodeNoteDocument(prevRaw);
+              let nextRaw = prevRaw;
+              let summaryDetail = text || op;
+
+              if (decoded.kind === 'note') {
+                const blocks = [...(decoded.data.blocks || [])];
+                if (op === 'add' && text) {
+                  blocks.push({ type: 'paragraph', data: { text } });
+                } else if (op === 'remove' && text) {
+                  const q = text.toLowerCase();
+                  const filtered = blocks.filter((b) => {
+                    const d = (b.data || {}) as Record<string, unknown>;
+                    return !String(d.text || '').toLowerCase().includes(q);
+                  });
+                  blocks.splice(0, blocks.length, ...filtered);
+                }
+                const nextData = { ...decoded.data, blocks };
+                nextRaw = encodeNoteContent(nextData, decoded.tags);
+                setTabs((prev) =>
+                  prev.map((t) =>
+                    t.path === targetPath
+                      ? { ...t, data: nextData, dictationRev: (t.dictationRev || 0) + 1 }
+                      : t
+                  )
+                );
+              } else if (decoded.kind === 'kanban' && decoded.kanbanData) {
+                const kb: KanbanSceneData = {
+                  columns: [...decoded.kanbanData.columns],
+                  cards: [...decoded.kanbanData.cards],
+                };
+                const colQuery = String(args.column || '').toLowerCase();
+                const matchedCol =
+                  kb.columns.find((c) => c.title.toLowerCase() === colQuery) ||
+                  kb.columns.find((c) => colQuery && c.title.toLowerCase().includes(colQuery)) ||
+                  kb.columns[0];
+                if (op === 'add' && text && matchedCol) {
+                  const prio = String(args.priority || 'medium');
+                  kb.cards.push({
+                    id: `kcard-${Date.now()}`,
+                    columnId: matchedCol.id,
+                    title: text,
+                    description: typeof args.description === 'string' ? args.description : undefined,
+                    priority: (['low', 'medium', 'high'].includes(prio) ? prio : 'medium') as
+                      | 'low'
+                      | 'medium'
+                      | 'high',
+                    createdAt: Date.now(),
+                  });
+                  summaryDetail = `+ "${text}" → ${matchedCol.title}`;
+                } else if (op === 'remove' && text) {
+                  const q = text.toLowerCase();
+                  kb.cards = kb.cards.filter((c) => !c.title.toLowerCase().includes(q));
+                  summaryDetail = `Removed "${text}"`;
+                } else if (op === 'move' && text && matchedCol) {
+                  const q = text.toLowerCase();
+                  kb.cards = kb.cards.map((c) =>
+                    c.title.toLowerCase().includes(q) ? { ...c, columnId: matchedCol.id } : c
+                  );
+                  summaryDetail = `Moved "${text}" → ${matchedCol.title}`;
+                }
+                nextRaw = encodeKanbanContent(kb, decoded.tags);
+                setTabs((prev) =>
+                  prev.map((t) => (t.path === targetPath ? { ...t, kanbanData: kb } : t))
+                );
+              } else if (decoded.kind === 'database' && decoded.databaseData) {
+                const db: DatabaseSceneData = {
+                  ...decoded.databaseData,
+                  rows: [...decoded.databaseData.rows],
+                };
+                if (op === 'add') {
+                  const vals = Array.isArray(args.rowValues)
+                    ? args.rowValues.map((v) => String(v ?? ''))
+                    : [text, typeof args.description === 'string' ? args.description : ''];
+                  const cells: Record<string, string | boolean> = {};
+                  db.columns.forEach((col, idx) => {
+                    cells[col.id] = vals[idx] ?? '';
+                  });
+                  db.rows.push({ id: `row_${Date.now()}`, cells });
+                  summaryDetail = `+ row "${vals[0] || text}"`;
+                } else if (op === 'remove' && text) {
+                  const q = text.toLowerCase();
+                  db.rows = db.rows.filter(
+                    (row) => !Object.values(row.cells).some((v) => String(v).toLowerCase().includes(q))
+                  );
+                  summaryDetail = `Removed row "${text}"`;
+                }
+                nextRaw = encodeDatabaseContent(db, decoded.tags);
+                setTabs((prev) =>
+                  prev.map((t) => (t.path === targetPath ? { ...t, databaseData: db } : t))
+                );
+              } else if (decoded.kind === 'moodboard' && decoded.moodboardData) {
+                const mb: MoodboardSceneData = { cards: [...decoded.moodboardData.cards] };
+                if (op === 'add' && text) {
+                  const desc = typeof args.description === 'string' ? args.description : '';
+                  if (desc.startsWith('http') || text.startsWith('http')) {
+                    const url = desc.startsWith('http') ? desc : text;
+                    mb.cards.push({
+                      id: `mb-${Date.now()}`,
+                      type: 'link',
+                      url,
+                      title: text.startsWith('http') ? url : text,
+                      createdAt: Date.now(),
+                    });
+                  } else {
+                    mb.cards.push({
+                      id: `mb-${Date.now()}`,
+                      type: 'sticky',
+                      title: text,
+                      text: desc || text,
+                      color: 'yellow',
+                      createdAt: Date.now(),
+                    });
+                  }
+                  summaryDetail = `+ "${text}"`;
+                } else if (op === 'remove' && text) {
+                  const q = text.toLowerCase();
+                  mb.cards = mb.cards.filter(
+                    (c) =>
+                      !`${c.title || ''} ${c.text || ''} ${c.url || ''}`.toLowerCase().includes(q)
+                  );
+                  summaryDetail = `Removed "${text}"`;
+                }
+                nextRaw = encodeMoodboardContent(mb, decoded.tags);
+                setTabs((prev) =>
+                  prev.map((t) => (t.path === targetPath ? { ...t, moodboardData: mb } : t))
+                );
+              }
+
+              await api.writeNote(targetPath, nextRaw);
+              return {
+                resultText: JSON.stringify({ ok: true, canvas: targetTitle, operation: op }),
+                record: {
+                  id: `act_mod_${Date.now()}`,
+                  tool: 'modify_canvas',
+                  label: `${targetTitle}`,
+                  detail: summaryDetail,
+                  entityType: 'canvas',
+                  entityId: targetPath,
+                  undoSnapshot: prevRaw,
+                },
+              };
+            }
+
+            if (call.name === 'manage_dashboard_folder') {
+              const action = String(args.action || 'add_item');
+              const folderRaw = String(args.folder || '').trim();
+              const folderKey = folderRaw.toLowerCase().replace(/[^a-z0-9]/g, '');
+              const title = String(args.title || '').trim();
+              const url = typeof args.url === 'string' ? args.url.trim() : '';
+              const extra = typeof args.extra === 'string' ? args.extra.trim() : '';
+              const toneRaw = String(args.tone || 'sage');
+              const tone = (['blush', 'sage', 'peach', 'butter', 'lavender', 'sky'].includes(toneRaw)
+                ? toneRaw
+                : 'sage') as PastelFolderTone;
+
+              const prevSnapshot: CurationStore = JSON.parse(JSON.stringify(curation));
+
+              if (action === 'create_folder') {
+                if (!folderRaw) return { resultText: 'Error: missing folder name.' };
+                const newFolder = {
+                  id: `cf_${Date.now()}`,
+                  spaceId: activeSpace.id,
+                  label: folderRaw,
+                  tone,
+                  items: [],
+                  createdAt: Date.now(),
+                };
+                setCuration((prev) => ({
+                  ...prev,
+                  customFolders: [...(prev.customFolders || []), newFolder],
+                }));
+                return {
+                  resultText: JSON.stringify({ ok: true, folder: folderRaw, tone }),
+                  record: {
+                    id: `act_cf_${Date.now()}`,
+                    tool: 'manage_dashboard_folder',
+                    label: `Folder: ${folderRaw}`,
+                    detail: tone,
+                    entityType: 'curation',
+                    entityId: newFolder.id,
+                    undoSnapshot: prevSnapshot,
+                  },
+                };
+              }
+
+              if (!title) return { resultText: 'Error: missing item title.' };
+              const q = title.toLowerCase();
+
+              if (folderKey.includes('wish')) {
+                setCuration((prev) => ({
+                  ...prev,
+                  wishlist:
+                    action === 'remove_item'
+                      ? prev.wishlist.filter((w) => !w.title.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `wish_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            title,
+                            url: url || undefined,
+                            price: extra || undefined,
+                            priority: 'want',
+                            bought: false,
+                            createdAt: Date.now(),
+                          },
+                          ...prev.wishlist,
+                        ],
+                }));
+              } else if (folderKey.includes('bucket')) {
+                setCuration((prev) => ({
+                  ...prev,
+                  bucketList:
+                    action === 'remove_item'
+                      ? prev.bucketList.filter((b) => !b.title.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `bkt_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            title,
+                            category: 'Life',
+                            targetYear: extra || undefined,
+                            done: false,
+                            createdAt: Date.now(),
+                          },
+                          ...prev.bucketList,
+                        ],
+                }));
+              } else if (folderKey.includes('goal')) {
+                setCuration((prev) => ({
+                  ...prev,
+                  goals:
+                    action === 'remove_item'
+                      ? prev.goals.filter((g) => !g.title.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `goal_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            title,
+                            progress: Math.min(100, Math.max(0, Number(extra) || 0)),
+                            createdAt: Date.now(),
+                          },
+                          ...prev.goals,
+                        ],
+                }));
+              } else if (
+                folderKey.includes('play') ||
+                folderKey.includes('song') ||
+                folderKey.includes('music')
+              ) {
+                setCuration((prev) => ({
+                  ...prev,
+                  playlists:
+                    action === 'remove_item'
+                      ? prev.playlists.filter((p) => !p.title.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `pl_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            title,
+                            url: url || '',
+                            vibe: extra || undefined,
+                            createdAt: Date.now(),
+                          },
+                          ...prev.playlists,
+                        ],
+                }));
+              } else if (folderKey.includes('quote')) {
+                setCuration((prev) => ({
+                  ...prev,
+                  quotes:
+                    action === 'remove_item'
+                      ? (prev.quotes || []).filter((x) => !x.text.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `qt_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            text: title,
+                            author: extra || undefined,
+                            createdAt: Date.now(),
+                          },
+                          ...(prev.quotes || []),
+                        ],
+                }));
+              } else if (folderKey.includes('place') || folderKey.includes('spot')) {
+                setCuration((prev) => ({
+                  ...prev,
+                  places:
+                    action === 'remove_item'
+                      ? (prev.places || []).filter((p) => !p.name.toLowerCase().includes(q))
+                      : [
+                          {
+                            id: `plc_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            name: title,
+                            city: extra || undefined,
+                            visited: false,
+                            createdAt: Date.now(),
+                          },
+                          ...(prev.places || []),
+                        ],
+                }));
+              } else if (folderKey.includes('site') || folderKey.includes('web')) {
+                const siteUrl = url || (title.startsWith('http') ? title : `https://${title}`);
+                let faviconUrl: string | undefined;
+                try {
+                  const host = new URL(siteUrl).hostname;
+                  faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+                } catch {
+                  // ignore
+                }
+                setCuration((prev) => ({
+                  ...prev,
+                  sites:
+                    action === 'remove_item'
+                      ? (prev.sites || []).filter(
+                          (s) => !`${s.title} ${s.url}`.toLowerCase().includes(q)
+                        )
+                      : [
+                          {
+                            id: `site_${Date.now()}`,
+                            spaceId: activeSpace.id,
+                            title,
+                            url: siteUrl,
+                            faviconUrl,
+                            createdAt: Date.now(),
+                          },
+                          ...(prev.sites || []),
+                        ],
+                }));
+              } else {
+                // Custom Dashboard folder (match existing or auto-create on add)
+                setCuration((prev) => {
+                  const list = [...(prev.customFolders || [])];
+                  const idx = list.findIndex(
+                    (f) => f.spaceId === activeSpace.id && f.label.toLowerCase() === folderRaw.toLowerCase()
+                  );
+                  if (idx >= 0) {
+                    const f = list[idx];
+                    list[idx] = {
+                      ...f,
+                      items:
+                        action === 'remove_item'
+                          ? f.items.filter((it) => !it.text.toLowerCase().includes(q))
+                          : [
+                              {
+                                id: `ci_${Date.now()}`,
+                                text: title,
+                                url: url || undefined,
+                                createdAt: Date.now(),
+                              },
+                              ...f.items,
+                            ],
+                    };
+                  } else if (action === 'add_item') {
+                    list.push({
+                      id: `cf_${Date.now()}`,
+                      spaceId: activeSpace.id,
+                      label: folderRaw || 'Curated',
+                      tone,
+                      items: [
+                        {
+                          id: `ci_${Date.now()}`,
+                          text: title,
+                          url: url || undefined,
+                          createdAt: Date.now(),
+                        },
+                      ],
+                      createdAt: Date.now(),
+                    });
+                  }
+                  return { ...prev, customFolders: list };
+                });
+              }
+
+              return {
+                resultText: JSON.stringify({ ok: true, action, folder: folderRaw, title }),
+                record: {
+                  id: `act_cur_${Date.now()}`,
+                  tool: 'manage_dashboard_folder',
+                  label: `${action === 'remove_item' ? 'Removed' : 'Added'}: ${title}`,
+                  detail: folderRaw,
+                  entityType: 'curation',
+                  entityId: `cur_${Date.now()}`,
+                  undoSnapshot: prevSnapshot,
+                },
+              };
+            }
+
+            if (call.name === 'track_mood_and_habit') {
+              const action = String(args.action || 'log_mood');
+              const dateIso = typeof args.date === 'string' && args.date ? args.date : todayIso;
+              const prevSnapshot: CurationStore = JSON.parse(JSON.stringify(curation));
+
+              if (action === 'log_mood') {
+                const moodRaw = String(args.mood || 'radiant');
+                const mood = (['radiant', 'focused', 'calm', 'electric', 'meh', 'drained'].includes(moodRaw)
+                  ? moodRaw
+                  : 'radiant') as MoodId;
+                const note = typeof args.note === 'string' ? args.note.trim() : undefined;
+                const key = `${activeSpace.id}::${dateIso}`;
+                setCuration((prev) => ({
+                  ...prev,
+                  moods: { ...prev.moods, [key]: { dateIso, mood, note } },
+                }));
+                return {
+                  resultText: JSON.stringify({ ok: true, date: dateIso, mood, note }),
+                  record: {
+                    id: `act_mood_${Date.now()}`,
+                    tool: 'track_mood_and_habit',
+                    label: `Mood: ${mood}`,
+                    detail: dateIso,
+                    entityType: 'curation',
+                    entityId: key,
+                    undoSnapshot: prevSnapshot,
+                  },
+                };
+              }
+
+              const habitName = String(args.habitName || '').trim();
+              if (!habitName) return { resultText: 'Error: missing habitName.' };
+
+              if (action === 'create_habit') {
+                const newHabit = {
+                  id: `hab_${Date.now()}`,
+                  spaceId: activeSpace.id,
+                  name: habitName,
+                  emoji: typeof args.emoji === 'string' && args.emoji ? args.emoji : '✨',
+                  color: '#34d399',
+                  frequency: 'daily' as const,
+                  completedDates: [],
+                  createdAt: Date.now(),
+                };
+                setCuration((prev) => ({
+                  ...prev,
+                  habits: [...(prev.habits || []), newHabit],
+                }));
+                return {
+                  resultText: JSON.stringify({ ok: true, habit: habitName }),
+                  record: {
+                    id: `act_hab_${Date.now()}`,
+                    tool: 'track_mood_and_habit',
+                    label: `Habit: ${newHabit.emoji} ${habitName}`,
+                    entityType: 'curation',
+                    entityId: newHabit.id,
+                    undoSnapshot: prevSnapshot,
+                  },
+                };
+              }
+
+              // check_in_habit
+              setCuration((prev) => {
+                const habits = [...(prev.habits || [])];
+                const idx = habits.findIndex(
+                  (h) => h.spaceId === activeSpace.id && h.name.toLowerCase().includes(habitName.toLowerCase())
+                );
+                if (idx >= 0) {
+                  const h = habits[idx];
+                  const nextDates = h.completedDates.includes(dateIso)
+                    ? h.completedDates
+                    : [...h.completedDates, dateIso];
+                  habits[idx] = { ...h, completedDates: nextDates };
+                } else {
+                  habits.push({
+                    id: `hab_${Date.now()}`,
+                    spaceId: activeSpace.id,
+                    name: habitName,
+                    emoji: typeof args.emoji === 'string' && args.emoji ? args.emoji : '✅',
+                    color: '#34d399',
+                    frequency: 'daily',
+                    completedDates: [dateIso],
+                    createdAt: Date.now(),
+                  });
+                }
+                return { ...prev, habits };
+              });
+              return {
+                resultText: JSON.stringify({ ok: true, checkedIn: habitName, date: dateIso }),
+                record: {
+                  id: `act_chk_${Date.now()}`,
+                  tool: 'track_mood_and_habit',
+                  label: `Checked in: ${habitName}`,
+                  detail: dateIso,
+                  entityType: 'curation',
+                  entityId: habitName,
+                  undoSnapshot: prevSnapshot,
+                },
+              };
+            }
+
+            if (call.name === 'manage_watchlist') {
+              const action = String(args.action || 'add');
+              const title = String(args.title || '').trim();
+              if (!title) return { resultText: 'Error: missing media title.' };
+              const catRaw = String(args.category || 'movies-tv');
+              const category = (['movies-tv', 'books', 'games', 'anime'].includes(catRaw)
+                ? catRaw
+                : 'movies-tv') as MediaCategory;
+              const statusRaw = String(args.status || 'planned');
+              const status = (['planned', 'in-progress', 'completed', 'dropped'].includes(statusRaw)
+                ? statusRaw
+                : 'planned') as MediaStatus;
+
+              const prevSnapshot: MediaTrackerItem[] = JSON.parse(JSON.stringify(trackerItems));
+              const q = title.toLowerCase();
+
+              if (action === 'remove') {
+                setTrackerItems((prev) => prev.filter((m) => !m.title.toLowerCase().includes(q)));
+                return {
+                  resultText: JSON.stringify({ ok: true, removed: title }),
+                  record: {
+                    id: `act_wl_${Date.now()}`,
+                    tool: 'manage_watchlist',
+                    label: `Removed: ${title}`,
+                    detail: 'Watchlist',
+                    entityType: 'watchlist',
+                    entityId: title,
+                    undoSnapshot: prevSnapshot,
+                  },
+                };
+              }
+
+              if (action === 'update_status') {
+                setTrackerItems((prev) =>
+                  prev.map((m) =>
+                    m.title.toLowerCase().includes(q)
+                      ? { ...m, status, updatedAt: Date.now() }
+                      : m
+                  )
+                );
+                return {
+                  resultText: JSON.stringify({ ok: true, title, status }),
+                  record: {
+                    id: `act_wl_${Date.now()}`,
+                    tool: 'manage_watchlist',
+                    label: `${title} → ${status}`,
+                    detail: 'Watchlist',
+                    entityType: 'watchlist',
+                    entityId: title,
+                    undoSnapshot: prevSnapshot,
+                  },
+                };
+              }
+
+              // Add with automatic live metadata / cover art lookup
+              let coverUrl: string | undefined;
+              let year: string | undefined;
+              let subtitle: string | undefined;
+              let totalUnits = 1;
+              let unitLabel = category === 'books' ? 'pages' : category === 'games' ? 'hrs' : 'ep';
+              let resolvedTitle = title;
+              try {
+                const hits = await api.searchMedia({ category, query: title, apiKeys: config.apiKeys });
+                if (hits && hits.length > 0) {
+                  const top = hits[0];
+                  resolvedTitle = top.title || title;
+                  coverUrl = top.coverUrl || undefined;
+                  year = top.year || undefined;
+                  subtitle = top.subtitle || undefined;
+                  totalUnits = top.totalUnits || 1;
+                  unitLabel = top.unitLabel || unitLabel;
+                }
+              } catch {
+                // Offline or API error — still add cleanly without cover
+              }
+
+              const newItem: MediaTrackerItem = {
+                id: `media_${Date.now()}`,
+                spaceId: activeSpace.id,
+                category,
+                status,
+                title: resolvedTitle,
+                subtitle,
+                year,
+                coverUrl,
+                rating: 0,
+                progress: status === 'completed' ? totalUnits : 0,
+                totalUnits,
+                unitLabel,
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+              };
+              setTrackerItems((prev) => [newItem, ...prev]);
+              return {
+                resultText: JSON.stringify({ ok: true, title: resolvedTitle, category, status, hasCover: Boolean(coverUrl) }),
+                record: {
+                  id: `act_wl_${newItem.id}`,
+                  tool: 'manage_watchlist',
+                  label: `Watchlist: ${resolvedTitle}`,
+                  detail: category,
+                  entityType: 'watchlist',
+                  entityId: newItem.id,
+                  undoSnapshot: prevSnapshot,
+                },
+              };
+            }
+
             return { resultText: `Unknown tool: ${call.name}` };
           };
 
@@ -2789,12 +3568,12 @@ export const App: React.FC = () => {
               baseUrl: ai.customBaseUrl,
               systemPrompt,
               messages: wireMessages,
-              tools: POTION_AI_TOOLS,
+              tools: activeTools,
             });
 
-            // Handle up to 2 rounds of tool calls cleanly
+            // Handle up to 3 rounds of tool calls cleanly
             let round = 0;
-            while (res.toolCalls && res.toolCalls.length > 0 && round < 2) {
+            while (res.toolCalls && res.toolCalls.length > 0 && round < 3) {
               round += 1;
               wireMessages.push({
                 role: 'assistant',
@@ -2818,7 +3597,7 @@ export const App: React.FC = () => {
                 baseUrl: ai.customBaseUrl,
                 systemPrompt,
                 messages: wireMessages,
-                tools: POTION_AI_TOOLS,
+                tools: activeTools,
               });
             }
 
@@ -2845,6 +3624,27 @@ export const App: React.FC = () => {
             setCalendarEvents((prev) => prev.filter((e) => e.id !== action.entityId));
           } else if (action.entityType === 'note' && action.entityId) {
             await handleDeleteEntry(action.entityId);
+          } else if (action.entityType === 'curation' && action.undoSnapshot) {
+            setCuration(action.undoSnapshot as CurationStore);
+          } else if (action.entityType === 'watchlist' && Array.isArray(action.undoSnapshot)) {
+            setTrackerItems(action.undoSnapshot as MediaTrackerItem[]);
+          } else if (action.entityType === 'canvas' && typeof action.undoSnapshot === 'string') {
+            await api.writeNote(action.entityId, action.undoSnapshot);
+            const restored = decodeNoteDocument(action.undoSnapshot);
+            setTabs((prev) =>
+              prev.map((t) =>
+                t.path === action.entityId
+                  ? {
+                      ...t,
+                      data: restored.data,
+                      kanbanData: restored.kanbanData,
+                      databaseData: restored.databaseData,
+                      moodboardData: restored.moodboardData,
+                      dictationRev: (t.dictationRev || 0) + 1,
+                    }
+                  : t
+              )
+            );
           }
         }}
         onOpenSource={(src) => {

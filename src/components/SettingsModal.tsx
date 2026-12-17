@@ -24,6 +24,7 @@ import {
   testCloudConnection,
 } from '../utils/cloudSyncEngine';
 import { CloseIcon, FolderIcon, PotionLogo } from './Icons';
+import { AI_TOOL_GROUPS } from '../utils/aiTools';
 
 interface SettingsModalProps {
   config: PotionConfig;
@@ -824,6 +825,64 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     })}
                   </div>
                 </div>
+
+                <div className="potion-setting-row">
+                  <div className="potion-setting-name">Tool calling</div>
+                  <div className="potion-setting-end">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={aiCfg.toolsEnabled !== false}
+                      className={`potion-switch${aiCfg.toolsEnabled !== false ? ' is-on' : ''}`}
+                      onClick={() => updateAi({ toolsEnabled: aiCfg.toolsEnabled === false })}
+                    />
+                    <InfoTip text="Let Potion AI create tasks, reminders, events, canvases, dashboard folders, moods, habits, and watchlist items with Undo" />
+                  </div>
+                </div>
+
+                {aiCfg.toolsEnabled !== false && (
+                  <div className="potion-setting-row is-stacked">
+                    <div className="potion-setting-name">
+                      Enabled capabilities
+                      <InfoTip text="Choose which workspace areas Potion AI can modify" />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
+                      {AI_TOOL_GROUPS.map((grp) => {
+                        const disabledSet = new Set(aiCfg.disabledTools || []);
+                        const enabled = grp.tools.some((t) => !disabledSet.has(t));
+                        return (
+                          <div
+                            key={grp.id}
+                            className="potion-setting-row is-compact"
+                            style={{ padding: '6px 0', borderBottom: 'none' }}
+                          >
+                            <div className="potion-setting-name" style={{ fontSize: 12.5, fontWeight: 450 }}>
+                              {grp.label}
+                            </div>
+                            <div className="potion-setting-end">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={enabled}
+                                className={`potion-switch${enabled ? ' is-on' : ''}`}
+                                onClick={() => {
+                                  const next = new Set(aiCfg.disabledTools || []);
+                                  if (enabled) {
+                                    grp.tools.forEach((t) => next.add(t));
+                                  } else {
+                                    grp.tools.forEach((t) => next.delete(t));
+                                  }
+                                  updateAi({ disabledTools: Array.from(next) });
+                                }}
+                              />
+                              <InfoTip text={grp.tip} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
