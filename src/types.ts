@@ -599,6 +599,7 @@ export interface PotionAPI {
   searchVault: (query: string, caseSensitive?: boolean) => Promise<SearchResult[]>;
   revealInExplorer: (targetPath: string) => Promise<void>;
   fetchMetadata: (url: string) => Promise<LinkMetadata>;
+  getMetadataEndpoint?: () => Promise<string>;
   fetchArticle: (url: string) => Promise<ReaderArticleResult>;
   searchMedia: (params: {
     category: MediaCategory;

@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, session } = require('electron');
+const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -17,6 +18,66 @@ const CONFIG_PATH = path.join(app.getPath('userData'), 'potion-config.json');
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+let localMetaPort = 0;
+
+function startLocalMetadataServer() {
+  const srv = http.createServer(async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    try {
+      const parsed = new URL(req.url || '/', 'http://127.0.0.1');
+      if (parsed.pathname === '/api/fetchUrl' || parsed.pathname === '/api/metadata') {
+        const target = parsed.searchParams.get('url');
+        res.setHeader('Content-Type', 'application/json');
+        if (!target) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ success: 0, error: 'Missing url parameter' }));
+          return;
+        }
+        const { fetchLinkMetadata } = await import('../server/metadataEngine.mjs');
+        const m = await fetchLinkMetadata(target);
+        res.statusCode = 200;
+        res.end(
+          JSON.stringify({
+            success: 1,
+            link: m.url || target,
+            title: m.title || target,
+            description: m.description || '',
+            image: m.image || '',
+            meta: {
+              title: m.title || target,
+              description: m.description || '',
+              image: m.image ? { url: m.image } : undefined,
+            },
+          })
+        );
+        return;
+      }
+      res.statusCode = 404;
+      res.end(JSON.stringify({ success: 0, error: 'Not found' }));
+    } catch (err) {
+      res.statusCode = 400;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(
+        JSON.stringify({
+          success: 0,
+          error: err instanceof Error ? err.message : 'Metadata fetch failed',
+        })
+      );
+    }
+  });
+  srv.listen(0, '127.0.0.1', () => {
+    const addr = srv.address();
+    if (addr && typeof addr === 'object') {
+      localMetaPort = addr.port;
+    }
+  });
+}
 
 function readConfigSync() {
   try {
@@ -277,6 +338,7 @@ app.whenReady().then(() => {
     return allowedPerms.has(permission);
   });
 
+  startLocalMetadataServer();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -748,6 +810,10 @@ ipcMain.handle('potion:fetch-article', async (_event, rawUrl) => {
 ipcMain.handle('potion:search-media', async (_event, { category, query, apiKeys }) => {
   const { searchMediaCatalog } = await import('../server/mediaEngine.mjs');
   return searchMediaCatalog({ category, query, apiKeys });
+});
+
+ipcMain.handle('potion:get-metadata-endpoint', () => {
+  return localMetaPort ? `http://127.0.0.1:${localMetaPort}/api/fetchUrl` : '/api/fetchUrl';
 });
 
 ipcMain.handle('potion:ai-chat', async (_event, payload) => {

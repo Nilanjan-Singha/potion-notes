@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('potion', {
   fetchArticle: (url) => ipcRenderer.invoke('potion:fetch-article', url),
   searchMedia: (params) => ipcRenderer.invoke('potion:search-media', params),
   aiChat: (payload) => ipcRenderer.invoke('potion:ai-chat', payload),
+  getMetadataEndpoint: () => ipcRenderer.invoke('potion:get-metadata-endpoint'),
   checkUpdates: () => ipcRenderer.invoke('potion:check-updates'),
   downloadUpdate: (payload) => ipcRenderer.invoke('potion:download-update', payload),
   installUpdate: (filePath) => ipcRenderer.invoke('potion:install-update', filePath),

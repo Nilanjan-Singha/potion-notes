@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { metadataHandler } from 'nextgen-block-editor/server';
 import { fetchArticleContent, fetchLinkMetadata } from './server/metadataEngine.mjs';
 import { searchMediaCatalog } from './server/mediaEngine.mjs';
 import { runAiChat } from './server/aiEngine.mjs';
@@ -8,6 +9,12 @@ function potionMetadataPlugin(): Plugin {
   return {
     name: 'potion-metadata-middleware',
     configureServer(server) {
+      // Official nextgen-block-editor metadataHandler for Bookmark / LinkTool blocks
+      server.middlewares.use('/api/fetchUrl', async (req, res) => {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        await metadataHandler(req, res);
+      });
+
       server.middlewares.use('/api/metadata', async (req, res) => {
         const parsed = new URL(req.url || '/', 'http://localhost');
         const target = parsed.searchParams.get('url');

@@ -25,6 +25,12 @@ interface NoteCanvasProps {
   canvasRef: React.RefObject<HTMLDivElement | null>;
   backlinks?: BacklinkIndex;
   availableNotes?: { path: string; name: string }[];
+  linkEndpoint?: string;
+  onAiRequest?: (params: {
+    mode: 'continue' | 'ask';
+    prompt: string;
+    context: string;
+  }) => Promise<string>;
   onChangeMode: (mode: NoteViewMode) => void;
   onChangeData: (data: EditorJSData) => void;
   onChangeTags: (tags: string[]) => void;
@@ -45,6 +51,8 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
   canvasRef,
   backlinks,
   availableNotes = [],
+  linkEndpoint,
+  onAiRequest,
   onChangeMode,
   onChangeData,
   onChangeTags,
@@ -284,11 +292,13 @@ export const NoteCanvas: React.FC<NoteCanvasProps> = ({
               <BlockEditor
                 key={`${tab.path}::edit::${effectiveEnabledBlocks.join(',')}::${tab.dictationRev || 0}`}
                 initialData={tab.data}
+                linkEndpoint={linkEndpoint || '/api/fetchUrl'}
                 enabledTools={effectiveEnabledBlocks}
                 allowToolConfiguration={false}
                 placeholder="Start writing, or press / for rich blocks…"
                 showStats={false}
-                showAiBar={false}
+                showAiBar={Boolean(onAiRequest)}
+                onAiRequest={onAiRequest}
                 coupledPreview={true}
                 onChange={onChangeData}
               />

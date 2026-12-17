@@ -359,6 +359,57 @@ export const App: React.FC = () => {
   }, []);
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [maximized, setMaximized] = useState(false);
+  const [linkEndpoint, setLinkEndpoint] = useState<string>('/api/fetchUrl');
+
+  useEffect(() => {
+    if (api.getMetadataEndpoint) {
+      void api.getMetadataEndpoint().then((ep) => {
+        if (ep) setLinkEndpoint(ep);
+      }).catch(() => {});
+    }
+  }, [api]);
+
+  const handleEditorAiRequest = useCallback(
+    async ({
+      mode,
+      prompt,
+      context,
+    }: {
+      mode: 'continue' | 'ask';
+      prompt: string;
+      context: string;
+    }): Promise<string> => {
+      const aiCfg = config.aiAssistant || {
+        provider: 'openai' as const,
+        model: 'gpt-4o-mini',
+        keys: {},
+      };
+      const apiKey = aiCfg.keys?.[aiCfg.provider]?.trim() || '';
+      if (!apiKey && aiCfg.provider !== 'custom') {
+        return 'Configure your AI API key in Settings → AI Assistant to use inline AI.';
+      }
+      const userPrompt =
+        mode === 'continue'
+          ? `Continue writing naturally from this note context:\n\n${context}\n\n${prompt || 'Continue the next paragraph cleanly.'}`
+          : `${prompt}${context ? `\n\nNote context:\n${context}` : ''}`;
+      try {
+        const res = await api.aiChat({
+          provider: aiCfg.provider,
+          model: aiCfg.model || 'gpt-4o-mini',
+          apiKey,
+          baseUrl: aiCfg.customBaseUrl,
+          systemPrompt:
+            aiCfg.systemPrompt ||
+            'You are Potion AI embedded inside a block note editor. Reply concisely in clean plain text or Markdown ready to insert into the note.',
+          messages: [{ role: 'user', content: userPrompt }],
+        });
+        return res.reply || 'No response received.';
+      } catch (err) {
+        return err instanceof Error ? `AI error: ${err.message}` : 'AI request failed.';
+      }
+    },
+    [api, config.aiAssistant]
+  );
 
   const saveTimersRef = useRef<Record<string, number>>({});
   const ensuredJournalRef = useRef<Set<string>>(new Set());
@@ -1968,6 +2019,8 @@ export const App: React.FC = () => {
                   canvasRef={canvasRef}
                   backlinks={backlinks}
                   availableNotes={spaceFileList}
+                  linkEndpoint={linkEndpoint}
+                  onAiRequest={handleEditorAiRequest}
                   onChangeMode={(m) => handleChangeModeFor(activeTab.path, m)}
                   onChangeData={(d) => handleChangeNoteDataFor(activeTab.path, d, activeTab.tags)}
                   onChangeTags={(tgs) => handleChangeNoteTagsFor(activeTab.path, activeTab.data, tgs)}
@@ -2274,6 +2327,8 @@ export const App: React.FC = () => {
                       }
                       isStarred={config.bookmarks.includes(splitTab.path)}
                       canvasRef={canvasRef}
+                      linkEndpoint={linkEndpoint}
+                      onAiRequest={handleEditorAiRequest}
                       onChangeMode={(m) => handleChangeModeFor(splitTab.path, m)}
                       onChangeData={(d) => handleChangeNoteDataFor(splitTab.path, d, splitTab.tags)}
                       onChangeTags={(tgs) =>
