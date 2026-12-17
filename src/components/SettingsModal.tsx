@@ -469,7 +469,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         Dock
                       </button>
                     </div>
-                    <InfoTip text="Classic sidebar or macOS-style floating Dock" />
+                    <InfoTip text="Classic sidebar or floating bottom Dock" />
                   </div>
                 </div>
 
@@ -482,14 +482,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onChange={(e) => onUpdate({ theme: e.target.value as PotionTheme })}
                     aria-label="Select color theme"
                   >
-                    <option value="obsidian">Obsidian Dark</option>
-                    <option value="macos-dark">macOS Sequoia Dark</option>
-                    <option value="macos-light">macOS Sequoia Light</option>
+                    <option value="obsidian">Obsidian</option>
+                    <option value="macos-dark">Sequoia Dark</option>
+                    <option value="macos-light">Sequoia Light</option>
                     <option value="catppuccin-mocha">Catppuccin Mocha</option>
-                    <option value="nord">Nord Frost</option>
-                    <option value="midnight">Midnight OLED</option>
-                    <option value="cloud">Cloud Glass</option>
-                    <option value="parchment">Warm Parchment</option>
+                    <option value="nord">Nord</option>
+                    <option value="midnight">Midnight</option>
+                    <option value="cloud">Cloud</option>
+                    <option value="parchment">Parchment</option>
                   </select>
                 </div>
 

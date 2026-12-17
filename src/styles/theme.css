@@ -1343,10 +1343,126 @@ html, body, #root {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* ─── Seamless nextgen-block-editor Editorial Styling ────────── */
-.potion-editor-host {
+/* ─── Seamless nextgen-block-editor Editorial Styling (Synced to Potion Themes) ─── */
+.potion-editor-host,
+.potion-editor-host.dark {
   font-family: var(--editor-font);
   color: var(--text-primary);
+  /* Bind nextgen-block-editor internal tokens directly to active Potion theme & accent */
+  --ng-background: var(--bg-canvas);
+  --ng-foreground: var(--text-primary);
+  --ng-card: var(--bg-sidebar);
+  --ng-card-foreground: var(--text-primary);
+  --ng-popover: var(--bg-sidebar);
+  --ng-popover-foreground: var(--text-primary);
+  --ng-primary: var(--accent);
+  --ng-primary-foreground: #141418;
+  --ng-secondary: var(--bg-surface);
+  --ng-secondary-foreground: var(--text-secondary);
+  --ng-muted: var(--bg-surface);
+  --ng-muted-foreground: var(--text-muted);
+  --ng-accent: var(--bg-hover);
+  --ng-accent-foreground: var(--text-primary);
+  --ng-border: var(--border-subtle);
+  --ng-input: var(--border-strong);
+  --ng-ring: var(--accent);
+  --bg: var(--bg-canvas);
+  --surface: var(--bg-sidebar);
+  --tint: var(--bg-surface);
+  --line: var(--border-subtle);
+  --ink: var(--text-primary);
+  --soft: var(--text-secondary);
+  --mute: var(--text-muted);
+  --base: var(--bg-canvas);
+  --mantle: var(--bg-sidebar);
+  --surface0: var(--bg-surface);
+  --surface1: var(--bg-elevated);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-border-icon: var(--border-strong);
+  --color-background-icon: var(--bg-surface);
+  --color-background-item-hover: var(--bg-hover);
+  --color-background-icon-hover: var(--bg-hover);
+}
+
+/* Theme-matched Slash Popover, Inline Toolbar, Code Blocks, Tables, Checklists & Links */
+.potion-editor-host .ce-popover__container,
+.potion-editor-host .ce-inline-toolbar,
+.potion-editor-host .ce-conversion-toolbar {
+  background: var(--bg-sidebar) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+.potion-editor-host .ce-popover-item:hover,
+.potion-editor-host .ce-popover-item--focused,
+.potion-editor-host .ce-inline-tool:hover,
+.potion-editor-host .ce-conversion-tool:hover {
+  background: var(--bg-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .ce-popover-item__icon,
+.potion-editor-host .ce-conversion-tool__icon {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .ce-popover-item__title,
+.potion-editor-host .ce-inline-tool,
+.potion-editor-host .ce-inline-toolbar__dropdown {
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .cdx-search-field {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .cdx-search-field__input {
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .ce-code__textarea,
+.potion-editor-host .nextgen-editor-article pre,
+.potion-editor-host .nextgen-editor-article code {
+  background: var(--bg-sidebar) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-mono) !important;
+}
+
+.potion-editor-host .tc-table,
+.potion-editor-host .tc-row,
+.potion-editor-host .tc-cell,
+.potion-editor-host .nextgen-editor-article table,
+.potion-editor-host .nextgen-editor-article th,
+.potion-editor-host .nextgen-editor-article td {
+  border-color: var(--border-subtle) !important;
+}
+
+.potion-editor-host .nextgen-editor-article th,
+.potion-editor-host .tc-row--heading {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+}
+
+.potion-editor-host .ce-block--selected .ce-block__content {
+  background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+  border-radius: 6px;
+}
+
+.potion-editor-host .cdx-checklist__item--checked .cdx-checklist__item-checkbox-check {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.potion-editor-host .nextgen-editor-article a,
+.potion-editor-host .ce-block a {
+  color: var(--accent) !important;
 }
 
 .potion-editor-host .nextgen-editor-shell,
