@@ -426,7 +426,8 @@ html, body, #root {
 .potion-brand-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 7px;
   padding: 2px 4px;
   border: none;
   background: transparent;
@@ -434,6 +435,11 @@ html, body, #root {
   cursor: pointer;
   -webkit-app-region: no-drag;
   transition: opacity 140ms ease;
+}
+
+.potion-brand-logo {
+  display: block;
+  flex-shrink: 0;
 }
 
 .potion-brand-chip:hover {

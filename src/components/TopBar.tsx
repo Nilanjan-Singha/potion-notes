@@ -14,6 +14,7 @@ import {
   MoreHorizontalIcon,
   PinIcon,
   PlusIcon,
+  PotionLogo,
   SearchIcon,
   SettingsIcon,
   SidebarLeftIcon,
@@ -119,9 +120,10 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           className="potion-brand-chip"
-          title="Potion — Go to All Docs"
+          title="Potion — Go to Dashboard"
           onClick={onToggleHome}
         >
+          <PotionLogo size={20} className="potion-brand-logo" />
           <span className="potion-brand-wordmark">Potion</span>
         </button>
         <button
