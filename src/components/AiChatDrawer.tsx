@@ -7,7 +7,55 @@ import type {
   AiProvider,
   AiSourceRef,
 } from '../types';
-import { CloseIcon, SettingsIcon, TrashIcon } from './Icons';
+import { ClockIcon, CloseIcon, PlusIcon, SettingsIcon, TrashIcon } from './Icons';
+
+interface AiChatSession {
+  id: string;
+  title: string;
+  messages: AiChatMessage[];
+  updatedAt: number;
+}
+
+const SESSIONS_STORAGE_KEY = 'potion_ai_sessions_v1';
+const LEGACY_CHAT_KEY = 'potion_ai_chat_v1';
+
+function loadInitialSessions(): { sessions: AiChatSession[]; activeId: string | null } {
+  try {
+    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as AiChatSession[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return { sessions: parsed, activeId: parsed[0].id };
+      }
+    }
+    const legacyRaw = localStorage.getItem(LEGACY_CHAT_KEY);
+    if (legacyRaw) {
+      const legacyMsgs = JSON.parse(legacyRaw) as AiChatMessage[];
+      if (Array.isArray(legacyMsgs) && legacyMsgs.length > 0) {
+        const firstUser = legacyMsgs.find((m) => m.role === 'user')?.content || 'Previous Chat';
+        const migrated: AiChatSession = {
+          id: `chat_${Date.now()}`,
+          title: firstUser.trim().slice(0, 42),
+          messages: legacyMsgs.slice(-40),
+          updatedAt: legacyMsgs[legacyMsgs.length - 1]?.createdAt || Date.now(),
+        };
+        return { sessions: [migrated], activeId: migrated.id };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { sessions: [], activeId: null };
+}
+
+function formatSessionTime(ts: number): string {
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 export interface AiVaultFileOption {
   path: string;
@@ -96,15 +144,71 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
   onOpenAiSettings,
   onClose,
 }) => {
-  const [messages, setMessages] = useState<AiChatMessage[]>(() => {
-    try {
-      const raw = localStorage.getItem('potion_ai_chat_v1');
-      if (raw) return JSON.parse(raw) as AiChatMessage[];
-    } catch {
-      // ignore
+  const initialStore = useMemo(() => loadInitialSessions(), []);
+  const [sessions, setSessions] = useState<AiChatSession[]>(initialStore.sessions);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(initialStore.activeId);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const activeSession = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) || null,
+    [sessions, activeSessionId]
+  );
+  const messages = activeSession?.messages || [];
+
+  const updateActiveMessages = (
+    updater: (prev: AiChatMessage[]) => AiChatMessage[],
+    fallbackTitle?: string
+  ) => {
+    const now = Date.now();
+    if (activeSessionId) {
+      setSessions((prev) => {
+        const next = prev.map((s) =>
+          s.id === activeSessionId
+            ? { ...s, messages: updater(s.messages).slice(-40), updatedAt: now }
+            : s
+        );
+        return next.sort((a, b) => b.updatedAt - a.updatedAt);
+      });
+    } else {
+      const nextMsgs = updater([]).slice(-40);
+      const firstUser =
+        fallbackTitle ||
+        nextMsgs.find((m) => m.role === 'user')?.content ||
+        'New Chat';
+      const newId = `chat_${now}`;
+      const created: AiChatSession = {
+        id: newId,
+        title: firstUser.trim().slice(0, 42) || 'New Chat',
+        messages: nextMsgs,
+        updatedAt: now,
+      };
+      setSessions((prev) => [created, ...prev].slice(0, 30));
+      setActiveSessionId(newId);
     }
-    return [];
-  });
+  };
+
+  const startNewChat = () => {
+    setActiveSessionId(null);
+    setErrorMsg('');
+    setDraft('');
+    setMentionQuery(null);
+    if (!isFullscreen) setHistoryOpen(false);
+    window.setTimeout(() => inputRef.current?.focus(), 40);
+  };
+
+  const selectSession = (id: string) => {
+    setActiveSessionId(id);
+    setErrorMsg('');
+    if (!isFullscreen) setHistoryOpen(false);
+  };
+
+  const deleteSession = (id: string) => {
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+    if (activeSessionId === id) {
+      setActiveSessionId(null);
+    }
+  };
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [statusLabel, setStatusLabel] = useState('THINKING...');
@@ -162,11 +266,22 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
 
   useEffect(() => {
     try {
-      localStorage.setItem('potion_ai_chat_v1', JSON.stringify(messages.slice(-40)));
+      localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions.slice(0, 30)));
     } catch {
       // ignore
     }
-  }, [messages]);
+  }, [sessions]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mentionQuery === null) {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreen, mentionQuery]);
 
   useEffect(() => {
     if (!open) return;
@@ -212,7 +327,27 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       createdAt: Date.now(),
     };
     const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const targetSessionId = activeSessionId || `chat_${Date.now()}`;
+    if (!activeSessionId) {
+      const created: AiChatSession = {
+        id: targetSessionId,
+        title: clean.slice(0, 42) || 'New Chat',
+        messages: nextHistory,
+        updatedAt: Date.now(),
+      };
+      setSessions((prev) => [created, ...prev].slice(0, 30));
+      setActiveSessionId(targetSessionId);
+    } else {
+      setSessions((prev) =>
+        prev
+          .map((s) =>
+            s.id === targetSessionId
+              ? { ...s, messages: nextHistory.slice(-40), updatedAt: Date.now() }
+              : s
+          )
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+      );
+    }
     if (!textOverride) setDraft('');
     setMentionQuery(null);
     setErrorMsg('');
@@ -237,18 +372,22 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       if (!res.ok || (!res.reply && (!res.actions || res.actions.length === 0))) {
         setErrorMsg(res.error || 'Assistant request failed.');
       } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `a_${Date.now()}`,
-            role: 'assistant',
-            content: res.reply || 'Done.',
-            model: res.model || modelName,
-            sources: res.sources && res.sources.length > 0 ? res.sources : undefined,
-            actions: res.actions && res.actions.length > 0 ? res.actions : undefined,
-            createdAt: Date.now(),
-          },
-        ]);
+        const assistantMsg: AiChatMessage = {
+          id: `a_${Date.now()}`,
+          role: 'assistant',
+          content: res.reply || 'Done.',
+          model: res.model || modelName,
+          sources: res.sources && res.sources.length > 0 ? res.sources : undefined,
+          actions: res.actions && res.actions.length > 0 ? res.actions : undefined,
+          createdAt: Date.now(),
+        };
+        setSessions((prev) =>
+          prev.map((s) =>
+            s.id === targetSessionId
+              ? { ...s, messages: [...s.messages, assistantMsg].slice(-40), updatedAt: Date.now() }
+              : s
+          )
+        );
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Assistant request failed.');
@@ -260,7 +399,7 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
   const handleUndoClick = async (msgId: string, action: AiActionRecord) => {
     if (action.undone) return;
     await onUndoAction(action);
-    setMessages((prev) =>
+    updateActiveMessages((prev) =>
       prev.map((m) =>
         m.id !== msgId
           ? m
@@ -313,7 +452,10 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       : 'THIS NOTE';
 
   return (
-    <aside className="potion-ai-drawer" aria-label="Potion AI Assistant">
+    <aside
+      className={`potion-ai-drawer${isFullscreen ? ' is-fullscreen' : ''}`}
+      aria-label="Potion AI Assistant"
+    >
       {/* Nothing OS Pixel Header */}
       <div className="potion-ai-header">
         <div className="potion-ai-header-left">
@@ -326,19 +468,53 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
           </div>
         </div>
         <div className="potion-ai-header-actions">
-          {messages.length > 0 && (
-            <button
-              type="button"
-              className="potion-icon-btn"
-              title="Clear conversation"
-              onClick={() => {
-                setMessages([]);
-                setErrorMsg('');
-              }}
-            >
-              <TrashIcon size={13} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="potion-icon-btn"
+            title="New Chat"
+            aria-label="New Chat"
+            onClick={startNewChat}
+          >
+            <PlusIcon size={14} />
+          </button>
+          <button
+            type="button"
+            className={`potion-icon-btn${historyOpen ? ' is-active' : ''}`}
+            title={`Chat History (${sessions.length})`}
+            aria-label="Chat History"
+            onClick={() => setHistoryOpen((v) => !v)}
+          >
+            <ClockIcon size={13} />
+          </button>
+          <button
+            type="button"
+            className={`potion-icon-btn${isFullscreen ? ' is-active' : ''}`}
+            title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen Mode'}
+            aria-label={isFullscreen ? 'Exit Full Screen' : 'Full Screen Mode'}
+            onClick={() => {
+              setIsFullscreen((v) => {
+                const next = !v;
+                if (next && sessions.length > 0) setHistoryOpen(true);
+                return next;
+              });
+            }}
+          >
+            {isFullscreen ? (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="4 14 10 14 10 20" />
+                <polyline points="20 10 14 10 14 4" />
+                <line x1="14" y1="10" x2="21" y2="3" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            )}
+          </button>
           <button
             type="button"
             className="potion-icon-btn"
@@ -351,12 +527,66 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
             type="button"
             className="potion-icon-btn"
             title="Close AI Assistant"
-            onClick={onClose}
+            onClick={() => {
+              setIsFullscreen(false);
+              onClose();
+            }}
           >
             <CloseIcon size={12} />
           </button>
         </div>
       </div>
+
+      {/* Main Split Container (History Rail + Conversation Column) */}
+      <div className={`potion-ai-body-wrap${isFullscreen ? ' is-fullscreen' : ''}`}>
+        {historyOpen && (
+          <div className="potion-ai-history-panel" aria-label="Saved chats">
+            <div className="potion-ai-history-head">
+              <span>SAVED CHATS ({sessions.length})</span>
+              <button
+                type="button"
+                className="potion-ai-history-new"
+                onClick={startNewChat}
+              >
+                + NEW
+              </button>
+            </div>
+            {sessions.length === 0 ? (
+              <div className="potion-ai-history-empty">No saved conversations yet.</div>
+            ) : (
+              <div className="potion-ai-history-list">
+                {sessions.map((s) => (
+                  <div
+                    key={s.id}
+                    className={`potion-ai-history-item${s.id === activeSessionId ? ' is-active' : ''}`}
+                    onClick={() => selectSession(s.id)}
+                  >
+                    <div className="potion-ai-history-meta">
+                      <span className="potion-ai-history-title">{s.title}</span>
+                      <span className="potion-ai-history-sub">
+                        {formatSessionTime(s.updatedAt)} · {s.messages.length} msgs
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="potion-ai-history-del"
+                      title="Delete chat"
+                      aria-label={`Delete ${s.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteSession(s.id);
+                      }}
+                    >
+                      <TrashIcon size={11} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="potion-ai-convo-col">
 
       {/* Missing API Key Banner */}
       {!hasKey && (
@@ -642,6 +872,8 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
           >
             SEND
           </button>
+        </div>
+      </div>
         </div>
       </div>
     </aside>
