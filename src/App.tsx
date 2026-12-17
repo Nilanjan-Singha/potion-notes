@@ -369,6 +369,9 @@ export const App: React.FC = () => {
     }
   }, [api]);
 
+  const aiConfigRef = useRef(config.aiAssistant);
+  aiConfigRef.current = config.aiAssistant;
+
   const handleEditorAiRequest = useCallback(
     async ({
       mode,
@@ -379,7 +382,7 @@ export const App: React.FC = () => {
       prompt: string;
       context: string;
     }): Promise<string> => {
-      const aiCfg = config.aiAssistant || {
+      const aiCfg = aiConfigRef.current || {
         provider: 'openai' as const,
         model: 'gpt-4o-mini',
         keys: {},
@@ -408,7 +411,7 @@ export const App: React.FC = () => {
         return err instanceof Error ? `AI error: ${err.message}` : 'AI request failed.';
       }
     },
-    [api, config.aiAssistant]
+    [api]
   );
 
   const saveTimersRef = useRef<Record<string, number>>({});
