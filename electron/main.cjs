@@ -95,6 +95,7 @@ function readConfigSync() {
     font: 'sans',
     measure: 'standard',
     glassIntensity: 'medium',
+    layoutMode: 'classic',
     bookmarks: [],
     windowBounds: { width: 1280, height: 820 },
   };

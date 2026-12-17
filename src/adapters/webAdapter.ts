@@ -20,6 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEY = 'potion_web_vault_v3';
+const CONFIG_STORAGE_KEY = 'potion_web_config_v1';
 
 interface WebVaultState {
   config: PotionConfig;
@@ -56,12 +57,37 @@ function createEmptyState(): WebVaultState {
   };
 }
 
+function loadSavedConfig(): Partial<PotionConfig> | null {
+  try {
+    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PotionConfig>;
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function saveConfigOnly(config: PotionConfig): void {
+  try {
+    localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // ignore
+  }
+}
+
 function loadState(): WebVaultState {
+  const savedCfg = loadSavedConfig();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as WebVaultState;
       if (parsed && parsed.config && parsed.files) {
+        if (savedCfg) {
+          parsed.config = { ...parsed.config, ...savedCfg };
+        }
         return parsed;
       }
     }
@@ -69,15 +95,19 @@ function loadState(): WebVaultState {
     // ignore corrupted local storage
   }
   const fresh = createEmptyState();
+  if (savedCfg) {
+    fresh.config = { ...fresh.config, ...savedCfg };
+  }
   saveState(fresh);
   return fresh;
 }
 
 function saveState(state: WebVaultState): void {
+  saveConfigOnly(state.config);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // ignore quota errors
+    // ignore quota errors — config is already persisted in CONFIG_STORAGE_KEY
   }
 }
 

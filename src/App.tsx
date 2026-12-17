@@ -13,6 +13,7 @@ import {
   NoteTab,
   NoteViewMode,
   PotionConfig,
+  PotionLayoutMode,
   PotionSpace,
   ReaderHighlight,
   ReaderSceneData,
@@ -129,6 +130,26 @@ const DEFAULT_SPACE: PotionSpace = {
   folderName: '',
 };
 
+const LAYOUT_MODE_STORAGE_KEY = 'potion_layout_mode_v1';
+
+function readCachedLayoutMode(): PotionLayoutMode | undefined {
+  try {
+    const raw = window.localStorage.getItem(LAYOUT_MODE_STORAGE_KEY);
+    if (raw === 'dock' || raw === 'classic') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return undefined;
+}
+
+function writeCachedLayoutMode(mode: PotionLayoutMode): void {
+  try {
+    window.localStorage.setItem(LAYOUT_MODE_STORAGE_KEY, mode);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const DEFAULT_CONFIG: PotionConfig = {
   vaultPath: null,
   recentVaults: [],
@@ -137,6 +158,7 @@ const DEFAULT_CONFIG: PotionConfig = {
   font: 'sans',
   measure: 'standard',
   glassIntensity: 'medium',
+  layoutMode: 'classic',
   bookmarks: [],
   spaces: [DEFAULT_SPACE],
   activeSpaceId: 'default',
@@ -169,7 +191,10 @@ export const App: React.FC = () => {
   const isElectron = useMemo(() => isElectronRuntime(), []);
   const focusTimer = useFocusTimer();
 
-  const [config, setConfig] = useState<PotionConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<PotionConfig>(() => ({
+    ...DEFAULT_CONFIG,
+    layoutMode: readCachedLayoutMode() || DEFAULT_CONFIG.layoutMode,
+  }));
   const [ready, setReady] = useState(false);
   const [tree, setTree] = useState<VaultNode[]>([]);
   const [archivedItems, setArchivedItems] = useState<LibraryItem[]>([]);
@@ -449,9 +474,15 @@ export const App: React.FC = () => {
 
   const updateConfig = useCallback(
     async (patch: Partial<PotionConfig>) => {
+      if (patch.layoutMode === 'dock' || patch.layoutMode === 'classic') {
+        writeCachedLayoutMode(patch.layoutMode);
+      }
       setConfig((prev) => ({ ...prev, ...patch }));
       const next = await api.updateConfig(patch);
-      setConfig(next);
+      if (next.layoutMode === 'dock' || next.layoutMode === 'classic') {
+        writeCachedLayoutMode(next.layoutMode);
+      }
+      setConfig((prev) => ({ ...prev, ...next, ...patch }));
     },
     [api]
   );
@@ -554,7 +585,16 @@ export const App: React.FC = () => {
     const unsub = api.onWindowState((s) => setMaximized(s.maximized));
     (async () => {
       const loaded = await api.getConfig();
-      setConfig(loaded);
+      const cachedLayout = readCachedLayoutMode();
+      const resolvedLayout: PotionLayoutMode =
+        loaded.layoutMode === 'dock' || loaded.layoutMode === 'classic'
+          ? loaded.layoutMode
+          : cachedLayout || 'classic';
+      writeCachedLayoutMode(resolvedLayout);
+      setConfig({ ...DEFAULT_CONFIG, ...loaded, layoutMode: resolvedLayout });
+      if (loaded.layoutMode !== resolvedLayout) {
+        void api.updateConfig({ layoutMode: resolvedLayout });
+      }
 
       let activeVaultPath = loaded.vaultPath;
       if (!activeVaultPath) {
