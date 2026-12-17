@@ -1344,48 +1344,58 @@ html, body, #root {
 }
 
 /* ─── Seamless nextgen-block-editor Editorial Styling (Synced to Potion Themes) ─── */
+/* Set directly on BOTH host AND inner .nextgen-editor-shell/.nextgen-editor-article/[data-ng-theme]
+   so nextgen-block-editor's child [data-ng-theme='dark'|'light'] token resets never override Potion themes */
 .potion-editor-host,
-.potion-editor-host.dark {
+.potion-editor-host.dark,
+.potion-editor-host[data-ng-theme],
+.potion-editor-host .nextgen-editor-shell,
+.potion-editor-host .nextgen-editor-article,
+.potion-editor-host .nextgen-editor-shell[data-ng-theme],
+.potion-editor-host .nextgen-editor-article[data-ng-theme],
+.potion-editor-host .ng-coupled-preview,
+.potion-editor-host .ng-coupled-render-target {
   font-family: var(--editor-font);
   color: var(--text-primary);
   /* Block container surfaces blend the main canvas and sidebar theme colors */
   --potion-block-bg: color-mix(in srgb, var(--bg-canvas) 52%, var(--bg-sidebar) 48%);
-  --potion-block-bg-hover: color-mix(in srgb, var(--bg-canvas) 35%, var(--bg-sidebar) 65%);
+  --potion-block-bg-hover: color-mix(in srgb, var(--bg-canvas) 34%, var(--bg-sidebar) 66%);
+  --potion-block-head: color-mix(in srgb, var(--bg-canvas) 30%, var(--bg-sidebar) 70%);
   /* Bind nextgen-block-editor internal tokens directly to active Potion theme & accent */
-  --ng-background: var(--bg-canvas);
-  --ng-foreground: var(--text-primary);
-  --ng-card: var(--potion-block-bg);
-  --ng-card-foreground: var(--text-primary);
-  --ng-popover: var(--bg-sidebar);
-  --ng-popover-foreground: var(--text-primary);
-  --ng-primary: var(--accent);
-  --ng-primary-foreground: #141418;
-  --ng-secondary: var(--potion-block-bg);
-  --ng-secondary-foreground: var(--text-secondary);
-  --ng-muted: var(--potion-block-bg);
-  --ng-muted-foreground: var(--text-muted);
-  --ng-accent: var(--potion-block-bg-hover);
-  --ng-accent-foreground: var(--text-primary);
-  --ng-border: var(--border-subtle);
-  --ng-input: var(--border-strong);
-  --ng-ring: var(--accent);
-  --bg: var(--bg-canvas);
-  --surface: var(--potion-block-bg);
-  --tint: var(--potion-block-bg);
-  --line: var(--border-subtle);
-  --ink: var(--text-primary);
-  --soft: var(--text-secondary);
-  --mute: var(--text-muted);
-  --base: var(--bg-canvas);
-  --mantle: var(--potion-block-bg);
-  --surface0: var(--potion-block-bg);
-  --surface1: var(--potion-block-bg-hover);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-border-icon: var(--border-strong);
-  --color-background-icon: var(--potion-block-bg);
-  --color-background-item-hover: var(--bg-hover);
-  --color-background-icon-hover: var(--bg-hover);
+  --ng-background: var(--bg-canvas) !important;
+  --ng-foreground: var(--text-primary) !important;
+  --ng-card: var(--potion-block-bg) !important;
+  --ng-card-foreground: var(--text-primary) !important;
+  --ng-popover: var(--bg-sidebar) !important;
+  --ng-popover-foreground: var(--text-primary) !important;
+  --ng-primary: var(--accent) !important;
+  --ng-primary-foreground: #141418 !important;
+  --ng-secondary: var(--potion-block-bg) !important;
+  --ng-secondary-foreground: var(--text-secondary) !important;
+  --ng-muted: var(--potion-block-bg) !important;
+  --ng-muted-foreground: var(--text-muted) !important;
+  --ng-accent: var(--potion-block-bg-hover) !important;
+  --ng-accent-foreground: var(--text-primary) !important;
+  --ng-border: var(--border-subtle) !important;
+  --ng-input: var(--border-strong) !important;
+  --ng-ring: var(--accent) !important;
+  --bg: var(--bg-canvas) !important;
+  --surface: var(--potion-block-bg) !important;
+  --tint: var(--potion-block-bg) !important;
+  --line: var(--border-subtle) !important;
+  --ink: var(--text-primary) !important;
+  --soft: var(--text-secondary) !important;
+  --mute: var(--text-muted) !important;
+  --base: var(--bg-canvas) !important;
+  --mantle: var(--potion-block-bg) !important;
+  --surface0: var(--potion-block-bg) !important;
+  --surface1: var(--potion-block-bg-hover) !important;
+  --color-text-primary: var(--text-primary) !important;
+  --color-text-secondary: var(--text-secondary) !important;
+  --color-border-icon: var(--border-strong) !important;
+  --color-background-icon: var(--potion-block-bg) !important;
+  --color-background-item-hover: var(--bg-hover) !important;
+  --color-background-icon-hover: var(--bg-hover) !important;
 }
 
 /* Theme-matched Slash Popover, Inline Toolbar, Code Blocks, Tables, Checklists & Links */
@@ -1430,11 +1440,32 @@ html, body, #root {
 }
 
 .potion-editor-host .ce-code__textarea,
+.potion-editor-host .editor-code-textarea,
+.potion-editor-host .editor-code-block,
+.potion-editor-host .editor-code-pre,
+.potion-editor-host .editor-bookmark-card,
+.potion-editor-host .editor-accordion-item,
+.potion-editor-host .editor-alert,
+.potion-editor-host .editor-bento-tile,
+.potion-editor-host .editor-audio-card,
 .potion-editor-host .nextgen-editor-article pre,
 .potion-editor-host .nextgen-editor-article code,
 .potion-editor-host .cdx-warning,
 .potion-editor-host .cdx-alert,
 .potion-editor-host .link-tool__content,
+.potion-editor-host .ng-code-group,
+.potion-editor-host .ng-terminal,
+.potion-editor-host .ng-api-card,
+.potion-editor-host .ng-env-diff,
+.potion-editor-host .ng-browser-matrix,
+.potion-editor-host .ng-file-tree,
+.potion-editor-host .ng-ce-code-pane,
+.potion-editor-host .ng-ce-note-pane,
+.potion-editor-host .ng-cg-panel,
+.potion-editor-host .ng-collapsible-block,
+.potion-editor-host .ng-announcement-bar,
+.potion-editor-host .ng-countdown,
+.potion-editor-host .ng-bm-item,
 .potion-editor-host .ng-bookmark-card,
 .potion-editor-host .ng-callout,
 .potion-editor-host .ng-toggle-block,
@@ -1446,7 +1477,20 @@ html, body, #root {
   color: var(--text-primary) !important;
 }
 
+.potion-editor-host .ng-code-group-bar,
+.potion-editor-host .ng-terminal-bar,
+.potion-editor-host .ng-env-head,
+.potion-editor-host .ng-ft-head,
+.potion-editor-host .ng-ce-code-head,
+.potion-editor-host .ng-cg-bar,
+.potion-editor-host .editor-code-header {
+  background: var(--potion-block-head) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+}
+
 .potion-editor-host .ce-code__textarea,
+.potion-editor-host .editor-code-textarea,
 .potion-editor-host .nextgen-editor-article pre,
 .potion-editor-host .nextgen-editor-article code {
   font-family: var(--font-mono) !important;
