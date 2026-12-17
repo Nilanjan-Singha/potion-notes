@@ -114,34 +114,6 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
-function toEmbedUrl(raw?: string): { src: string; kind: 'spotify' | 'youtube' } | null {
-  if (!raw?.trim()) return null;
-  const u = raw.trim();
-  const spot = /open\.spotify\.com\/(playlist|album|track|artist)\/([a-zA-Z0-9]+)/.exec(u);
-  if (spot) {
-    return {
-      src: `https://open.spotify.com/embed/${spot[1]}/${spot[2]}?utm_source=generator&theme=0`,
-      kind: 'spotify',
-    };
-  }
-  const ytList = /[?&]list=([a-zA-Z0-9_-]+)/.exec(u);
-  if (ytList) {
-    return {
-      src: `https://www.youtube.com/embed/videoseries?list=${ytList[1]}`,
-      kind: 'youtube',
-    };
-  }
-  const ytVid =
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{6,})/.exec(u);
-  if (ytVid) {
-    return {
-      src: `https://www.youtube.com/embed/${ytVid[1]}`,
-      kind: 'youtube',
-    };
-  }
-  return null;
-}
-
 export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   space,
   folderId,
@@ -417,11 +389,6 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
       }),
     });
   };
-
-  const featuredEmbed = useMemo(
-    () => (playlists[0]?.url ? toEmbedUrl(playlists[0].url) : null),
-    [playlists]
-  );
 
   const openAddModal = () => {
     setTitleDraft('');
@@ -1002,15 +969,6 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
       {/* ── PLAYLISTS GALLERY / TABLE DB ── */}
       {folderId === 'playlists' && (
         <>
-          {featuredEmbed && (
-            <iframe
-              src={featuredEmbed.src}
-              title="Featured Playlist"
-              className="potion-hp-embed-frame"
-              style={{ height: featuredEmbed.kind === 'spotify' ? 152 : 200, borderRadius: 12 }}
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            />
-          )}
 
           {layout === 'gallery' ? (
             <div className="potion-cdb-gallery">

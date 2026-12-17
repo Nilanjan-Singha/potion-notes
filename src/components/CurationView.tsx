@@ -8,7 +8,6 @@ import type {
   CurationProfile,
   CurationStore,
   CustomCurationFolder,
-  DashboardMusicPlayer,
   LinkMetadata,
   MediaTrackerItem,
   MoodId,
@@ -44,7 +43,6 @@ interface CurationViewProps {
   reminders: PotionReminder[];
   events: CalendarEvent[];
   availableNotes: { path: string; name: string }[];
-  musicPlayer: DashboardMusicPlayer;
   onChangeCuration: (next: CurationStore) => void;
   onOpenNote: (path: string) => void;
   onToggleTask: (taskId: string) => void;
@@ -170,44 +168,6 @@ const DashboardClock: React.FC = React.memo(() => {
     </div>
   );
 });
-
-export function toEmbedUrl(
-  raw?: string
-): { src: string; watchUrl?: string; kind: 'spotify' | 'youtube' | 'audio'; isCompact?: boolean } | null {
-  if (!raw?.trim()) return null;
-  const u = raw.trim();
-  if (/^data:audio\//i.test(u) || /\.(mp3|wav|ogg|m4a|flac|aac)(\?.*)?$/i.test(u)) {
-    return { src: u, kind: 'audio' };
-  }
-  const spot = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist)\/([a-zA-Z0-9]+)/i.exec(u);
-  if (spot) {
-    const kindType = spot[1].toLowerCase();
-    return {
-      src: `https://open.spotify.com/embed/${kindType}/${spot[2]}?utm_source=generator&theme=0`,
-      kind: 'spotify',
-      isCompact: kindType === 'track',
-    };
-  }
-  const ytVid =
-    /(?:(?:music\.)?youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/i.exec(u);
-  const ytList = /[?&]list=([a-zA-Z0-9_-]+)/i.exec(u);
-  if (ytVid) {
-    const listParam = ytList ? `&list=${ytList[1]}` : '';
-    return {
-      src: `https://www.youtube.com/embed/${ytVid[1]}?autoplay=1&enablejsapi=1&rel=0&playsinline=1${listParam}`,
-      watchUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(ytVid[1])}${listParam}`,
-      kind: 'youtube',
-    };
-  }
-  if (ytList) {
-    return {
-      src: `https://www.youtube.com/embed/videoseries?list=${ytList[1]}&autoplay=1&enablejsapi=1&rel=0&playsinline=1`,
-      watchUrl: `https://www.youtube.com/playlist?list=${encodeURIComponent(ytList[1])}`,
-      kind: 'youtube',
-    };
-  }
-  return null;
-}
 
 const TuckedFolderCollage: React.FC<{
   id: CurationFolderId;
@@ -398,7 +358,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   tasks,
   reminders,
   events,
-  musicPlayer,
   onChangeCuration,
   onToggleTask,
   onToggleReminder,
@@ -426,13 +385,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   const [customItemText, setCustomItemText] = useState('');
   const [customItemUrl, setCustomItemUrl] = useState('');
   const [customItemBusy, setCustomItemBusy] = useState(false);
-
-  // Multi-song Spotify / Music Modal state
-  const [songsModalOpen, setSongsModalOpen] = useState(false);
-  const [songUrlDraft, setSongUrlDraft] = useState('');
-  const [songTitleDraft, setSongTitleDraft] = useState('');
-  const [songArtistDraft, setSongArtistDraft] = useState('');
-  const [songBusy, setSongBusy] = useState(false);
 
   // Website Favicon Strip Modal state
   const [siteModalOpen, setSiteModalOpen] = useState(false);
@@ -608,48 +560,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
         .slice(0, 4),
     [events, space.id, todayIso]
   );
-
-  const safeSongIdx = playlists.length > 0 ? musicPlayer.activeIdx % playlists.length : 0;
-  const currentSong = playlists[safeSongIdx] || null;
-
-  const handleAddSongToPlayer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const rawUrl = songUrlDraft.trim();
-    const rawTitle = songTitleDraft.trim();
-    if (!rawUrl && !rawTitle) return;
-    setSongBusy(true);
-    let title = rawTitle;
-    let artist = songArtistDraft.trim();
-    let coverUrl: string | undefined;
-    try {
-      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
-        const meta = await onFetchMetadata(rawUrl);
-        if (!title && meta.title) {
-          title = meta.title.replace(/\s*[-â€“|]\s*(Spotify|YouTube).*$/i, '').trim();
-        }
-        if (!artist) artist = meta.author || meta.siteName || '';
-        if (meta.image) coverUrl = meta.image;
-      }
-    } catch {
-      // ignore
-    } finally {
-      setSongBusy(false);
-    }
-    const item: CuratedPlaylist = {
-      id: `pl-${Date.now()}`,
-      spaceId: space.id,
-      title: title || rawUrl,
-      url: rawUrl,
-      coverUrl,
-      vibe: artist || undefined,
-      createdAt: Date.now(),
-    };
-    onChangeCuration({ ...curation, playlists: [item, ...curation.playlists] });
-    musicPlayer.selectTrack(0, true);
-    setSongUrlDraft('');
-    setSongTitleDraft('');
-    setSongArtistDraft('');
-  };
 
   const baseFolders: {
     id: CurationFolderId;
@@ -1434,101 +1344,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                     <PlusIcon size={14} />
                   </button>
                 </div>
-
-                {/* 5. Taller Spotify Mini-Player Bar (opens multi-song modal) */}
-                <section className="potion-wf-miniplayer-wrap">
-                  <div
-                    className={`potion-wf-miniplayer${musicPlayer.playing ? ' is-playing' : ''}`}
-                    onClick={() => setSongsModalOpen(true)}
-                  >
-                    <div className="potion-wf-mp-art">
-                      {currentSong?.coverUrl || profile.playlistCover ? (
-                        <img
-                          src={currentSong?.coverUrl || profile.playlistCover}
-                          alt={currentSong?.title || 'Cover'}
-                        />
-                      ) : (
-                        <HeadphonesIcon size={22} />
-                      )}
-                    </div>
-
-                    <div className="potion-wf-mp-info" title="Click to add or switch songs">
-                      <div className="potion-wf-mp-title">
-                        {currentSong?.title || profile.playlistTitle || 'Add songs or playlists'}
-                      </div>
-                      <div className="potion-wf-mp-artist">
-                        {currentSong?.vibe ||
-                          profile.playlistArtist ||
-                          (playlists.length > 0
-                            ? `${playlists.length} saved · Click to manage queue`
-                            : 'Click to add Spotify or YouTube song links')}
-                      </div>
-                    </div>
-
-                    {playlists.length > 1 && (
-                      <div className="potion-wf-mp-skip">
-                        <button
-                          type="button"
-                          className="potion-wf-mp-skipbtn"
-                          title="Previous track"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            musicPlayer.prevTrack();
-                          }}
-                        >
-                          ‹
-                        </button>
-                        <button
-                          type="button"
-                          className="potion-wf-mp-skipbtn"
-                          title="Next track"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            musicPlayer.nextTrack();
-                          }}
-                        >
-                          ›
-                        </button>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      className="potion-wf-mp-playbtn"
-                      aria-label={musicPlayer.playing ? 'Pause' : 'Play'}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!musicPlayer.embedSrc) {
-                          setSongsModalOpen(true);
-                        } else {
-                          musicPlayer.togglePlay();
-                        }
-                      }}
-                    >
-                      {musicPlayer.playing ? (
-                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
-                          <rect x="3" y="2" width="3.5" height="12" rx="1" />
-                          <rect x="9.5" y="2" width="3.5" height="12" rx="1" />
-                        </svg>
-                      ) : (
-                        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
-                          <path d="M4 2.4a.8.8 0 0 1 1.22-.68l8.6 5.6a.8.8 0 0 1 0 1.36l-8.6 5.6A.8.8 0 0 1 4 13.6V2.4Z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-
-                  {musicPlayer.playing && musicPlayer.embedKind === 'spotify' && musicPlayer.embedSrc && (
-                    <iframe
-                      key={musicPlayer.embedSrc}
-                      src={musicPlayer.embedSrc}
-                      title="Spotify Player"
-                      className="potion-wf-spotify-frame"
-                      style={{ height: musicPlayer.embedCompact ? 80 : 152 }}
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                    />
-                  )}
-                </section>
               </div>
 
               {/* Folders Header + Subtle Create Folder "+" Icon (opens modal) */}
@@ -1656,113 +1471,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Multi-Song Queue & Links Modal */}
-      {songsModalOpen && (
-        <div className="potion-modal-backdrop" onClick={() => setSongsModalOpen(false)}>
-          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="potion-ev-form">
-              <div className="potion-ev-head">
-                <HeadphonesIcon size={16} />
-                <span style={{ fontSize: 16, fontWeight: 650, flex: 1 }}>
-                  Songs &amp; Playlists
-                </span>
-                <button
-                  type="button"
-                  className="potion-icon-btn"
-                  onClick={() => setSongsModalOpen(false)}
-                >
-                  <CloseIcon size={12} />
-                </button>
-              </div>
-
-              <form
-                onSubmit={(e) => void handleAddSongToPlayer(e)}
-                style={{ display: 'flex', flexDirection: 'column', gap: 9 }}
-              >
-                <input
-                  type="url"
-                  autoFocus
-                  className="potion-ev-input"
-                  placeholder="Paste Spotify or YouTube song/playlist URLâ€¦"
-                  value={songUrlDraft}
-                  onChange={(e) => setSongUrlDraft(e.target.value)}
-                />
-                <div className="potion-ev-row-2">
-                  <input
-                    type="text"
-                    className="potion-ev-input"
-                    placeholder="Song title (auto-filled)"
-                    value={songTitleDraft}
-                    onChange={(e) => setSongTitleDraft(e.target.value)}
-                  />
-                  <input
-                    type="text"
-                    className="potion-ev-input"
-                    placeholder="Artist (auto-filled)"
-                    value={songArtistDraft}
-                    onChange={(e) => setSongArtistDraft(e.target.value)}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="potion-tasks-new-btn"
-                  style={{ alignSelf: 'flex-end' }}
-                  disabled={songBusy || (!songUrlDraft.trim() && !songTitleDraft.trim())}
-                >
-                  <PlusIcon size={12} />
-                  <span>{songBusy ? 'Addingâ€¦' : 'Add Song'}</span>
-                </button>
-              </form>
-
-              <div className="potion-wf-modal-songlist">
-                {playlists.length === 0 ? (
-                  <div className="potion-curate-empty">
-                    No songs added yet. Paste links above to build your dashboard rotation.
-                  </div>
-                ) : (
-                  playlists.map((pl, idx) => (
-                    <div
-                      key={pl.id}
-                      className={`potion-curate-media-row${idx === safeSongIdx ? ' is-active-song' : ''}`}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => {
-                        musicPlayer.selectTrack(idx, true);
-                      }}
-                    >
-                      <div className="potion-curate-thumb">
-                        {pl.coverUrl ? (
-                          <img src={pl.coverUrl} alt={pl.title} />
-                        ) : (
-                          <HeadphonesIcon size={13} />
-                        )}
-                      </div>
-                      <div className="potion-curate-row-link">
-                        <span className="potion-curate-row-title">{pl.title}</span>
-                        {pl.vibe && <span className="potion-curate-meta">{pl.vibe}</span>}
-                      </div>
-                      <button
-                        type="button"
-                        className="potion-task-del-btn"
-                        style={{ opacity: 0.7 }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onChangeCuration({
-                            ...curation,
-                            playlists: curation.playlists.filter((p) => p.id !== pl.id),
-                          });
-                        }}
-                      >
-                        <TrashIcon size={12} />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
           </div>
         </div>
       )}

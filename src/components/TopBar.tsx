@@ -2,23 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { NoteTab } from '../types';
 import {
-  AMBIENT_SCENES,
-  ambientEngine,
-  fetchYouTubeMeta,
-  type AmbientChannel,
-  type AmbientMix,
-  type AmbientScene,
-  type YouTubeSource,
-} from '../utils/ambientAudio';
-import { AmbientMixerPopover } from './AmbientMixerPopover';
-import {
   BookOpenIcon,
   CalendarIcon,
   CloseIcon,
   FileTextIcon,
   FolderIcon,
   GridIcon,
-  HeadphonesIcon,
   KanbanIcon,
   MicIcon,
   MoodboardIcon,
@@ -100,156 +89,19 @@ export const TopBar: React.FC<TopBarProps> = ({
   onWindowControl,
 }) => {
   const [createMenuPos, setCreateMenuPos] = useState<{ top: number; left: number } | null>(null);
-  const [ambPos, setAmbPos] = useState<{ top: number; right: number } | null>(null);
-  const [ambPlaying, setAmbPlaying] = useState(false);
-  const [ambScene, setAmbScene] = useState<AmbientScene>(AMBIENT_SCENES[0]);
-  const [ytSource, setYtSource] = useState<YouTubeSource>({
-    type: 'video',
-    id: AMBIENT_SCENES[0].youtubeId,
-    label: AMBIENT_SCENES[0].name,
-  });
-  const [ytMounted, setYtMounted] = useState(false);
-  const [ambVol, setAmbVol] = useState(0.65);
-  const [ambMix, setAmbMix] = useState<AmbientMix>({ ...AMBIENT_SCENES[0].mix });
   const ghostBtnRef = useRef<HTMLButtonElement>(null);
   const rightNewBtnRef = useRef<HTMLButtonElement>(null);
-  const ambBtnRef = useRef<HTMLButtonElement>(null);
-  const ytFrameRef = useRef<HTMLIFrameElement>(null);
-
-  const sendYtCmd = (func: string, args: unknown[] = []) => {
-    try {
-      ytFrameRef.current?.contentWindow?.postMessage(
-        JSON.stringify({ event: 'command', func, args }),
-        '*'
-      );
-    } catch {
-      // ignore cross-origin before iframe mounts
-    }
-  };
 
   useEffect(() => {
-    if (!createMenuPos && !ambPos) return;
+    if (!createMenuPos) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setCreateMenuPos(null);
-        setAmbPos(null);
       }
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [createMenuPos, ambPos]);
-
-  const ytWatchUrl = (src: YouTubeSource) =>
-    src.type === 'playlist'
-      ? `https://www.youtube.com/playlist?list=${encodeURIComponent(src.id)}`
-      : `https://www.youtube.com/watch?v=${encodeURIComponent(src.id)}`;
-
-  const nativeYt = (payload: {
-    action: 'load' | 'play' | 'pause' | 'volume' | 'stop';
-    url?: string;
-    volume?: number;
-  }) => {
-    const fn = (
-      window as unknown as {
-        potion?: { ytControl?: (p: typeof payload) => Promise<unknown> };
-      }
-    ).potion?.ytControl;
-    if (isElectron && fn) {
-      void fn(payload);
-      return true;
-    }
-    return false;
-  };
-
-  const toggleAmbPlay = () => {
-    if (ambPlaying) {
-      ambientEngine.pause();
-      if (!nativeYt({ action: 'pause' })) sendYtCmd('pauseVideo');
-      setAmbPlaying(false);
-    } else {
-      ambientEngine.setMasterVolume(ambVol);
-      ambientEngine.applyMix(ambMix);
-      ambientEngine.start();
-      if (!nativeYt({ action: 'load', url: ytWatchUrl(ytSource), volume: ambVol })) {
-        setYtMounted(true);
-        sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
-        sendYtCmd('playVideo');
-      }
-      setAmbPlaying(true);
-    }
-  };
-
-  const selectAmbScene = (sc: AmbientScene) => {
-    const nextSrc: YouTubeSource = { type: 'video', id: sc.youtubeId, label: sc.name };
-    setAmbScene(sc);
-    setYtSource(nextSrc);
-    const nextMix = { ...sc.mix };
-    setAmbMix(nextMix);
-    ambientEngine.applyMix(nextMix);
-    ambientEngine.setMasterVolume(ambVol);
-    ambientEngine.start();
-    if (!nativeYt({ action: 'load', url: ytWatchUrl(nextSrc), volume: ambVol })) {
-      setYtMounted(true);
-    }
-    setAmbPlaying(true);
-  };
-
-  const loadCustomYouTube = (src: YouTubeSource) => {
-    const initial: YouTubeSource = {
-      ...src,
-      thumbnailUrl:
-        src.type === 'video'
-          ? `https://i.ytimg.com/vi/${encodeURIComponent(src.id)}/hqdefault.jpg`
-          : undefined,
-    };
-    setYtSource(initial);
-    ambientEngine.setMasterVolume(ambVol);
-    ambientEngine.applyMix(ambMix);
-    ambientEngine.start();
-    if (!nativeYt({ action: 'load', url: ytWatchUrl(initial), volume: ambVol })) {
-      setYtMounted(true);
-    }
-    setAmbPlaying(true);
-
-    void fetchYouTubeMeta(initial).then((meta) => {
-      setYtSource((cur) =>
-        cur.id === initial.id && cur.type === initial.type ? { ...cur, ...meta } : cur
-      );
-    });
-  };
-
-  const shuffleAmbScene = () => {
-    const others = AMBIENT_SCENES.filter((s) => s.id !== ambScene.id);
-    const pick = others[Math.floor(Math.random() * others.length)] || AMBIENT_SCENES[0];
-    selectAmbScene(pick);
-  };
-
-  const changeAmbVol = (v: number) => {
-    setAmbVol(v);
-    ambientEngine.setMasterVolume(v);
-    if (!nativeYt({ action: 'volume', volume: v })) {
-      sendYtCmd('setVolume', [Math.round(v * 100)]);
-    }
-  };
-
-  const changeAmbChannel = (ch: AmbientChannel, val: number) => {
-    setAmbMix((prev) => ({ ...prev, [ch]: val }));
-    ambientEngine.setChannel(ch, val);
-    if (!ambPlaying && val > 0) {
-      ambientEngine.setMasterVolume(ambVol);
-      ambientEngine.start();
-      setAmbPlaying(true);
-    }
-  };
-
-  const ytEmbedUrl =
-    ytSource.type === 'playlist'
-      ? `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(
-          ytSource.id
-        )}&autoplay=1&loop=1&enablejsapi=1`
-      : `https://www.youtube.com/embed/${encodeURIComponent(
-          ytSource.id
-        )}?autoplay=1&loop=1&playlist=${encodeURIComponent(ytSource.id)}&enablejsapi=1`;
+  }, [createMenuPos]);
 
   const openMenuAt = (el: HTMLElement | null) => {
     if (!el) return;
@@ -402,23 +254,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             {dictationState === 'listening' && <span className="potion-mic-rec-dot" />}
           </button>
         )}
-
-        <button
-          ref={ambBtnRef}
-          type="button"
-          className={`potion-icon-btn${ambPlaying || ambPos ? ' is-active' : ''}`}
-          title={ambPlaying ? `Ambient Soundscape: ${ambScene.name}` : 'Ambient Soundscapes & Focus Mixer'}
-          onClick={() => {
-            if (ambPos) {
-              setAmbPos(null);
-            } else if (ambBtnRef.current) {
-              const r = ambBtnRef.current.getBoundingClientRect();
-              setAmbPos({ top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) });
-            }
-          }}
-        >
-          <HeadphonesIcon size={15} />
-        </button>
 
         <button
           type="button"
@@ -612,74 +447,6 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <SettingsIcon size={14} />
                 <span>Workspace Settings</span>
               </button>
-            </div>
-          </div>,
-          document.body
-        )}
-
-      {/* Persistent Background YouTube Audio Engine (Browser Webapp fallback; Electron uses native hidden BrowserWindow) */}
-      {!isElectron && ytMounted && (
-        <iframe
-          ref={ytFrameRef}
-          key={`${ytSource.type}:${ytSource.id}`}
-          src={ytEmbedUrl}
-          title="Lofi Audio"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="autoplay; encrypted-media; picture-in-picture"
-          style={{
-            position: 'fixed',
-            left: -9999,
-            top: -9999,
-            width: 240,
-            height: 135,
-            opacity: 0.01,
-            pointerEvents: 'none',
-            border: 0,
-          }}
-          onLoad={() => {
-            sendYtCmd('setVolume', [Math.round(ambVol * 100)]);
-            if (!ambPlaying) sendYtCmd('pauseVideo');
-          }}
-        />
-      )}
-
-      {/* Portaled Theme-Matched Lofi Center Popover */}
-      {ambPos &&
-        createPortal(
-          <div className="potion-context-backdrop" onClick={() => setAmbPos(null)}>
-            <div
-              style={{
-                position: 'fixed',
-                top: ambPos.top,
-                right: ambPos.right,
-                zIndex: 9999,
-              }}
-            >
-              <AmbientMixerPopover
-                playing={ambPlaying}
-                scene={ambScene}
-                ytSource={ytSource}
-                volume={ambVol}
-                mix={ambMix}
-                onTogglePlay={toggleAmbPlay}
-                onSelectScene={selectAmbScene}
-                onShuffleScene={shuffleAmbScene}
-                onLoadYouTube={loadCustomYouTube}
-                onChangeVolume={changeAmbVol}
-                onChangeChannel={changeAmbChannel}
-                onResetMix={() => {
-                  const zero: AmbientMix = {
-                    rain: 0,
-                    fireplace: 0,
-                    wind: 0,
-                    waves: 0,
-                    river: 0,
-                    noise: 0,
-                  };
-                  setAmbMix(zero);
-                  ambientEngine.applyMix(zero);
-                }}
-              />
             </div>
           </div>,
           document.body

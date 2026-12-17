@@ -275,26 +275,6 @@ export interface CurationStore {
   folderOverrides?: Record<string, FolderCustomization>; // keyed by `${spaceId}::${folderId}`
 }
 
-export interface DashboardMusicPlayer {
-  playing: boolean;
-  engaged: boolean;
-  activeIdx: number;
-  tracksCount: number;
-  title: string;
-  artist: string;
-  coverUrl?: string;
-  embedKind?: 'youtube' | 'spotify' | 'audio';
-  embedSrc?: string;
-  embedWatchUrl?: string;
-  embedCompact?: boolean;
-  togglePlay: () => void;
-  setPlaying: (v: boolean) => void;
-  selectTrack: (idx: number, autoPlay?: boolean) => void;
-  prevTrack: () => void;
-  nextTrack: () => void;
-  stop: () => void;
-}
-
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';
 export type MediaStatus = 'in-progress' | 'completed' | 'planned' | 'dropped';
 

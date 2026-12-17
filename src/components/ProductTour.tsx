@@ -16,7 +16,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Personal Dashboard',
-    body: 'See live Tasks, Reminders, Calendar Events, Watchlist, Pinned Sites, and a Music Player that keeps playing across views.',
+    body: 'See live Tasks, Reminders, Calendar Events, Watchlist, and Pinned Sites all in one place.',
     selector: '.potion-wf-widgets-row',
   },
   {
@@ -32,7 +32,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Top Bar & Quick Tools',
-    body: 'Use Ctrl+P for Command Palette, toggle Lofi soundscapes, start voice dictation with the mic, or create new canvases.',
+    body: 'Use Ctrl+P for Command Palette, start voice dictation with the mic, or create new canvases.',
     selector: '.potion-topbar',
   },
   {
