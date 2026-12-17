@@ -68,6 +68,7 @@ export interface AiSendResult {
   model?: string;
   sources?: AiSourceRef[];
   actions?: AiActionRecord[];
+  needsConfirm?: boolean;
   error?: string;
 }
 
@@ -379,6 +380,7 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
           model: res.model || modelName,
           sources: res.sources && res.sources.length > 0 ? res.sources : undefined,
           actions: res.actions && res.actions.length > 0 ? res.actions : undefined,
+          needsConfirm: res.needsConfirm || undefined,
           createdAt: Date.now(),
         };
         setSessions((prev) =>
@@ -667,6 +669,27 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
               )}
 
               <div className="potion-ai-msg-body">{msg.content}</div>
+
+              {/* Quick Yes / No Confirmation Pills for <75% Match Watchlist Gate */}
+              {msg.needsConfirm && messages[messages.length - 1]?.id === msg.id && !busy && (
+                <div className="potion-ai-msg-actions" style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="potion-ai-act-btn"
+                    style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}
+                    onClick={() => void sendMessage('Yes, add it to my watchlist.')}
+                  >
+                    YES, ADD IT
+                  </button>
+                  <button
+                    type="button"
+                    className="potion-ai-act-btn"
+                    onClick={() => void sendMessage('No, skip it.')}
+                  >
+                    NO
+                  </button>
+                </div>
+              )}
 
               {/* Clickable Source Citations */}
               {msg.sources && msg.sources.length > 0 && (

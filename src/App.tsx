@@ -52,7 +52,7 @@ import { CurationView } from './components/CurationView';
 import type { SettingsSection } from './components/SettingsModal';
 import { VoiceOrb } from './components/VoiceOrb';
 import { SplashScreen } from './components/SplashScreen';
-import { getActiveAiTools } from './utils/aiTools';
+import { computeTitleMatchScore, getActiveAiTools } from './utils/aiTools';
 import { extractActiveCanvasContext, retrieveVaultContext } from './utils/vaultRag';
 import {
   CloseIcon,
@@ -2625,7 +2625,7 @@ export const App: React.FC = () => {
 
           const executeToolCall = async (
             call: AiToolCall
-          ): Promise<{ resultText: string; record?: AiActionRecord }> => {
+          ): Promise<{ resultText: string; record?: AiActionRecord; needsConfirm?: boolean }> => {
             const args = call.arguments || {};
             if (call.name === 'create_task') {
               const title = String(args.title || '').trim();
@@ -3498,13 +3498,24 @@ export const App: React.FC = () => {
                 };
               }
 
-              // Add with automatic live metadata / cover art lookup
+              // Add with automatic live metadata / cover art lookup + 75% match probability gate
+              const confirmed = Boolean(args.confirmed);
+              const categoryLabel: Record<MediaCategory, string> = {
+                'movies-tv': 'Movies / TV',
+                books: 'Book',
+                games: 'Game',
+                anime: 'Anime',
+              };
               let coverUrl: string | undefined;
               let year: string | undefined;
               let subtitle: string | undefined;
+              let description: string | undefined;
               let totalUnits = 1;
               let unitLabel = category === 'books' ? 'pages' : category === 'games' ? 'hrs' : 'ep';
               let resolvedTitle = title;
+              let probabilityScore = 0;
+              let sourceName = '';
+
               try {
                 const hits = await api.searchMedia({ category, query: title, apiKeys: config.apiKeys });
                 if (hits && hits.length > 0) {
@@ -3513,11 +3524,40 @@ export const App: React.FC = () => {
                   coverUrl = top.coverUrl || undefined;
                   year = top.year || undefined;
                   subtitle = top.subtitle || undefined;
+                  description = top.description || undefined;
                   totalUnits = top.totalUnits || 1;
                   unitLabel = top.unitLabel || unitLabel;
+                  sourceName = top.source || '';
+                  probabilityScore = computeTitleMatchScore(title, resolvedTitle);
                 }
               } catch {
-                // Offline or API error — still add cleanly without cover
+                // Offline or API error — probabilityScore stays 0
+              }
+
+              if (!confirmed && probabilityScore < 75) {
+                return {
+                  needsConfirm: true,
+                  resultText: JSON.stringify({
+                    ok: false,
+                    needsConfirmation: true,
+                    probabilityScore,
+                    candidate: {
+                      name: resolvedTitle,
+                      description:
+                        description?.slice(0, 260) ||
+                        subtitle ||
+                        (probabilityScore === 0
+                          ? 'No exact API match found (will be added manually without cover art).'
+                          : 'No description available.'),
+                      type: categoryLabel[category],
+                      category,
+                      year: year || undefined,
+                      source: sourceName || undefined,
+                    },
+                    instruction:
+                      'Match probability is under 75%. Do NOT add it yet. Show the user the candidate Name, Description, Type, and match score, and ask Yes / No if they want to add it. If they reply Yes, call manage_watchlist with confirmed: true.',
+                  }),
+                };
               }
 
               const newItem: MediaTrackerItem = {
@@ -3529,6 +3569,7 @@ export const App: React.FC = () => {
                 subtitle,
                 year,
                 coverUrl,
+                description,
                 rating: 0,
                 progress: status === 'completed' ? totalUnits : 0,
                 totalUnits,
@@ -3538,12 +3579,19 @@ export const App: React.FC = () => {
               };
               setTrackerItems((prev) => [newItem, ...prev]);
               return {
-                resultText: JSON.stringify({ ok: true, title: resolvedTitle, category, status, hasCover: Boolean(coverUrl) }),
+                resultText: JSON.stringify({
+                  ok: true,
+                  title: resolvedTitle,
+                  category,
+                  status,
+                  probabilityScore,
+                  hasCover: Boolean(coverUrl),
+                }),
                 record: {
                   id: `act_wl_${newItem.id}`,
                   tool: 'manage_watchlist',
                   label: `Watchlist: ${resolvedTitle}`,
-                  detail: category,
+                  detail: `${categoryLabel[category]}${probabilityScore ? ` · ${probabilityScore}%` : ''}`,
                   entityType: 'watchlist',
                   entityId: newItem.id,
                   undoSnapshot: prevSnapshot,
@@ -3560,6 +3608,7 @@ export const App: React.FC = () => {
               content: m.content,
             }));
             const executedActions: AiActionRecord[] = [];
+            let pendingConfirm = false;
 
             let res = await api.aiChat({
               provider: ai.provider,
@@ -3581,13 +3630,14 @@ export const App: React.FC = () => {
                 toolCalls: res.toolCalls,
               });
               for (const call of res.toolCalls) {
-                const { resultText, record } = await executeToolCall(call);
-                if (record) executedActions.push(record);
+                const toolRes = await executeToolCall(call);
+                if (toolRes.record) executedActions.push(toolRes.record);
+                if (toolRes.needsConfirm) pendingConfirm = true;
                 wireMessages.push({
                   role: 'tool',
                   toolCallId: call.id,
                   toolName: call.name,
-                  content: resultText,
+                  content: toolRes.resultText,
                 });
               }
               res = await api.aiChat({
@@ -3607,6 +3657,7 @@ export const App: React.FC = () => {
               model: res.model,
               sources,
               actions: executedActions,
+              needsConfirm: pendingConfirm,
             };
           } catch (err) {
             return {

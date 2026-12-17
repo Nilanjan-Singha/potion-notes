@@ -347,6 +347,7 @@ export interface AiChatMessage {
   model?: string;
   sources?: AiSourceRef[];
   actions?: AiActionRecord[];
+  needsConfirm?: boolean;
   createdAt: number;
 }
 

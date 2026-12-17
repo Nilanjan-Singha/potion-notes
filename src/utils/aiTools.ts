@@ -274,7 +274,7 @@ export const POTION_AI_TOOLS: AiToolDefinition[] = [
   {
     name: 'manage_watchlist',
     description:
-      'Add, remove, or update an item in the user’s Media Tracker / Watchlist (movies-tv, books, games, anime). Automatically fetches cover art when adding.',
+      'Add, remove, or update an item in the user’s Media Tracker / Watchlist (movies-tv, books, games, anime). Fetches from TMDB/RAWG/AniList/Books APIs and picks the top match. If the tool returns needsConfirmation: true (probability score < 75%), present the candidate Name, Description, and Type and ask Yes/No. If the user says Yes, call again with confirmed: true.',
     parameters: {
       type: 'object',
       properties: {
@@ -293,11 +293,78 @@ export const POTION_AI_TOOLS: AiToolDefinition[] = [
           enum: ['planned', 'in-progress', 'completed', 'dropped'],
           description: 'Watchlist status (default: planned).',
         },
+        confirmed: {
+          type: 'boolean',
+          description: 'Set true ONLY after the user explicitly confirms adding a low-confidence (<75%) match.',
+        },
       },
       required: ['action', 'title'],
     },
   },
 ];
+
+function normalizeTitle(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/^(the|a|an)\s+/i, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function diceBigramScore(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
+  const bigrams = new Map<string, number>();
+  for (let i = 0; i < a.length - 1; i += 1) {
+    const bg = a.slice(i, i + 2);
+    bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+  }
+  let matches = 0;
+  for (let i = 0; i < b.length - 1; i += 1) {
+    const bg = b.slice(i, i + 2);
+    const count = bigrams.get(bg) || 0;
+    if (count > 0) {
+      bigrams.set(bg, count - 1);
+      matches += 1;
+    }
+  }
+  return (2 * matches) / (a.length - 1 + (b.length - 1));
+}
+
+/**
+ * Computes a 0..100 match probability score between a user's requested media title
+ * and the top API search result title.
+ */
+export function computeTitleMatchScore(query: string, candidate: string): number {
+  const q = normalizeTitle(query);
+  const c = normalizeTitle(candidate);
+  if (!q || !c) return 0;
+  if (q === c) return 100;
+
+  const qWords = q.split(' ').filter(Boolean);
+  const cWords = c.split(' ').filter(Boolean);
+  const cWordSet = new Set(cWords);
+  const overlapCount = qWords.filter((w) => cWordSet.has(w)).length;
+  const wordRecall = qWords.length ? overlapCount / qWords.length : 0;
+  const wordPrecision = cWords.length ? overlapCount / cWords.length : 0;
+  const wordF1 =
+    wordRecall + wordPrecision > 0
+      ? (2 * wordRecall * wordPrecision) / (wordRecall + wordPrecision)
+      : 0;
+
+  const dice = diceBigramScore(q, c);
+  let score = (wordF1 * 0.55 + dice * 0.45) * 100;
+
+  if (c.startsWith(q) && q.length >= 3) {
+    score = Math.max(score, 76 + Math.min(20, (q.length / c.length) * 20));
+  } else if (c.includes(q) && q.length >= 4) {
+    score = Math.max(score, 72 + Math.min(20, (q.length / c.length) * 20));
+  }
+
+  return Math.round(Math.min(100, Math.max(0, score)));
+}
 
 export function getActiveAiTools(aiConfig?: AiAssistantConfig): AiToolDefinition[] {
   if (aiConfig?.toolsEnabled === false) return [];
