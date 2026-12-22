@@ -259,6 +259,18 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const updateTasks = useCallback((updater: (prev: PotionTask[]) => PotionTask[]) => {
+    setTasks((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem('potion_tasks_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
     try {
       const raw = localStorage.getItem('potion_calendar_v1');
@@ -276,6 +288,18 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
+  }, []);
+
+  const updateCalendarEvents = useCallback((updater: (prev: CalendarEvent[]) => CalendarEvent[]) => {
+    setCalendarEvents((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem('potion_calendar_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const [reminders, setReminders] = useState<PotionReminder[]>(() => {
@@ -297,6 +321,18 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const updateReminders = useCallback((updater: (prev: PotionReminder[]) => PotionReminder[]) => {
+    setReminders((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem('potion_reminders_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   const [trackerItems, setTrackerItems] = useState<MediaTrackerItem[]>(() => {
     try {
       const raw = localStorage.getItem('potion_tracker_v1');
@@ -314,6 +350,18 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
+  }, []);
+
+  const updateTrackerItems = useCallback((updater: (prev: MediaTrackerItem[]) => MediaTrackerItem[]) => {
+    setTrackerItems((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem('potion_tracker_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const [curation, setCuration] = useState<CurationStore>(() => {
@@ -394,6 +442,22 @@ export const App: React.FC = () => {
         // ignore
       }
     }, 350);
+  }, []);
+  const updateCuration = useCallback((updater: (prev: CurationStore) => CurationStore) => {
+    setCuration((prev) => {
+      const next = updater(prev);
+      latestCurationRef.current = next;
+      if (curationSaveTimerRef.current !== null) {
+        window.clearTimeout(curationSaveTimerRef.current);
+        curationSaveTimerRef.current = null;
+      }
+      try {
+        localStorage.setItem('potion_curation_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
   const [maximized, setMaximized] = useState(false);
@@ -2650,7 +2714,7 @@ export const App: React.FC = () => {
                 subtasks: [],
                 createdAt: Date.now(),
               };
-              setTasks((prev) => [newTask, ...prev]);
+              updateTasks((prev) => [newTask, ...prev]);
               return {
                 resultText: JSON.stringify({ ok: true, id, title, dueDate: newTask.dueDate }),
                 record: {
@@ -2684,7 +2748,7 @@ export const App: React.FC = () => {
                 done: false,
                 createdAt: Date.now(),
               };
-              setReminders((prev) => [newRem, ...prev]);
+              updateReminders((prev) => [newRem, ...prev]);
               return {
                 resultText: JSON.stringify({ ok: true, id, title, dueDate, dueTime }),
                 record: {
@@ -2729,7 +2793,7 @@ export const App: React.FC = () => {
                 location: typeof args.location === 'string' ? args.location : undefined,
                 notes: typeof args.notes === 'string' ? args.notes : undefined,
               };
-              setCalendarEvents((prev) => [...prev, newEvt]);
+              updateCalendarEvents((prev) => [...prev, newEvt]);
               const hh = Math.floor(startHour);
               const mm = Math.round((startHour - hh) * 60);
               const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -3122,7 +3186,7 @@ export const App: React.FC = () => {
                   items: [],
                   createdAt: Date.now(),
                 };
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   customFolders: [...(prev.customFolders || []), newFolder],
                 }));
@@ -3144,7 +3208,7 @@ export const App: React.FC = () => {
               const q = title.toLowerCase();
 
               if (folderKey.includes('wish')) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   wishlist:
                     action === 'remove_item'
@@ -3164,7 +3228,7 @@ export const App: React.FC = () => {
                         ],
                 }));
               } else if (folderKey.includes('bucket')) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   bucketList:
                     action === 'remove_item'
@@ -3183,7 +3247,7 @@ export const App: React.FC = () => {
                         ],
                 }));
               } else if (folderKey.includes('goal')) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   goals:
                     action === 'remove_item'
@@ -3204,7 +3268,7 @@ export const App: React.FC = () => {
                 folderKey.includes('song') ||
                 folderKey.includes('music')
               ) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   playlists:
                     action === 'remove_item'
@@ -3222,7 +3286,7 @@ export const App: React.FC = () => {
                         ],
                 }));
               } else if (folderKey.includes('quote')) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   quotes:
                     action === 'remove_item'
@@ -3239,7 +3303,7 @@ export const App: React.FC = () => {
                         ],
                 }));
               } else if (folderKey.includes('place') || folderKey.includes('spot')) {
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   places:
                     action === 'remove_item'
@@ -3265,7 +3329,7 @@ export const App: React.FC = () => {
                 } catch {
                   // ignore
                 }
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   sites:
                     action === 'remove_item'
@@ -3286,7 +3350,7 @@ export const App: React.FC = () => {
                 }));
               } else {
                 // Custom Dashboard folder (match existing or auto-create on add)
-                setCuration((prev) => {
+                updateCuration((prev) => {
                   const list = [...(prev.customFolders || [])];
                   const idx = list.findIndex(
                     (f) => f.spaceId === activeSpace.id && f.label.toLowerCase() === folderRaw.toLowerCase()
@@ -3355,7 +3419,7 @@ export const App: React.FC = () => {
                   : 'radiant') as MoodId;
                 const note = typeof args.note === 'string' ? args.note.trim() : undefined;
                 const key = `${activeSpace.id}::${dateIso}`;
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   moods: { ...prev.moods, [key]: { dateIso, mood, note } },
                 }));
@@ -3387,7 +3451,7 @@ export const App: React.FC = () => {
                   completedDates: [],
                   createdAt: Date.now(),
                 };
-                setCuration((prev) => ({
+                updateCuration((prev) => ({
                   ...prev,
                   habits: [...(prev.habits || []), newHabit],
                 }));
@@ -3405,7 +3469,7 @@ export const App: React.FC = () => {
               }
 
               // check_in_habit
-              setCuration((prev) => {
+              updateCuration((prev) => {
                 const habits = [...(prev.habits || [])];
                 const idx = habits.findIndex(
                   (h) => h.spaceId === activeSpace.id && h.name.toLowerCase().includes(habitName.toLowerCase())
@@ -3461,7 +3525,7 @@ export const App: React.FC = () => {
               const q = title.toLowerCase();
 
               if (action === 'remove') {
-                setTrackerItems((prev) => prev.filter((m) => !m.title.toLowerCase().includes(q)));
+                updateTrackerItems((prev) => prev.filter((m) => !m.title.toLowerCase().includes(q)));
                 return {
                   resultText: JSON.stringify({ ok: true, removed: title }),
                   record: {
@@ -3477,7 +3541,7 @@ export const App: React.FC = () => {
               }
 
               if (action === 'update_status') {
-                setTrackerItems((prev) =>
+                updateTrackerItems((prev) =>
                   prev.map((m) =>
                     m.title.toLowerCase().includes(q)
                       ? { ...m, status, updatedAt: Date.now() }
@@ -3577,7 +3641,7 @@ export const App: React.FC = () => {
                 createdAt: Date.now(),
                 updatedAt: Date.now(),
               };
-              setTrackerItems((prev) => [newItem, ...prev]);
+              updateTrackerItems((prev) => [newItem, ...prev]);
               return {
                 resultText: JSON.stringify({
                   ok: true,
@@ -3668,17 +3732,17 @@ export const App: React.FC = () => {
         }}
         onUndoAction={async (action) => {
           if (action.entityType === 'task') {
-            setTasks((prev) => prev.filter((t) => t.id !== action.entityId));
+            updateTasks((prev) => prev.filter((t) => t.id !== action.entityId));
           } else if (action.entityType === 'reminder') {
-            setReminders((prev) => prev.filter((r) => r.id !== action.entityId));
+            updateReminders((prev) => prev.filter((r) => r.id !== action.entityId));
           } else if (action.entityType === 'event') {
-            setCalendarEvents((prev) => prev.filter((e) => e.id !== action.entityId));
+            updateCalendarEvents((prev) => prev.filter((e) => e.id !== action.entityId));
           } else if (action.entityType === 'note' && action.entityId) {
             await handleDeleteEntry(action.entityId);
           } else if (action.entityType === 'curation' && action.undoSnapshot) {
-            setCuration(action.undoSnapshot as CurationStore);
+            updateCuration(() => action.undoSnapshot as CurationStore);
           } else if (action.entityType === 'watchlist' && Array.isArray(action.undoSnapshot)) {
-            setTrackerItems(action.undoSnapshot as MediaTrackerItem[]);
+            handleChangeTrackerItems(action.undoSnapshot as MediaTrackerItem[]);
           } else if (action.entityType === 'canvas' && typeof action.undoSnapshot === 'string') {
             await api.writeNote(action.entityId, action.undoSnapshot);
             const restored = decodeNoteDocument(action.undoSnapshot);

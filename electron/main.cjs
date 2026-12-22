@@ -79,15 +79,23 @@ function startLocalMetadataServer() {
   });
 }
 
-function readConfigSync() {
+function isVaultAccessible(vaultPath) {
+  if (!vaultPath || typeof vaultPath !== 'string') return false;
   try {
-    if (fs.existsSync(CONFIG_PATH)) {
-      return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    const parsed = path.parse(path.resolve(vaultPath));
+    // Ensure the drive/root itself exists (e.g. unmounted cloud drive H:\ returns false)
+    if (parsed.root && !fs.existsSync(parsed.root)) return false;
+    if (!fs.existsSync(vaultPath)) {
+      fs.mkdirSync(vaultPath, { recursive: true });
     }
+    return fs.existsSync(vaultPath);
   } catch {
-    // ignore corrupted config
+    return false;
   }
-  return {
+}
+
+function readConfigSync() {
+  let cfg = {
     vaultPath: null,
     recentVaults: [],
     onboarded: false,
@@ -99,6 +107,35 @@ function readConfigSync() {
     bookmarks: [],
     windowBounds: { width: 1280, height: 820 },
   };
+  try {
+    if (fs.existsSync(CONFIG_PATH)) {
+      cfg = { ...cfg, ...JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) };
+    }
+  } catch {
+    // ignore corrupted config
+  }
+
+  // If the saved vaultPath is on an unmounted/offline drive (e.g. Google Drive H:\),
+  // automatically fall back to an accessible recent vault or Documents\Potion Vault
+  // so creating notes, canvases, and folders never silently fails.
+  if (cfg.vaultPath && !isVaultAccessible(cfg.vaultPath)) {
+    const fallbackRecent = (cfg.recentVaults || []).find(
+      (p) => p !== cfg.vaultPath && isVaultAccessible(p)
+    );
+    const fallbackDefault = path.join(os.homedir(), 'Documents', 'Potion Vault');
+    const resolved = fallbackRecent || (isVaultAccessible(fallbackDefault) ? fallbackDefault : null);
+    if (resolved) {
+      cfg.vaultPath = resolved;
+      cfg.recentVaults = [resolved, ...(cfg.recentVaults || []).filter((p) => p !== resolved)].slice(0, 6);
+      try {
+        fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
+        fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8');
+      } catch {
+        // ignore write errors
+      }
+    }
+  }
+  return cfg;
 }
 
 function writeConfigSync(patch) {
