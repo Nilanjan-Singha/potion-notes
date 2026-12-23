@@ -524,6 +524,23 @@ img {
   background: var(--bg-white);
 }
 
+.section.grid-light {
+  background-color: var(--bg-paper);
+  background-image:
+    linear-gradient(to right, rgba(32, 32, 32, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(32, 32, 32, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.section.dark-chapter,
+.section.grid-dark {
+  background-color: var(--bg-dark);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
 .section-tinted {
   background: #f9faf8;
   border-top: 1px solid var(--border-subtle);
