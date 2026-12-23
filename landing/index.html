@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Potion — Local-first notes, curation &amp; vault-aware AI</title>
+    <meta
+      name="description"
+      content="No more chaotic notetaking. Potion is a free, local-first desktop workspace for notes, personal curation, visual canvases, and BYOK vault-aware AI with tool calling."
+    />
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- ─── 1. FLOATING PILL NAVBAR (Jam.dev Glass Pill) ─── -->
+    <header class="nav-shell">
+      <nav class="nav-pill" aria-label="Primary">
+        <a class="nav-brand" href="#top">
+          <img src="./assets/potions/sapphire.png" alt="Potion" width="24" height="24" />
+          <span>Potion</span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#workflow">Product</a>
+          <a href="#daily-flow">Dock Mode</a>
+          <a href="#potion-ai">Vault AI</a>
+          <a href="#privacy">Privacy</a>
+          <a href="https://github.com/Nilanjan-Singha/potion-notes" target="_blank" rel="noreferrer">
+            GitHub <span class="arrow">↗</span>
+          </a>
+        </div>
+
+        <div class="nav-actions">
+          <a class="btn btn-outline" href="http://localhost:5179" target="_blank" rel="noreferrer">
+            Web preview
+          </a>
+          <a
+            class="btn btn-lime"
+            href="https://github.com/Nilanjan-Singha/potion-notes/releases"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download free
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- ─── 2. HERO SECTION (Light Graph-Paper Grid + Animated Pill Switcher) ─── -->
+      <section class="hero grid-light">
+        <div class="container hero-inner">
+          <a class="announce-pill" href="#potion-ai">
+            <span class="announce-dot"></span>
+            <span>Introducing Vault-Aware AI, Chat with PDF &amp; Liquid Dock</span>
+            <span class="arrow">↗</span>
+          </a>
+
+          <h1 class="hero-h1">
+            The
+            <span class="hero-word-pill" id="heroWordPill" aria-live="polite">
+              <span class="hero-word-badge" id="heroWordIcon">✦</span>
+              <span class="hero-word-text" id="heroWordText">notes</span>
+            </span>
+            workspace<br />for minds that curate.
+          </h1>
+
+          <p class="lead hero-lead">
+            Plain Markdown notes, visual canvases, personal curation dashboards, and a BYOK AI
+            assistant that reads your vault and takes action—100% local-first on Windows.
+          </p>
+
+          <!-- Jam-style Stacked White CTA Card -->
+          <div class="hero-cta-card">
+            <div class="hero-cta-row">
+              <a
+                class="btn btn-lime btn-lg"
+                href="https://github.com/Nilanjan-Singha/potion-notes/releases"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+                Download for Windows (.exe)
+              </a>
+              <a
+                class="btn btn-outline btn-lg"
+                href="https://github.com/Nilanjan-Singha/potion-notes"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.96 10.96 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                </svg>
+                View on GitHub
+              </a>
+            </div>
+            <div class="hero-meta-strip">
+              <span class="meta-star">★ 100% Free</span>
+              <span class="meta-dot">·</span>
+              <span>Local Markdown Vault</span>
+              <span class="meta-dot">·</span>
+              <span>Zero Subscription</span>
+              <span class="meta-dot">·</span>
+              <span>Portable &amp; Installer</span>
+            </div>
+          </div>
+
+          <!-- Oversized macOS-style Window Frame with Real Dock-Mode Screenshots -->
+          <div class="hero-window-wrap">
+            <div class="window-frame">
+              <div class="window-chrome">
+                <div class="window-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="window-tabs" role="tablist" aria-label="Switch Potion Dock view">
+                  <button type="button" class="window-tab is-active" data-shot="./assets/dock-dashboard.png" data-caption="Curation Dashboard · Liquid Glass Dock Mode">
+                    Dashboard
+                  </button>
+                  <button type="button" class="window-tab" data-shot="./assets/dock-folders.png" data-caption="Personal Pastel Folders · Mood &amp; Habits, Wishlist, Goals">
+                    Curation Folders
+                  </button>
+                  <button type="button" class="window-tab" data-shot="./assets/dock-tasks.png" data-caption="Smart Tasks View · Day / Week / Backlog in Dock Mode">
+                    Tasks
+                  </button>
+                  <button type="button" class="window-tab" data-shot="./assets/dock-calendar.png" data-caption="Time-Blocked Calendar · Event-Linked Notes in Dock Mode">
+                    Calendar
+                  </button>
+                  <button type="button" class="window-tab" data-shot="./assets/dock-ai.png" data-caption="Vault-Aware AI Assistant · Nothing-OS Pixel Drawer + Tool Calling">
+                    Potion AI
+                  </button>
+                </div>
+                <div class="window-badge">DOCK MODE</div>
+              </div>
+              <div class="window-viewport">
+                <img
+                  id="heroShotImg"
+                  src="./assets/dock-dashboard.png"
+                  alt="Potion Curation Dashboard in Liquid Glass Dock Mode"
+                />
+              </div>
+              <div class="window-caption" id="heroShotCaption">
+                Curation Dashboard · Liquid Glass Dock Mode
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 3. GOOEY PASTEL PILL RIBBON + BUILT-FOR BAR (Jam.dev Signature Divider) ─── -->
+      <section class="ribbon-band" aria-label="Potion capabilities">
+        <div class="ribbon-track">
+          <div class="ribbon-group">
+            <span class="pill pill-sky">Markdown Notes</span>
+            <span class="pill pill-lime">Liquid Dock</span>
+            <span class="pill pill-lavender">Vault-Aware AI</span>
+            <span class="pill pill-yellow">Mood Heatmaps</span>
+            <span class="pill pill-aqua">PDF Reader</span>
+            <span class="pill pill-pink">Moodboards</span>
+            <span class="pill pill-lime">AI Tool Calling</span>
+            <span class="pill pill-sky">Kanban Boards</span>
+            <span class="pill pill-lavender">Databases</span>
+            <span class="pill pill-aqua">Backlinks &amp; Graph</span>
+            <span class="pill pill-yellow">Watchlist Tracker</span>
+            <span class="pill pill-pink">Local-First Sync</span>
+          </div>
+          <div class="ribbon-group" aria-hidden="true">
+            <span class="pill pill-sky">Markdown Notes</span>
+            <span class="pill pill-lime">Liquid Dock</span>
+            <span class="pill pill-lavender">Vault-Aware AI</span>
+            <span class="pill pill-yellow">Mood Heatmaps</span>
+            <span class="pill pill-aqua">PDF Reader</span>
+            <span class="pill pill-pink">Moodboards</span>
+            <span class="pill pill-lime">AI Tool Calling</span>
+            <span class="pill pill-sky">Kanban Boards</span>
+            <span class="pill pill-lavender">Databases</span>
+            <span class="pill pill-aqua">Backlinks &amp; Graph</span>
+            <span class="pill pill-yellow">Watchlist Tracker</span>
+            <span class="pill pill-pink">Local-First Sync</span>
+          </div>
+        </div>
+
+        <div class="container stack-strip">
+          <span class="stack-label">WORKS WITH YOUR STACK</span>
+          <div class="stack-logos">
+            <span>OpenAI</span>
+            <span>Claude</span>
+            <span>Gemini</span>
+            <span>OpenRouter</span>
+            <span>Ollama</span>
+            <span>Google Drive</span>
+            <span>OneDrive</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 4. CORE WORKFLOW SHOWCASE (Jam 2-Col Header + Full-Width Card + 2x2 Bento) ─── -->
+      <section class="section" id="workflow">
+        <div class="container">
+          <div class="section-header-split">
+            <h2>Capture the thought.<br />Curate your whole world.</h2>
+            <p class="lead">
+              Most apps force a choice between rigid enterprise docs or messy sticky notes. Potion
+              unifies a Notion-grade block editor, 6 visual canvas types, and a personal curation
+              dashboard in one calm, instant desktop app.
+            </p>
+          </div>
+
+          <!-- Full-Width Featured Card -->
+          <div class="feature-hero-card">
+            <div class="feature-hero-copy">
+              <span class="eyebrow-pill pill-lavender">Personal Curation OS</span>
+              <h3>Your playlists, wishlists, mood heatmaps, and goals—all on one homepage.</h3>
+              <p>
+                Open Potion straight into a serene personal dashboard. Track daily moods with an
+                emoji heatmap, check in habits, browse custom pastel folders, and keep your pinned
+                sites, tasks, reminders, and watchlist a single click away.
+              </p>
+              <div class="mini-pill-row">
+                <span>Emoji Mood Heatmap</span>
+                <span>Custom Pastel Folders</span>
+                <span>Gallery Databases</span>
+                <span>Pinned Websites</span>
+              </div>
+            </div>
+            <div class="feature-hero-media">
+              <img
+                src="./assets/dock-folders.png"
+                alt="Potion Personal Curation Pastel Folders in Dock Mode"
+                loading="lazy"
+              />
+            </div>
+          </div>
+
+          <!-- 2x2 Hairline Bento Grid -->
+          <div class="bento-2x2">
+            <article class="bento-card">
+              <div class="bento-visual visual-canvases">
+                <div class="mini-chip-grid">
+                  <div class="mini-canvas-tile"><span>📝</span><strong>Block Note</strong><em>LaTeX, Mermaid, Code</em></div>
+                  <div class="mini-canvas-tile"><span>🎨</span><strong>Whiteboard</strong><em>Excalidraw infinite</em></div>
+                  <div class="mini-canvas-tile"><span>🗂️</span><strong>Database</strong><em>Table &amp; Gallery</em></div>
+                  <div class="mini-canvas-tile"><span>📋</span><strong>Kanban</strong><em>Drag &amp; drop cards</em></div>
+                  <div class="mini-canvas-tile"><span>🖼️</span><strong>Moodboard</strong><em>Masonry + previews</em></div>
+                  <div class="mini-canvas-tile"><span>📑</span><strong>PDF Reader</strong><em>Highlights &amp; AI chat</em></div>
+                </div>
+              </div>
+              <div class="bento-copy">
+                <h4>Six native canvas types</h4>
+                <p>
+                  Spin up a Markdown note, Excalidraw whiteboard, gallery database, Kanban board,
+                  masonry moodboard, or PDF reader—all saved as portable files in your vault.
+                </p>
+              </div>
+            </article>
+
+            <article class="bento-card">
+              <div class="bento-visual visual-heatmap">
+                <div class="mini-heatmap-card">
+                  <div class="mini-hm-head">
+                    <span>MOOD &amp; HABITS</span>
+                    <span class="hm-pill">14-DAY STREAK</span>
+                  </div>
+                  <div class="mini-hm-grid" aria-hidden="true">
+                    <span class="hm-sq">😄</span><span class="hm-sq">⚡</span><span class="hm-sq">🎯</span><span class="hm-sq">😌</span><span class="hm-sq">😄</span><span class="hm-sq">⚡</span><span class="hm-sq">🎯</span>
+                    <span class="hm-sq is-lvl-3"></span><span class="hm-sq is-lvl-2"></span><span class="hm-sq is-lvl-3"></span><span class="hm-sq is-lvl-3"></span><span class="hm-sq is-lvl-1"></span><span class="hm-sq is-lvl-3"></span><span class="hm-sq is-lvl-3"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="bento-copy">
+                <h4>Emoji mood &amp; square habit heatmaps</h4>
+                <p>
+                  Click any day square to pick a real mood emoji or check in a habit. Every mood
+                  links directly to that day’s Daily Journal note.
+                </p>
+              </div>
+            </article>
+
+            <article class="bento-card">
+              <div class="bento-visual visual-graph">
+                <div class="mini-graph-wrap">
+                  <span class="g-node n1">Q4 Roadmap</span>
+                  <span class="g-node n2 is-accent">Potion v1.0</span>
+                  <span class="g-node n3">Design Inspo</span>
+                  <span class="g-node n4">Reading Notes</span>
+                </div>
+              </div>
+              <div class="bento-copy">
+                <h4>Backlinks &amp; Connections Graph</h4>
+                <p>
+                  Link notes with <code>[[wikilinks]]</code> and explore your entire vault as an
+                  interactive node graph with live hover snapshots.
+                </p>
+              </div>
+            </article>
+
+            <article class="bento-card">
+              <div class="bento-visual visual-watchlist">
+                <div class="mini-wl-row">
+                  <div class="mini-wl-pill pill-sky">TMDB · Movies &amp; TV</div>
+                  <div class="mini-wl-pill pill-lavender">AniList · Anime</div>
+                  <div class="mini-wl-pill pill-lime">RAWG · Games</div>
+                  <div class="mini-wl-pill pill-yellow">Google Books</div>
+                </div>
+              </div>
+              <div class="bento-copy">
+                <h4>Live-synced Watchlist &amp; Media Tracker</h4>
+                <p>
+                  Track movies, anime, books, and games with automatic cover art, ratings, and
+                  progress—or tell Potion AI to add titles with smart match confirmation.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 5. DAILY FLOW / DOCK MODE SHOWCASE (Asymmetric Bento + 2x2 Pastel Badges) ─── -->
+      <section class="section section-tinted" id="daily-flow">
+        <div class="container">
+          <div class="section-header-split">
+            <h2>Switch to Liquid Dock.<br />Stay in effortless flow.</h2>
+            <p class="lead">
+              Prefer a clean, distraction-free canvas? Flip from Classic Sidebar to the floating
+              macOS-inspired Liquid Glass Dock—persisted automatically across every restart.
+            </p>
+          </div>
+
+          <div class="dock-duo-grid">
+            <article class="bento-card is-media-card">
+              <div class="media-shot-wrap">
+                <img src="./assets/dock-tasks.png" alt="Potion Tasks View in Dock Mode" loading="lazy" />
+              </div>
+              <div class="bento-copy">
+                <h4>Tasks that breathe</h4>
+                <p>
+                  Organize by Day, Week, or Backlog with subtasks, color tints, due times, and
+                  inline edits—always one tap away from the bottom Dock.
+                </p>
+              </div>
+            </article>
+
+            <article class="bento-card is-media-card">
+              <div class="media-shot-wrap">
+                <img src="./assets/dock-calendar.png" alt="Potion Calendar View in Dock Mode" loading="lazy" />
+              </div>
+              <div class="bento-copy">
+                <h4>Time-blocked Calendar + Reminders</h4>
+                <p>
+                  Schedule deep focus blocks, spawn linked meeting notes from any event, and edit
+                  reminders inline without leaving your workspace.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <!-- Jam-style 2x2 Borderless Value-Prop Grid with Pastel Icon Badges -->
+          <div class="value-grid-2x2">
+            <div class="value-item">
+              <span class="value-badge pill-lavender">⚡</span>
+              <div>
+                <h5>Instant startup &amp; silky scroll</h5>
+                <p>Lazy-loaded canvases and GPU-accelerated scroll containers keep startup light and scrolling buttery smooth.</p>
+              </div>
+            </div>
+            <div class="value-item">
+              <span class="value-badge pill-sky">🎙️</span>
+              <div>
+                <h5>Built-in voice dictation</h5>
+                <p>Hit the topbar mic to transcribe thoughts live via OS speech or ElevenLabs and save straight to a note.</p>
+              </div>
+            </div>
+            <div class="value-item">
+              <span class="value-badge pill-aqua">⏱️</span>
+              <div>
+                <h5>Nothing-OS Focus Timer</h5>
+                <p>Dot-matrix Pomodoro timer that shrinks into a live mini pill when you switch views so you stay locked in.</p>
+              </div>
+            </div>
+            <div class="value-item">
+              <span class="value-badge pill-lime">☁️</span>
+              <div>
+                <h5>1-click Drive &amp; OneDrive sync</h5>
+                <p>Point your vault at Google Drive or OneDrive desktop folders—with automatic offline fallback if a drive unmounts.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 6. DARK MODE CHAPTER — VAULT-AWARE AI & TOOL CALLING (Jam #0f100e Grid) ─── -->
+      <section class="section dark-chapter grid-dark" id="potion-ai">
+        <div class="container">
+          <div class="dark-eyebrow">POTION AI · VAULT-AWARE AGENT</div>
+          <div class="section-header-split is-dark">
+            <h2>Context for your vault.<br />Action on command.</h2>
+            <p class="lead">
+              Chat with your open note, a 100-page PDF, or your entire local vault. Ask Potion AI
+              to create tasks, reminders, Kanban boards, dashboard folders, or log your mood—with
+              1-click Undo on every action.
+            </p>
+          </div>
+
+          <div class="dark-bento-2col">
+            <article class="dark-card">
+              <div class="dark-shot-frame">
+                <img src="./assets/dock-ai.png" alt="Potion AI Assistant Drawer in Dock Mode" loading="lazy" />
+              </div>
+              <div class="dark-card-copy">
+                <div class="dark-card-head">
+                  <h4>Chat with Note, PDF, or Whole Vault</h4>
+                  <span class="lime-tag">RAG</span>
+                </div>
+                <p>
+                  Switch scopes between <code>THIS PDF</code>, <code>VAULT</code>, or <code>OFF</code>.
+                  Type <code>@</code> to pin extra notes, get clickable page citations
+                  (<code>PDF · p.4</code>), expand into full-screen mode, and keep saved chat history.
+                </p>
+              </div>
+            </article>
+
+            <article class="dark-card">
+              <div class="dark-code-panel">
+                <div class="code-panel-bar">
+                  <span class="led-dot"></span>
+                  <span>TOOL CALLING · AGENT LOOP</span>
+                </div>
+                <pre class="mono-code"><code><span class="c-muted">// "Remind me tomorrow at 5pm, log mood electric,</span>
+<span class="c-muted">//  and add Dune Part Two to my watchlist"</span>
+
+<span class="c-lime">→ create_reminder</span>({ title: <span class="c-sky">"Send pitch deck"</span>, dueTime: <span class="c-sky">"17:00"</span> })
+<span class="c-lime">→ track_mood_and_habit</span>({ action: <span class="c-sky">"log_mood"</span>, mood: <span class="c-sky">"electric"</span> })
+<span class="c-lime">→ manage_watchlist</span>({ title: <span class="c-sky">"Dune: Part Two"</span>, score: <span class="c-yellow">96%</span> })</code></pre>
+                <div class="action-chips-demo">
+                  <div class="demo-chip"><span>✓ <strong>Reminder:</strong> Send pitch deck · 17:00</span><em>UNDO</em></div>
+                  <div class="demo-chip"><span>✓ <strong>Mood:</strong> electric · Today</span><em>UNDO</em></div>
+                  <div class="demo-chip"><span>✓ <strong>Watchlist:</strong> Dune: Part Two · 96%</span><em>UNDO</em></div>
+                </div>
+              </div>
+              <div class="dark-card-copy">
+                <div class="dark-card-head">
+                  <h4>Universal Tool Calling + 1-Click Undo</h4>
+                  <span class="lime-tag">9 TOOLS</span>
+                </div>
+                <p>
+                  Create tasks, calendar events, databases, Kanban boards, custom dashboard folders,
+                  and watchlist entries—with per-capability toggles in Settings and snapshot Undo.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <!-- Full-Width Dark BYOK Terminal Card (Jam CLI Card Motif) -->
+          <article class="dark-card dark-wide-card">
+            <div class="dark-wide-copy">
+              <div class="dark-card-head">
+                <span class="lime-tag">BYOK · ZERO MARKUP</span>
+              </div>
+              <h3>Bring any model. Keep your keys local.</h3>
+              <p>
+                Connect OpenAI, Anthropic Claude, Google Gemini, OpenRouter, or local Ollama in one
+                Settings tab—shared seamlessly between the AI Chat Drawer and the inline block
+                editor AI bar.
+              </p>
+            </div>
+            <div class="dark-terminal">
+              <div class="term-bar"><span></span><span></span><span></span><em>potion-ai-config.json</em></div>
+              <pre class="mono-code"><code>{
+  <span class="c-sky">"provider"</span>: <span class="c-lime">"openrouter"</span>, <span class="c-muted">// openai | claude | gemini | ollama</span>
+  <span class="c-sky">"toolsEnabled"</span>: <span class="c-yellow">true</span>,
+  <span class="c-sky">"icon"</span>: <span class="c-lime">"sapphire"</span>,
+  <span class="c-sky">"storage"</span>: <span class="c-lime">"100% local on device"</span>
+}</code></pre>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ─── 7. PERSONALIZATION & INDIE CRAFT (Jam 2-Card Dark Grid Duo on White) ─── -->
+      <section class="section">
+        <div class="container">
+          <div class="duo-showcase-grid">
+            <article class="navy-grid-card">
+              <div class="potion-shelf" id="potionShelf">
+                <button type="button" class="potion-pick is-active" data-potion="Sapphire">
+                  <img src="./assets/potions/sapphire.png" alt="Sapphire Potion" />
+                  <span>Sapphire</span>
+                </button>
+                <button type="button" class="potion-pick" data-potion="Ruby">
+                  <img src="./assets/potions/ruby.png" alt="Ruby Potion" />
+                  <span>Ruby</span>
+                </button>
+                <button type="button" class="potion-pick" data-potion="Emerald">
+                  <img src="./assets/potions/emerald.png" alt="Emerald Potion" />
+                  <span>Emerald</span>
+                </button>
+                <button type="button" class="potion-pick" data-potion="Magenta">
+                  <img src="./assets/potions/magenta.png" alt="Magenta Potion" />
+                  <span>Magenta</span>
+                </button>
+                <button type="button" class="potion-pick" data-potion="Amethyst">
+                  <img src="./assets/potions/amethyst.png" alt="Amethyst Potion" />
+                  <span>Amethyst</span>
+                </button>
+                <button type="button" class="potion-pick" data-potion="Amber">
+                  <img src="./assets/potions/amber.png" alt="Amber Potion" />
+                  <span>Amber</span>
+                </button>
+              </div>
+              <h3 class="quote-h3">
+                Pick your potion icon, glass depth, accent hue, and 8 handcrafted themes—free, no
+                “Believer” tier required.
+              </h3>
+              <div class="card-attrib">
+                <strong id="selectedPotionLabel">Sapphire</strong> · Obsidian, Sequoia, Catppuccin, Nord &amp; more
+              </div>
+            </article>
+
+            <article class="forest-grid-card">
+              <span class="lime-tag">INDIE · LOCAL-FIRST</span>
+              <h3 class="quote-h3">
+                “Other workspaces charge \$15/month just to unlock whiteboards, AI, and custom app
+                icons. Potion puts all of it on your own disk as plain Markdown—free forever.”
+              </h3>
+              <div class="card-attrib">
+                <strong>nilanjan29</strong> · Kraftware India
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 8. PRIVACY & LOCAL-FIRST SECURITY (Jam Asymmetric Split + 2x2 Crosshair Card) ─── -->
+      <section class="section grid-light" id="privacy">
+        <div class="container privacy-split">
+          <div class="privacy-left">
+            <div class="section-eyebrow">Privacy &amp; Ownership</div>
+            <h2>Your vault belongs to you.</h2>
+            <p class="lead">
+              No proprietary cloud lock-in, no account wall, no tracking pixels. Just clean local
+              files that stay readable decades from now.
+            </p>
+            <div class="lime-pill-group">
+              <span class="lime-badge-pill">Plain .md Files</span>
+              <span class="lime-badge-pill">Zero Telemetry</span>
+              <span class="lime-badge-pill">Offline-First</span>
+            </div>
+          </div>
+
+          <div class="crosshair-card">
+            <div class="crosshair-cell">
+              <h5>Standard Markdown on disk</h5>
+              <p>Every note, Kanban board, database, and moodboard lives as a readable file in your own folder.</p>
+            </div>
+            <div class="crosshair-cell">
+              <h5>Soft-delete Trash &amp; Archive</h5>
+              <p>Hover-delete sends items safely to <code>.potion-trash</code> so nothing is ever lost by accident.</p>
+            </div>
+            <div class="crosshair-cell">
+              <h5>Direct BYOK API calls</h5>
+              <p>Your OpenAI, Claude, Gemini, or Ollama keys stay local and talk directly to your chosen provider.</p>
+            </div>
+            <div class="crosshair-cell">
+              <h5>Auto-updates from GitHub</h5>
+              <p>Check for new releases right from About Potion and download official builds directly from GitHub.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── 9. BOTTOM CTA CARD + PEEKING GOOEY RIBBON ─── -->
+      <section class="cta-section grid-light">
+        <div class="container">
+          <div class="cta-card">
+            <img src="./assets/potions/sapphire.png" alt="" class="cta-potion-img" width="52" height="52" />
+            <h2>No more chaotic notetaking.</h2>
+            <p class="lead">
+              Download Potion for Windows today—portable `.exe` or installer, zero sign-up required.
+            </p>
+            <div class="hero-cta-row">
+              <a
+                class="btn btn-outline btn-lg"
+                href="https://github.com/Nilanjan-Singha/potion-notes"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Star on GitHub ↗
+              </a>
+              <a
+                class="btn btn-lime btn-lg"
+                href="https://github.com/Nilanjan-Singha/potion-notes/releases"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Download Potion for free
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="ribbon-band ribbon-bottom" aria-hidden="true">
+          <div class="ribbon-track">
+            <div class="ribbon-group">
+              <span class="pill pill-lime">Local-First</span>
+              <span class="pill pill-sky">Liquid Glass Dock</span>
+              <span class="pill pill-lavender">Vault AI</span>
+              <span class="pill pill-yellow">Mood &amp; Habits</span>
+              <span class="pill pill-aqua">PDF Chat</span>
+              <span class="pill pill-pink">Curated Folders</span>
+              <span class="pill pill-lime">Free Forever</span>
+              <span class="pill pill-sky">Windows x64</span>
+            </div>
+            <div class="ribbon-group">
+              <span class="pill pill-lime">Local-First</span>
+              <span class="pill pill-sky">Liquid Glass Dock</span>
+              <span class="pill pill-lavender">Vault AI</span>
+              <span class="pill pill-yellow">Mood &amp; Habits</span>
+              <span class="pill pill-aqua">PDF Chat</span>
+              <span class="pill pill-pink">Curated Folders</span>
+              <span class="pill pill-lime">Free Forever</span>
+              <span class="pill pill-sky">Windows x64</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ─── 10. FOOTER ─── -->
+    <footer class="footer grid-light">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="nav-brand" href="#top">
+              <img src="./assets/potions/sapphire.png" alt="Potion" width="26" height="26" />
+              <span>Potion</span>
+            </a>
+            <p>
+              Local-first notes, personal curation &amp; vault-aware AI.<br />
+              Built by <strong>nilanjan29</strong> · <strong>Kraftware India</strong>.
+            </p>
+          </div>
+
+          <div class="footer-cols">
+            <div>
+              <h6>Product</h6>
+              <a href="#workflow">Curation Dashboard</a>
+              <a href="#daily-flow">Liquid Dock Mode</a>
+              <a href="#potion-ai">Vault-Aware AI</a>
+              <a href="#privacy">Local-First Privacy</a>
+            </div>
+            <div>
+              <h6>Canvases</h6>
+              <a href="#workflow">Markdown Notes</a>
+              <a href="#workflow">Kanban &amp; Databases</a>
+              <a href="#workflow">PDF &amp; Article Reader</a>
+              <a href="#workflow">Moodboards &amp; Graph</a>
+            </div>
+            <div>
+              <h6>Connect</h6>
+              <a href="https://github.com/Nilanjan-Singha/potion-notes" target="_blank" rel="noreferrer">GitHub ↗</a>
+              <a href="https://github.com/Nilanjan-Singha/potion-notes/releases" target="_blank" rel="noreferrer">Releases ↗</a>
+              <a href="https://buymeacoffee.com/nilanjan29" target="_blank" rel="noreferrer">Support ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 Potion · Kraftware India</span>
+          <span>potion.app · Plain Markdown, Zero Lock-In</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
