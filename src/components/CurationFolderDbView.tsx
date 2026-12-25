@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BucketListItem,
   CuratedHabit,
@@ -130,6 +130,9 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [query, setQuery] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pasteStatus, setPasteStatus] = useState<string | null>(null);
+  const curationRef = useRef(curation);
+  curationRef.current = curation;
 
   // Unified modal form fields
   const [titleDraft, setTitleDraft] = useState('');
@@ -142,6 +145,97 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [qpKind, setQpKind] = useState<'place' | 'quote'>('place');
 
   const modalImgRef = useRef<HTMLInputElement>(null);
+
+  // Instant Ctrl+V link capture inside the Playlists folder (Spotify, YouTube, or any URL)
+  useEffect(() => {
+    if (folderId !== 'playlists' || addModalOpen) return;
+
+    let clearTimer: number | null = null;
+    const setTransientStatus = (msg: string, ms = 2600) => {
+      setPasteStatus(msg);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      if (ms > 0) {
+        clearTimer = window.setTimeout(() => setPasteStatus(null), ms);
+      }
+    };
+
+    const detectPlatformVibe = (url: string): string => {
+      const lower = url.toLowerCase();
+      if (lower.includes('spotify.com')) return 'Spotify';
+      if (lower.includes('music.youtube.com')) return 'YouTube Music';
+      if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'YouTube';
+      if (lower.includes('soundcloud.com')) return 'SoundCloud';
+      if (lower.includes('music.apple.com')) return 'Apple Music';
+      try {
+        return new URL(url).hostname.replace(/^www\./, '');
+      } catch {
+        return 'Link';
+      }
+    };
+
+    const extractYouTubeThumb = (url: string): string | undefined => {
+      const m = url.match(
+        /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+      );
+      return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : undefined;
+    };
+
+    const onPaste = async (e: ClipboardEvent) => {
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+
+      const rawText = e.clipboardData?.getData('text')?.trim() || '';
+      const urlMatch = rawText.match(/https?:\/\/[^\s"'<>]+/i);
+      if (!urlMatch) return;
+
+      const pastedUrl = urlMatch[0].replace(/[),.;]+$/, '');
+      e.preventDefault();
+
+      const platform = detectPlatformVibe(pastedUrl);
+      setTransientStatus(`Fetching ${platform} link…`, 0);
+
+      let resolvedTitle = '';
+      let resolvedImg: string | undefined = extractYouTubeThumb(pastedUrl);
+      let resolvedVibe = platform;
+
+      try {
+        const meta = await onFetchMetadata(pastedUrl);
+        if (meta.title) resolvedTitle = meta.title.trim();
+        if (meta.image) resolvedImg = meta.image;
+        if (meta.author) resolvedVibe = meta.author;
+        else if (meta.siteName) resolvedVibe = meta.siteName;
+      } catch {
+        // Fallback cleanly to URL + YouTube thumbnail if offline
+      }
+
+      const finalTitle = resolvedTitle || `${platform} Track`;
+      const newItem: CuratedPlaylist = {
+        id: `pl-${Date.now()}`,
+        spaceId: space.id,
+        title: finalTitle,
+        url: pastedUrl,
+        coverUrl: resolvedImg,
+        vibe: resolvedVibe,
+        createdAt: Date.now(),
+      };
+      const latest = curationRef.current;
+      onChangeCuration({ ...latest, playlists: [newItem, ...latest.playlists] });
+      setTransientStatus(`Added "${finalTitle}"`);
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+    };
+  }, [folderId, addModalOpen, space.id, onFetchMetadata, onChangeCuration]);
 
   const today = new Date();
   const todayIso = toLocalIso(today);
@@ -643,6 +737,25 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
               <span>New</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Subtle Paste-to-Add Bar for Playlists */}
+      {folderId === 'playlists' && (
+        <div
+          style={{
+            fontSize: 11.5,
+            color: pasteStatus ? 'var(--accent)' : 'var(--text-muted)',
+            margin: '-4px 0 12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          <span>
+            {pasteStatus ||
+              'Press Ctrl+V anywhere here to instantly add a Spotify, YouTube, or music link'}
+          </span>
         </div>
       )}
 
