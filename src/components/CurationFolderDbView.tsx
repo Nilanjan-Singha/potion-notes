@@ -27,6 +27,7 @@ import {
   TrashIcon,
 } from './Icons';
 import {
+  getAllSubscriptionBrands,
   getPopularSubscriptionBrands,
   resolveFallbackBrandLogo,
   searchBrandLogos,
@@ -202,6 +203,11 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [customFieldsDraft, setCustomFieldsDraft] = useState<Record<string, string | boolean>>({});
   const [brandLogoHits, setBrandLogoHits] = useState<BrandLogoResult[]>(() =>
     getPopularSubscriptionBrands()
+  );
+  const [brandBrowserOpen, setBrandBrowserOpen] = useState(false);
+  const [brandBrowserQuery, setBrandBrowserQuery] = useState('');
+  const [brandBrowserList, setBrandBrowserList] = useState<BrandLogoResult[]>(() =>
+    getAllSubscriptionBrands()
   );
 
   const modalImgRef = useRef<HTMLInputElement>(null);
@@ -2404,6 +2410,23 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      className="potion-ev-cat-pill"
+                      onClick={() => {
+                        setBrandBrowserQuery('');
+                        setBrandBrowserList(getAllSubscriptionBrands());
+                        setBrandBrowserOpen(true);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        borderStyle: 'dashed',
+                      }}
+                    >
+                      <span>More…</span>
+                    </button>
                   </div>
                 </div>
               )}
@@ -2653,6 +2676,119 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
         </div>
       )}
 
+      {/* All Subscription Services & Brand Logos Modal */}
+      {brandBrowserOpen && (
+        <div
+          className="potion-modal-backdrop"
+          style={{ zIndex: 1150 }}
+          onClick={() => setBrandBrowserOpen(false)}
+        >
+          <div
+            className="potion-ev-modal"
+            style={{
+              maxWidth: 620,
+              width: '92vw',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="potion-ev-head"
+              style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)' }}
+            >
+              <SearchIcon size={14} />
+              <input
+                type="text"
+                autoFocus
+                className="potion-ev-title-input"
+                placeholder="Search all services (Netflix, Antigravity, Gemini, Swiggy…)"
+                value={brandBrowserQuery}
+                onChange={(e) => {
+                  const q = e.target.value;
+                  setBrandBrowserQuery(q);
+                  if (!q.trim()) {
+                    setBrandBrowserList(getAllSubscriptionBrands());
+                  } else {
+                    void searchBrandLogos(q).then(setBrandBrowserList);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="potion-icon-btn"
+                onClick={() => setBrandBrowserOpen(false)}
+              >
+                <CloseIcon size={12} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                overflowY: 'auto',
+                padding: 14,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {brandBrowserList.map((b) => {
+                const active = imgDraft === b.logoUrl;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setImgDraft(b.logoUrl);
+                      setTitleDraft(b.name);
+                      if (b.domain) {
+                        setCustomFieldsDraft((prev) => ({
+                          ...prev,
+                          link: `https://${b.domain}`,
+                        }));
+                      }
+                      setBrandBrowserOpen(false);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 9,
+                      padding: '9px 11px',
+                      borderRadius: 10,
+                      border: `1px solid ${active ? 'var(--accent)' : 'var(--border-subtle)'}`,
+                      background: active
+                        ? 'color-mix(in srgb, var(--accent) 12%, var(--bg-surface))'
+                        : 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <img
+                      src={b.logoUrl}
+                      alt=""
+                      style={{ width: 20, height: 20, objectFit: 'contain', flexShrink: 0 }}
+                    />
+                    <span
+                      style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {b.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── CREATE / EDIT HABIT MODAL (Dashboard modal design) ── */}
       {habitModalOpen && (
         <div
@@ -2784,6 +2920,119 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* All Subscription Services & Brand Logos Modal */}
+      {brandBrowserOpen && (
+        <div
+          className="potion-modal-backdrop"
+          style={{ zIndex: 1150 }}
+          onClick={() => setBrandBrowserOpen(false)}
+        >
+          <div
+            className="potion-ev-modal"
+            style={{
+              maxWidth: 620,
+              width: '92vw',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="potion-ev-head"
+              style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)' }}
+            >
+              <SearchIcon size={14} />
+              <input
+                type="text"
+                autoFocus
+                className="potion-ev-title-input"
+                placeholder="Search all services (Netflix, Antigravity, Gemini, Swiggy…)"
+                value={brandBrowserQuery}
+                onChange={(e) => {
+                  const q = e.target.value;
+                  setBrandBrowserQuery(q);
+                  if (!q.trim()) {
+                    setBrandBrowserList(getAllSubscriptionBrands());
+                  } else {
+                    void searchBrandLogos(q).then(setBrandBrowserList);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="potion-icon-btn"
+                onClick={() => setBrandBrowserOpen(false)}
+              >
+                <CloseIcon size={12} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                overflowY: 'auto',
+                padding: 14,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {brandBrowserList.map((b) => {
+                const active = imgDraft === b.logoUrl;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setImgDraft(b.logoUrl);
+                      setTitleDraft(b.name);
+                      if (b.domain) {
+                        setCustomFieldsDraft((prev) => ({
+                          ...prev,
+                          link: `https://${b.domain}`,
+                        }));
+                      }
+                      setBrandBrowserOpen(false);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 9,
+                      padding: '9px 11px',
+                      borderRadius: 10,
+                      border: `1px solid ${active ? 'var(--accent)' : 'var(--border-subtle)'}`,
+                      background: active
+                        ? 'color-mix(in srgb, var(--accent) 12%, var(--bg-surface))'
+                        : 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                      fontSize: 12.5,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <img
+                      src={b.logoUrl}
+                      alt=""
+                      style={{ width: 20, height: 20, objectFit: 'contain', flexShrink: 0 }}
+                    />
+                    <span
+                      style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {b.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

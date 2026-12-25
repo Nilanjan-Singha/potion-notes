@@ -118,7 +118,16 @@ export function iconifySvgUrl(iconId: string, hexColor?: string): string {
 }
 
 export function getPopularSubscriptionBrands(): BrandLogoResult[] {
-  return CURATED_BRANDS.slice(0, 12).map((b) => ({
+  return CURATED_BRANDS.slice(0, 10).map((b) => ({
+    id: `cur_${b.domain}`,
+    name: b.name,
+    domain: b.domain,
+    logoUrl: b.iconify ? iconifySvgUrl(b.iconify, b.hex) : domainFaviconUrl(b.domain),
+  }));
+}
+
+export function getAllSubscriptionBrands(): BrandLogoResult[] {
+  return CURATED_BRANDS.map((b) => ({
     id: `cur_${b.domain}`,
     name: b.name,
     domain: b.domain,
