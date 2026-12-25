@@ -210,6 +210,21 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     getAllSubscriptionBrands()
   );
 
+  const selectSubscriptionBrand = (brand: BrandLogoResult) => {
+    setImgDraft(brand.logoUrl);
+    setTitleDraft(brand.name);
+    const folderCols = (curation.customFolders || []).find((f) => f.id === folderId)?.columns;
+    const urlKey =
+      folderCols?.find((c) => c.type === 'url' || c.id === 'link')?.id ?? 'link';
+    const nextFields: Record<string, string | boolean> = {};
+    if (brand.domain) {
+      nextFields[urlKey] = `https://${brand.domain}`;
+    }
+    setCustomFieldsDraft(nextFields);
+    setModalError('');
+    setBrandBrowserOpen(false);
+  };
+
   const modalImgRef = useRef<HTMLInputElement>(null);
 
   // Instant Ctrl+V link capture inside the Playlists folder (Spotify, YouTube, or any URL)
@@ -2387,18 +2402,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                           key={b.id}
                           type="button"
                           className={`potion-ev-cat-pill${active ? ' is-active' : ''}`}
-                          onClick={() => {
-                            setImgDraft(b.logoUrl);
-                            if (!titleDraft.trim() || b.name.toLowerCase().includes(titleDraft.trim().toLowerCase())) {
-                              setTitleDraft(b.name);
-                            }
-                            if (b.domain && !customFieldsDraft.link) {
-                              setCustomFieldsDraft((prev) => ({
-                                ...prev,
-                                link: `https://${b.domain}`,
-                              }));
-                            }
-                          }}
+                          onClick={() => selectSubscriptionBrand(b)}
                           style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                         >
                           <img
@@ -2739,17 +2743,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                   <button
                     key={b.id}
                     type="button"
-                    onClick={() => {
-                      setImgDraft(b.logoUrl);
-                      setTitleDraft(b.name);
-                      if (b.domain) {
-                        setCustomFieldsDraft((prev) => ({
-                          ...prev,
-                          link: `https://${b.domain}`,
-                        }));
-                      }
-                      setBrandBrowserOpen(false);
-                    }}
+                    onClick={() => selectSubscriptionBrand(b)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
