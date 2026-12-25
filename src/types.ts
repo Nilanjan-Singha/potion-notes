@@ -212,12 +212,21 @@ export interface CurationProfile {
 
 export type PastelFolderTone = 'blush' | 'sage' | 'peach' | 'butter' | 'lavender' | 'sky';
 
+export type FolderColumnType = 'text' | 'number' | 'date' | 'checkbox' | 'url';
+
+export interface FolderTableColumn {
+  id: string;
+  name: string;
+  type: FolderColumnType;
+}
+
 export interface CustomCurationItem {
   id: string;
   text: string;
   url?: string;
   imageUrl?: string;
   done?: boolean;
+  fields?: Record<string, string | boolean>;
   createdAt: number;
 }
 
@@ -228,6 +237,8 @@ export interface CustomCurationFolder {
   tone: PastelFolderTone;
   customColor?: string;
   images?: string[];
+  titleColumnLabel?: string;
+  columns?: FolderTableColumn[];
   items: CustomCurationItem[];
   createdAt: number;
 }
@@ -259,6 +270,11 @@ export interface CuratedHabit {
   createdAt: number;
 }
 
+export interface BuiltinFolderTableExtra {
+  columns: FolderTableColumn[];
+  values: Record<string, Record<string, string | boolean>>; // keyed by item.id -> col.id -> value
+}
+
 export interface CurationStore {
   profile?: Record<string, CurationProfile>; // keyed by spaceId
   galleryCards?: CurationGalleryCard[];
@@ -273,6 +289,7 @@ export interface CurationStore {
   sites?: CuratedSite[];
   customFolders?: CustomCurationFolder[];
   folderOverrides?: Record<string, FolderCustomization>; // keyed by `${spaceId}::${folderId}`
+  folderTableExtras?: Record<string, BuiltinFolderTableExtra>; // keyed by `${spaceId}::${folderId}`
 }
 
 export type MediaCategory = 'movies-tv' | 'books' | 'games' | 'anime';

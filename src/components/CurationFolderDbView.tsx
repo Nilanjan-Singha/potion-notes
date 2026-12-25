@@ -7,6 +7,8 @@ import type {
   CuratedQuote,
   CurationStore,
   CustomCurationFolder,
+  FolderColumnType,
+  FolderTableColumn,
   LinkMetadata,
   MoodId,
   PersonalGoal,
@@ -1825,7 +1827,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
           </div>
         ))}
 
-      {/* ── CUSTOM USER FOLDER GALLERY / TABLE DB ── */}
+      {/* ── CUSTOM USER FOLDER GALLERY / EDITABLE DATABASE TABLE ── */}
       {customFolder &&
         (layout === 'gallery' ? (
           <div className="potion-cdb-gallery">
@@ -1904,77 +1906,255 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="potion-cdb-table-wrap">
-            <table className="potion-cdb-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 34 }} />
-                  <th>Title</th>
-                  <th>Link</th>
-                  <th style={{ width: 42 }} />
-                </tr>
-              </thead>
-              <tbody>
-                {customItems.map((it) => (
-                  <tr key={it.id} className={it.done ? 'is-done' : ''}>
-                    <td>
-                      <button
-                        type="button"
-                        className={`potion-task-circle${it.done ? ' is-checked' : ''}`}
-                        style={{ width: 16, height: 16 }}
-                        onClick={() =>
-                          onChangeCuration({
-                            ...curation,
-                            customFolders: (curation.customFolders || []).map((f) =>
-                              f.id === customFolder.id
-                                ? {
-                                    ...f,
-                                    items: f.items.map((x) =>
-                                      x.id === it.id ? { ...x, done: !x.done } : x
-                                    ),
-                                  }
-                                : f
-                            ),
-                          })
-                        }
-                      >
-                        {it.done ? '✓' : ''}
-                      </button>
-                    </td>
-                    <td className="is-strong">{it.text}</td>
-                    <td>
-                      {it.url ? (
-                        <a href={it.url} target="_blank" rel="noreferrer" className="potion-cdb-link">
-                          Open ↗
-                        </a>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="potion-task-del-btn"
-                        style={{ opacity: 0.7 }}
-                        onClick={() =>
-                          onChangeCuration({
-                            ...curation,
-                            customFolders: (curation.customFolders || []).map((f) =>
-                              f.id === customFolder.id
-                                ? { ...f, items: f.items.filter((x) => x.id !== it.id) }
-                                : f
-                            ),
-                          })
-                        }
-                      >
-                        <TrashIcon size={12} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          (() => {
+            const cols: FolderTableColumn[] = customFolder.columns ?? [
+              { id: 'link', name: 'Link', type: 'url' },
+              { id: 'notes', name: 'Notes', type: 'text' },
+            ];
+            const updateFolder = (
+              fn: (f: CustomCurationFolder) => CustomCurationFolder
+            ) => {
+              onChangeCuration({
+                ...curation,
+                customFolders: (curation.customFolders || []).map((f) =>
+                  f.id === customFolder.id ? fn(f) : f
+                ),
+              });
+            };
+            const addColumn = () => {
+              const newCol: FolderTableColumn = {
+                id: `col_${Date.now()}`,
+                name: `Column ${cols.length + 1}`,
+                type: 'text',
+              };
+              updateFolder((f) => ({ ...f, columns: [...cols, newCol] }));
+            };
+            const updateColumn = (colId: string, patch: Partial<FolderTableColumn>) => {
+              updateFolder((f) => ({
+                ...f,
+                columns: cols.map((c) => (c.id === colId ? { ...c, ...patch } : c)),
+              }));
+            };
+            const removeColumn = (colId: string) => {
+              updateFolder((f) => ({
+                ...f,
+                columns: cols.filter((c) => c.id !== colId),
+              }));
+            };
+            const updateItemCell = (itemId: string, colId: string, val: string | boolean) => {
+              updateFolder((f) => ({
+                ...f,
+                items: f.items.map((x) => {
+                  if (x.id !== itemId) return x;
+                  if (colId === 'link' && typeof val === 'string') {
+                    return { ...x, url: val, fields: { ...(x.fields || {}), [colId]: val } };
+                  }
+                  return { ...x, fields: { ...(x.fields || {}), [colId]: val } };
+                }),
+              }));
+            };
+            const addInlineRow = () => {
+              updateFolder((f) => ({
+                ...f,
+                items: [
+                  ...f.items,
+                  {
+                    id: `ci-${Date.now()}`,
+                    text: 'Untitled',
+                    fields: {},
+                    createdAt: Date.now(),
+                  },
+                ],
+              }));
+            };
+
+            return (
+              <div className="potion-cdb-table-wrap">
+                <table className="potion-cdb-table is-editable">
+                  <thead>
+                    <tr>
+                      <th style={{ width: 34 }} />
+                      <th style={{ minWidth: 180 }}>
+                        <input
+                          type="text"
+                          className="potion-cdb-th-input"
+                          value={customFolder.titleColumnLabel ?? 'Title'}
+                          aria-label="Primary column name"
+                          onChange={(e) =>
+                            updateFolder((f) => ({ ...f, titleColumnLabel: e.target.value }))
+                          }
+                        />
+                      </th>
+                      {cols.map((col) => (
+                        <th key={col.id} style={{ minWidth: col.type === 'checkbox' ? 92 : 145 }}>
+                          <div className="potion-cdb-th-cell">
+                            <input
+                              type="text"
+                              className="potion-cdb-th-input"
+                              value={col.name}
+                              aria-label="Column name"
+                              onChange={(e) => updateColumn(col.id, { name: e.target.value })}
+                            />
+                            <select
+                              className="potion-cdb-th-type"
+                              value={col.type}
+                              title="Column type"
+                              aria-label="Column type"
+                              onChange={(e) =>
+                                updateColumn(col.id, { type: e.target.value as FolderColumnType })
+                              }
+                            >
+                              <option value="text">Text</option>
+                              <option value="number">Num</option>
+                              <option value="date">Date</option>
+                              <option value="url">Link</option>
+                              <option value="checkbox">Check</option>
+                            </select>
+                            <button
+                              type="button"
+                              className="potion-cdb-th-del"
+                              title="Delete column"
+                              aria-label={`Delete ${col.name} column`}
+                              onClick={() => removeColumn(col.id)}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </th>
+                      ))}
+                      <th style={{ width: 92 }}>
+                        <button
+                          type="button"
+                          className="potion-cdb-add-col-btn"
+                          onClick={addColumn}
+                          title="Add column"
+                        >
+                          <PlusIcon size={11} /> Col
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customItems.map((it) => (
+                      <tr key={it.id} className={it.done ? 'is-done' : ''}>
+                        <td>
+                          <button
+                            type="button"
+                            className={`potion-task-circle${it.done ? ' is-checked' : ''}`}
+                            style={{ width: 16, height: 16 }}
+                            onClick={() =>
+                              updateFolder((f) => ({
+                                ...f,
+                                items: f.items.map((x) =>
+                                  x.id === it.id ? { ...x, done: !x.done } : x
+                                ),
+                              }))
+                            }
+                          >
+                            {it.done ? '✓' : ''}
+                          </button>
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            className="potion-cdb-cell-input is-strong"
+                            value={it.text}
+                            placeholder="Untitled…"
+                            onChange={(e) =>
+                              updateFolder((f) => ({
+                                ...f,
+                                items: f.items.map((x) =>
+                                  x.id === it.id ? { ...x, text: e.target.value } : x
+                                ),
+                              }))
+                            }
+                          />
+                        </td>
+                        {cols.map((col) => {
+                          const rawVal =
+                            col.id === 'link'
+                              ? it.fields?.[col.id] ?? it.url ?? ''
+                              : it.fields?.[col.id] ?? '';
+                          if (col.type === 'checkbox') {
+                            const checked = Boolean(rawVal);
+                            return (
+                              <td key={col.id}>
+                                <button
+                                  type="button"
+                                  className={`potion-task-circle${checked ? ' is-checked' : ''}`}
+                                  style={{ width: 16, height: 16 }}
+                                  onClick={() => updateItemCell(it.id, col.id, !checked)}
+                                >
+                                  {checked ? '✓' : ''}
+                                </button>
+                              </td>
+                            );
+                          }
+                          if (col.type === 'url') {
+                            const strVal = String(rawVal || '');
+                            return (
+                              <td key={col.id}>
+                                <div className="potion-cdb-url-cell">
+                                  <input
+                                    type="text"
+                                    className="potion-cdb-cell-input"
+                                    value={strVal}
+                                    placeholder="https://…"
+                                    onChange={(e) => updateItemCell(it.id, col.id, e.target.value)}
+                                  />
+                                  {strVal && /^https?:\/\//i.test(strVal) && (
+                                    <a
+                                      href={strVal}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="potion-cdb-link"
+                                      title="Open link"
+                                    >
+                                      ↗
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          }
+                          return (
+                            <td key={col.id}>
+                              <input
+                                type={col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text'}
+                                className="potion-cdb-cell-input"
+                                value={String(rawVal || '')}
+                                placeholder="—"
+                                onChange={(e) => updateItemCell(it.id, col.id, e.target.value)}
+                              />
+                            </td>
+                          );
+                        })}
+                        <td>
+                          <button
+                            type="button"
+                            className="potion-task-del-btn"
+                            style={{ opacity: 0.7 }}
+                            title="Delete row"
+                            onClick={() =>
+                              updateFolder((f) => ({
+                                ...f,
+                                items: f.items.filter((x) => x.id !== it.id),
+                              }))
+                            }
+                          >
+                            <TrashIcon size={12} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <button type="button" className="potion-cdb-add-row-btn" onClick={addInlineRow}>
+                  <PlusIcon size={12} /> New row
+                </button>
+              </div>
+            );
+          })()
         ))}
 
       {/* Clean Add Item Modal (keeps the Gallery DB page 100% clutter-free!) */}
