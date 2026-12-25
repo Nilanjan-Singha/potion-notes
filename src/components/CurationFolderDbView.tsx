@@ -26,6 +26,12 @@ import {
   TableIcon,
   TrashIcon,
 } from './Icons';
+import {
+  getPopularSubscriptionBrands,
+  resolveFallbackBrandLogo,
+  searchBrandLogos,
+  type BrandLogoResult,
+} from '../utils/brandLogoLookup';
 
 export type CurationFolderId =
   | 'mood'
@@ -194,6 +200,9 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [catDraft, setCatDraft] = useState<BucketListItem['category']>('Travel');
   const [qpKind, setQpKind] = useState<'place' | 'quote'>('place');
   const [customFieldsDraft, setCustomFieldsDraft] = useState<Record<string, string | boolean>>({});
+  const [brandLogoHits, setBrandLogoHits] = useState<BrandLogoResult[]>(() =>
+    getPopularSubscriptionBrands()
+  );
 
   const modalImgRef = useRef<HTMLInputElement>(null);
 
@@ -566,10 +575,11 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     const rawUrl = customFolder ? customUrlVal : urlDraft.trim();
     if (!rawTitle && !rawUrl) return;
 
+    const isSubFolder = Boolean(customFolder && /sub/i.test(customFolder.label));
     const isMusicFolder =
       folderId === 'playlists' || /play|music|song|audio|vinyl/i.test(folderLabel);
 
-    if (!isMusicFolder && rawUrl && isMusicOrPlaylistUrl(rawUrl)) {
+    if (!isMusicFolder && !isSubFolder && rawUrl && isMusicOrPlaylistUrl(rawUrl)) {
       setModalError('Song & playlist links belong in the Playlists folder.');
       return;
     }
@@ -671,6 +681,9 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
         onChangeCuration({ ...curation, places: [item, ...(curation.places || [])] });
       }
     } else if (customFolder) {
+      const finalLogo =
+        resolvedImg ||
+        (isSubFolder ? resolveFallbackBrandLogo(finalTitle, rawUrl) : undefined);
       onChangeCuration({
         ...curation,
         customFolders: (curation.customFolders || []).map((f) =>
@@ -682,7 +695,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                     id: `ci-${Date.now()}`,
                     text: finalTitle,
                     url: rawUrl || undefined,
-                    imageUrl: resolvedImg,
+                    imageUrl: finalLogo,
                     done: false,
                     fields: { ...customFieldsDraft },
                     createdAt: Date.now(),
@@ -1912,7 +1925,27 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
               <div key={it.id} className={`potion-db-gcard${it.done ? ' is-done' : ''}`}>
                 <div className="potion-db-gcard-cover">
                   {it.imageUrl ? (
-                    <img src={it.imageUrl} alt={it.text} />
+                    /sub/i.test(customFolder.label) ? (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'var(--bg-surface)',
+                          padding: 18,
+                        }}
+                      >
+                        <img
+                          src={it.imageUrl}
+                          alt={it.text}
+                          style={{ width: 56, height: 56, objectFit: 'contain' }}
+                        />
+                      </div>
+                    ) : (
+                      <img src={it.imageUrl} alt={it.text} />
+                    )
                   ) : (
                     <div className="potion-db-gcard-placeholder">
                       <ImageIcon size={22} />
@@ -2240,7 +2273,21 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
           <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
             <form onSubmit={(e) => void handleSaveNewItem(e)} className="potion-ev-form">
               <div className="potion-ev-head">
-                <span className="potion-ev-dot" style={{ background: folderColor }} />
+                {customFolder && /sub/i.test(customFolder.label) && imgDraft ? (
+                  <img
+                    src={imgDraft}
+                    alt=""
+                    style={{
+                      width: 22,
+                      height: 22,
+                      objectFit: 'contain',
+                      borderRadius: 5,
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <span className="potion-ev-dot" style={{ background: folderColor }} />
+                )}
                 <input
                   type="text"
                   autoFocus
@@ -2253,7 +2300,13 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                       : `New ${folderLabel.toLowerCase()} item…`
                   }
                   value={titleDraft}
-                  onChange={(e) => setTitleDraft(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setTitleDraft(nextVal);
+                    if (customFolder && /sub/i.test(customFolder.label)) {
+                      void searchBrandLogos(nextVal).then(setBrandLogoHits);
+                    }
+                  }}
                 />
                 <button
                   type="button"
@@ -2306,6 +2359,53 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                     </span>
                   )}
                 </label>
+              )}
+
+              {/* Hybrid Brand Logo Picker for Subscriptions (Iconify + 128px Domain Fallback) */}
+              {customFolder && /sub/i.test(customFolder.label) && (
+                <div className="potion-ev-section">
+                  <span className="potion-ev-label">Select service logo</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 6,
+                      maxHeight: 112,
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {brandLogoHits.map((b) => {
+                      const active = imgDraft === b.logoUrl;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          className={`potion-ev-cat-pill${active ? ' is-active' : ''}`}
+                          onClick={() => {
+                            setImgDraft(b.logoUrl);
+                            if (!titleDraft.trim() || b.name.toLowerCase().includes(titleDraft.trim().toLowerCase())) {
+                              setTitleDraft(b.name);
+                            }
+                            if (b.domain && !customFieldsDraft.link) {
+                              setCustomFieldsDraft((prev) => ({
+                                ...prev,
+                                link: `https://${b.domain}`,
+                              }));
+                            }
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                        >
+                          <img
+                            src={b.logoUrl}
+                            alt=""
+                            style={{ width: 15, height: 15, objectFit: 'contain', flexShrink: 0 }}
+                          />
+                          <span>{b.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
 
               {/* Dynamic Fields Driven by Custom Folder / Tracker Columns */}
@@ -2499,7 +2599,8 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                 </label>
               )}
 
-              {!(folderId === 'quotes-places' && qpKind === 'quote') && (
+              {!(folderId === 'quotes-places' && qpKind === 'quote') &&
+                !(customFolder && /sub/i.test(customFolder.label)) && (
                 <label className="potion-ev-field">
                   <span className="potion-ev-label">Cover image (optional)</span>
                   <div style={{ display: 'flex', gap: 7 }}>
