@@ -255,6 +255,49 @@ async function fetchRedditMeta(urlObj) {
   return null;
 }
 
+async function fetchSpotifyMeta(urlObj) {
+  const fullUrl = urlObj.toString();
+  try {
+    const res = await fetchWithTimeout(
+      `https://open.spotify.com/oembed?url=${encodeURIComponent(fullUrl)}`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      let author = '';
+      if (data.iframe_url) {
+        try {
+          const embedRes = await fetchWithTimeout(data.iframe_url, {}, 3500);
+          if (embedRes.ok) {
+            const html = await embedRes.text();
+            const artistMatch = html.match(/"artists":\s*\[(.*?)\]/);
+            if (artistMatch) {
+              const names = [...artistMatch[1].matchAll(/"name"\s*:\s*"([^"]+)"/g)]
+                .map((m) => decodeEntities(m[1]))
+                .filter(Boolean);
+              if (names.length > 0) author = names.slice(0, 3).join(', ');
+            }
+          }
+        } catch {
+          // ignore embed artist lookup failure
+        }
+      }
+      return {
+        url: fullUrl,
+        platform: 'web',
+        title: data.title || 'Spotify',
+        description: author ? `${author} · Spotify` : 'Spotify',
+        author,
+        image: data.thumbnail_url || '',
+        favicon: 'https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png',
+        siteName: 'Spotify',
+      };
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
 export async function fetchLinkMetadata(rawUrl) {
   let urlObj;
   try {
@@ -267,8 +310,13 @@ export async function fetchLinkMetadata(rawUrl) {
   }
 
   const platform = detectPlatform(urlObj);
+  const hostLower = urlObj.hostname.replace(/^www\./, '').toLowerCase();
 
   // Platform-specific rich extractors first
+  if (hostLower === 'open.spotify.com' || hostLower === 'play.spotify.com' || hostLower === 'spotify.link') {
+    const sp = await fetchSpotifyMeta(urlObj);
+    if (sp) return sp;
+  }
   if (platform === 'youtube') {
     const yt = await fetchYouTubeMeta(urlObj);
     if (yt) return yt;
