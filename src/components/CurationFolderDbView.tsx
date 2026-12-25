@@ -116,6 +116,53 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+function isMusicOrPlaylistUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const u = new URL(trimmed);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    const path = u.pathname.toLowerCase();
+    if (
+      host === 'open.spotify.com' ||
+      host === 'play.spotify.com' ||
+      host === 'spotify.link' ||
+      host === 'music.youtube.com' ||
+      host === 'soundcloud.com' ||
+      host === 'on.soundcloud.com' ||
+      host === 'music.apple.com' ||
+      host === 'tidal.com' ||
+      host === 'listen.tidal.com' ||
+      host === 'deezer.com' ||
+      host.endsWith('.bandcamp.com') ||
+      host === 'bandcamp.com' ||
+      host.startsWith('music.amazon.')
+    ) {
+      return true;
+    }
+    if (
+      (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') &&
+      (path.includes('/playlist') || u.searchParams.has('list'))
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedInPlaylistsUrl(rawUrl: string): boolean {
+  if (isMusicOrPlaylistUrl(rawUrl)) return true;
+  try {
+    const u = new URL(rawUrl.trim());
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    return host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be';
+  } catch {
+    return false;
+  }
+}
+
 export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   space,
   folderId,
@@ -131,6 +178,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [layout, setLayout] = useState<'gallery' | 'table'>('gallery');
   const [query, setQuery] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [modalError, setModalError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pasteStatus, setPasteStatus] = useState<string | null>(null);
   const curationRef = useRef(curation);
@@ -198,6 +246,10 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
       if (!urlMatch) return;
 
       const pastedUrl = urlMatch[0].replace(/[),.;]+$/, '');
+      if (!isAllowedInPlaylistsUrl(pastedUrl)) {
+        setTransientStatus('Only Spotify, YouTube, SoundCloud, or music links can be pasted here.');
+        return;
+      }
       e.preventDefault();
 
       const platform = detectPlatformVibe(pastedUrl);
@@ -494,6 +546,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     setPriceDraft('');
     setPriorityDraft('want');
     setCatDraft('Travel');
+    setModalError('');
     setAddModalOpen(true);
   };
 
@@ -502,6 +555,19 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     const rawTitle = titleDraft.trim();
     const rawUrl = urlDraft.trim();
     if (!rawTitle && !rawUrl) return;
+
+    const isMusicFolder =
+      folderId === 'playlists' || /play|music|song|audio|vinyl/i.test(folderLabel);
+
+    if (!isMusicFolder && rawUrl && isMusicOrPlaylistUrl(rawUrl)) {
+      setModalError('Song & playlist links belong in the Playlists folder.');
+      return;
+    }
+    if (folderId === 'playlists' && rawUrl && !isAllowedInPlaylistsUrl(rawUrl)) {
+      setModalError('Please enter a Spotify, YouTube, SoundCloud, Apple Music, or music link.');
+      return;
+    }
+    setModalError('');
 
     setBusy(true);
     let resolvedTitle = rawTitle;
@@ -2212,8 +2278,16 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                     className="potion-ev-input"
                     placeholder="https://..."
                     value={urlDraft}
-                    onChange={(e) => setUrlDraft(e.target.value)}
+                    onChange={(e) => {
+                      setUrlDraft(e.target.value);
+                      if (modalError) setModalError('');
+                    }}
                   />
+                  {modalError && (
+                    <span style={{ fontSize: 11.5, color: 'var(--danger)', marginTop: 4 }}>
+                      {modalError}
+                    </span>
+                  )}
                 </label>
               )}
 
