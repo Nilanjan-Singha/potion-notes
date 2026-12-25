@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { TuckedFolderCollage } from './FolderTuckArt';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BucketListItem,
   CuratedPlace,
@@ -262,188 +263,6 @@ const DashboardClock: React.FC = React.memo(() => {
     </div>
   );
 });
-
-const TuckedFolderCollage: React.FC<{
-  id: CurationFolderId;
-  images?: string[];
-  accentColor: string;
-}> = ({ id, images = [], accentColor }) => {
-  const validImgs = images.filter(Boolean).slice(0, 3);
-
-  // If user uploaded custom collage images for ANY folder, render them cleanly as tucked polaroids!
-  if (validImgs.length > 0 && id !== 'playlists' && id !== 'wishlist') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        {validImgs[1] && (
-          <div className="potion-tuck-piece p-left is-polaroid">
-            <img src={validImgs[1]} alt="" />
-          </div>
-        )}
-        <div className="potion-tuck-piece p-center is-polaroid">
-          <img src={validImgs[0]} alt="" />
-        </div>
-        {validImgs[2] && (
-          <div className="potion-tuck-piece p-right is-polaroid">
-            <img src={validImgs[2]} alt="" />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (id === 'playlists') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        <div className="potion-tuck-piece p-left is-vinyl">
-          <div className="potion-tuck-vinyl-disc">
-            <span className="potion-tuck-vinyl-core" style={{ background: accentColor }} />
-          </div>
-        </div>
-        <div className="potion-tuck-piece p-center is-polaroid">
-          {validImgs[0] ? (
-            <img src={validImgs[0]} alt="" />
-          ) : (
-            <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fda4af,#fb7185)' }}>
-              <HeadphonesIcon size={18} />
-            </div>
-          )}
-        </div>
-        <div className="potion-tuck-piece p-right is-ticket">
-          {validImgs[1] ? (
-            <img src={validImgs[1]} alt="" />
-          ) : (
-            <div className="potion-tuck-lines">
-              <span style={{ width: '72%' }} />
-              <span style={{ width: '54%' }} />
-              <span style={{ width: '82%' }} />
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (id === 'wishlist') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        <div className="potion-tuck-piece p-left is-polaroid">
-          {validImgs[0] ? (
-            <img src={validImgs[0]} alt="" />
-          ) : (
-            <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#93c5fd,#60a5fa)' }}>
-              â˜…
-            </div>
-          )}
-        </div>
-        <div className="potion-tuck-piece p-center is-polaroid">
-          {validImgs[1] ? (
-            <img src={validImgs[1]} alt="" />
-          ) : (
-            <div className="potion-tuck-tag-card">
-              <span className="potion-tuck-tag-hole" />
-              <span className="potion-tuck-tag-txt">WISH</span>
-            </div>
-          )}
-        </div>
-        <div className="potion-tuck-piece p-right is-ticket">
-          {validImgs[2] ? (
-            <img src={validImgs[2]} alt="" />
-          ) : (
-            <div className="potion-tuck-lines">
-              <span style={{ width: '68%' }} />
-              <span style={{ width: '48%' }} />
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (id === 'mood') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        <div className="potion-tuck-piece p-left is-swatch">
-          <span style={{ background: '#f59e0b' }} />
-          <span style={{ background: '#10b981' }} />
-          <span style={{ background: '#a855f7' }} />
-        </div>
-        <div className="potion-tuck-piece p-center is-polaroid">
-          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fbcfe8,#f472b6)' }}>
-            â˜¾
-          </div>
-        </div>
-        <div className="potion-tuck-piece p-right is-ticket">
-          <div className="potion-tuck-lines">
-            <span style={{ width: '76%' }} />
-            <span style={{ width: '58%' }} />
-            <span style={{ width: '64%' }} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (id === 'bucket') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        <div className="potion-tuck-piece p-left is-ticket">
-          <div className="potion-tuck-stamp">âœˆ</div>
-        </div>
-        <div className="potion-tuck-piece p-center is-polaroid">
-          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#a7f3d0,#34d399)' }}>
-            âœ¦
-          </div>
-        </div>
-        <div className="potion-tuck-piece p-right is-ticket">
-          <div className="potion-tuck-lines">
-            <span style={{ width: '80%' }} />
-            <span style={{ width: '55%' }} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (id === 'goals') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        <div className="potion-tuck-piece p-left is-ticket">
-          <div className="potion-tuck-lines">
-            <span style={{ width: '70%' }} />
-            <span style={{ width: '85%' }} />
-          </div>
-        </div>
-        <div className="potion-tuck-piece p-center is-polaroid">
-          <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#e9d5ff,#c084fc)' }}>
-            â—Ž
-          </div>
-        </div>
-        <div className="potion-tuck-piece p-right is-ticket">
-          <div className="potion-tuck-stamp">âœ“</div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="potion-tuck-items" aria-hidden="true">
-      <div className="potion-tuck-piece p-left is-ticket">
-        <div className="potion-tuck-stamp">â€œ â€</div>
-      </div>
-      <div className="potion-tuck-piece p-center is-polaroid">
-        <div className="potion-tuck-mini-art" style={{ background: 'linear-gradient(135deg,#fde68a,#f59e0b)' }}>
-          âŒ–
-        </div>
-      </div>
-      <div className="potion-tuck-piece p-right is-ticket">
-        <div className="potion-tuck-lines">
-          <span style={{ width: '74%' }} />
-          <span style={{ width: '50%' }} />
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const CurationView: React.FC<CurationViewProps> = React.memo(({
   space,
@@ -1526,6 +1345,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                           <div className="potion-tuck-back" />
                           <TuckedFolderCollage
                             id={folder.id}
+                            label={folder.label}
                             images={folder.images}
                             accentColor={folder.color}
                           />
