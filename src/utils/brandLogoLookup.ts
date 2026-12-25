@@ -1,7 +1,7 @@
 /**
  * Hybrid Brand Logo Lookup for Subscriptions & Services.
- * 1. Instant curated matches (Iconify full-color `logos:` / `simple-icons:` + canonical domain)
- * 2. Live Iconify public search API (`logos,simple-icons`) for 3,000+ brands (zero API key)
+ * 1. Instant curated matches with real full-color brand logos (`logos:` or official brand hex)
+ * 2. Live Iconify (`logos:` full-color) + Simple Icons CDN (`cdn.simpleicons.org/<slug>` in official brand color!)
  * 3. High-res 128px domain favicon fallback for 100% coverage (including regional services)
  */
 
@@ -12,51 +12,51 @@ export interface BrandLogoResult {
   domain?: string;
 }
 
-const CURATED_BRANDS: Array<{ name: string; domain: string; iconify?: string }> = [
+const CURATED_BRANDS: Array<{ name: string; domain: string; iconify?: string; hex?: string }> = [
   { name: 'Netflix', domain: 'netflix.com', iconify: 'logos:netflix-icon' },
   { name: 'Spotify', domain: 'spotify.com', iconify: 'logos:spotify-icon' },
   { name: 'YouTube Premium', domain: 'youtube.com', iconify: 'logos:youtube-icon' },
-  { name: 'Amazon Prime', domain: 'primevideo.com', iconify: 'simple-icons:amazonprime' },
+  { name: 'Amazon Prime', domain: 'primevideo.com', iconify: 'simple-icons:amazonprime', hex: '00A8E1' },
   { name: 'JioHotstar / Disney+', domain: 'hotstar.com' },
-  { name: 'Apple Music', domain: 'music.apple.com', iconify: 'simple-icons:applemusic' },
-  { name: 'Apple TV+', domain: 'tv.apple.com', iconify: 'simple-icons:appletv' },
-  { name: 'iCloud+', domain: 'icloud.com', iconify: 'simple-icons:icloud' },
-  { name: 'ChatGPT', domain: 'chatgpt.com', iconify: 'simple-icons:openai' },
-  { name: 'Claude', domain: 'claude.ai', iconify: 'simple-icons:anthropic' },
-  { name: 'Google Gemini', domain: 'gemini.google.com', iconify: 'simple-icons:googlegemini' },
-  { name: 'Perplexity', domain: 'perplexity.ai', iconify: 'simple-icons:perplexity' },
+  { name: 'Apple Music', domain: 'music.apple.com', iconify: 'simple-icons:applemusic', hex: 'FA243C' },
+  { name: 'Apple TV+', domain: 'tv.apple.com', iconify: 'simple-icons:appletv', hex: 'E2E8F0' },
+  { name: 'iCloud+', domain: 'icloud.com', iconify: 'simple-icons:icloud', hex: '3693F3' },
+  { name: 'ChatGPT', domain: 'chatgpt.com', iconify: 'simple-icons:openai', hex: '10A37F' },
+  { name: 'Claude', domain: 'claude.ai', iconify: 'simple-icons:anthropic', hex: 'D97757' },
+  { name: 'Google Gemini', domain: 'gemini.google.com', iconify: 'simple-icons:googlegemini', hex: '8E75B2' },
+  { name: 'Perplexity', domain: 'perplexity.ai', iconify: 'simple-icons:perplexity', hex: '20B2AA' },
   { name: 'Cursor', domain: 'cursor.com' },
-  { name: 'GitHub Copilot', domain: 'github.com', iconify: 'logos:github-icon' },
+  { name: 'GitHub Copilot', domain: 'github.com', iconify: 'simple-icons:githubcopilot', hex: '60A5FA' },
   { name: 'Notion', domain: 'notion.so', iconify: 'logos:notion-icon' },
   { name: 'Figma', domain: 'figma.com', iconify: 'logos:figma' },
-  { name: 'Canva', domain: 'canva.com', iconify: 'simple-icons:canva' },
+  { name: 'Canva', domain: 'canva.com', iconify: 'simple-icons:canva', hex: '00C4CC' },
   { name: 'Adobe Creative Cloud', domain: 'adobe.com' },
   { name: 'Linear', domain: 'linear.app', iconify: 'logos:linear-icon' },
-  { name: 'Raycast', domain: 'raycast.com', iconify: 'simple-icons:raycast' },
+  { name: 'Raycast', domain: 'raycast.com', iconify: 'simple-icons:raycast', hex: 'FF6363' },
   { name: 'Obsidian', domain: 'obsidian.md', iconify: 'logos:obsidian-icon' },
   { name: 'Google One', domain: 'one.google.com', iconify: 'logos:google-icon' },
   { name: 'Microsoft 365', domain: 'microsoft.com', iconify: 'logos:microsoft-icon' },
   { name: 'Dropbox', domain: 'dropbox.com', iconify: 'logos:dropbox' },
-  { name: '1Password', domain: '1password.com', iconify: 'simple-icons:1password' },
-  { name: 'Proton', domain: 'proton.me', iconify: 'simple-icons:proton' },
-  { name: 'Crunchyroll', domain: 'crunchyroll.com', iconify: 'simple-icons:crunchyroll' },
+  { name: '1Password', domain: '1password.com', iconify: 'simple-icons:1password', hex: '0094F5' },
+  { name: 'Proton', domain: 'proton.me', iconify: 'simple-icons:proton', hex: '6D4AFF' },
+  { name: 'Crunchyroll', domain: 'crunchyroll.com', iconify: 'simple-icons:crunchyroll', hex: 'F47521' },
   { name: 'Max (HBO)', domain: 'max.com' },
-  { name: 'Xbox Game Pass', domain: 'xbox.com', iconify: 'simple-icons:xbox' },
-  { name: 'PlayStation Plus', domain: 'playstation.com', iconify: 'simple-icons:playstation' },
+  { name: 'Xbox Game Pass', domain: 'xbox.com', iconify: 'simple-icons:xbox', hex: '107C10' },
+  { name: 'PlayStation Plus', domain: 'playstation.com', iconify: 'simple-icons:playstation', hex: '0070D1' },
   { name: 'Discord Nitro', domain: 'discord.com', iconify: 'logos:discord-icon' },
-  { name: 'Vercel', domain: 'vercel.com', iconify: 'logos:vercel-icon' },
+  { name: 'Vercel', domain: 'vercel.com', iconify: 'simple-icons:vercel', hex: 'E2E8F0' },
   { name: 'Supabase', domain: 'supabase.com', iconify: 'logos:supabase-icon' },
   { name: 'Cloudflare', domain: 'cloudflare.com', iconify: 'logos:cloudflare-icon' },
-  { name: 'SoundCloud', domain: 'soundcloud.com', iconify: 'simple-icons:soundcloud' },
-  { name: 'Audible', domain: 'audible.com', iconify: 'simple-icons:audible' },
-  { name: 'Duolingo', domain: 'duolingo.com', iconify: 'simple-icons:duolingo' },
+  { name: 'SoundCloud', domain: 'soundcloud.com', iconify: 'simple-icons:soundcloud', hex: 'FF5500' },
+  { name: 'Audible', domain: 'audible.com', iconify: 'simple-icons:audible', hex: 'F8991C' },
+  { name: 'Duolingo', domain: 'duolingo.com', iconify: 'simple-icons:duolingo', hex: '58CC02' },
   { name: 'LinkedIn Premium', domain: 'linkedin.com', iconify: 'logos:linkedin-icon' },
-  { name: 'Medium', domain: 'medium.com', iconify: 'simple-icons:medium' },
+  { name: 'Medium', domain: 'medium.com', iconify: 'simple-icons:medium', hex: 'E2E8F0' },
   { name: 'Swiggy One', domain: 'swiggy.com' },
   { name: 'Zomato Gold', domain: 'zomato.com' },
   { name: 'Slack', domain: 'slack.com', iconify: 'logos:slack-icon' },
-  { name: 'Zoom', domain: 'zoom.us', iconify: 'simple-icons:zoom' },
-  { name: 'NordVPN', domain: 'nordvpn.com', iconify: 'simple-icons:nordvpn' },
+  { name: 'Zoom', domain: 'zoom.us', iconify: 'simple-icons:zoom', hex: '0B5CFF' },
+  { name: 'NordVPN', domain: 'nordvpn.com', iconify: 'simple-icons:nordvpn', hex: '4687FF' },
 ];
 
 export function domainFaviconUrl(domainOrUrl: string): string {
@@ -73,11 +73,15 @@ export function domainFaviconUrl(domainOrUrl: string): string {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
 }
 
-export function iconifySvgUrl(iconId: string): string {
+export function iconifySvgUrl(iconId: string, hexColor?: string): string {
   const [prefix, name] = iconId.split(':');
   if (!prefix || !name) return '';
   if (prefix === 'simple-icons') {
-    return `https://api.iconify.design/${prefix}/${name}.svg?color=%2394a3b8`;
+    if (hexColor) {
+      return `https://api.iconify.design/${prefix}/${name}.svg?color=%23${hexColor.replace(/^#/, '')}`;
+    }
+    // cdn.simpleicons.org automatically renders each brand in its official brand color!
+    return `https://cdn.simpleicons.org/${encodeURIComponent(name)}`;
   }
   return `https://api.iconify.design/${prefix}/${name}.svg`;
 }
@@ -87,7 +91,7 @@ export function getPopularSubscriptionBrands(): BrandLogoResult[] {
     id: `cur_${b.domain}`,
     name: b.name,
     domain: b.domain,
-    logoUrl: b.iconify ? iconifySvgUrl(b.iconify) : domainFaviconUrl(b.domain),
+    logoUrl: b.iconify ? iconifySvgUrl(b.iconify, b.hex) : domainFaviconUrl(b.domain),
   }));
 }
 
@@ -102,7 +106,7 @@ export function resolveFallbackBrandLogo(serviceName: string, url?: string): str
     (b) => b.name.toLowerCase().includes(q) || q.includes(b.name.toLowerCase().split(' ')[0])
   );
   if (hit) {
-    return hit.iconify ? iconifySvgUrl(hit.iconify) : domainFaviconUrl(hit.domain);
+    return hit.iconify ? iconifySvgUrl(hit.iconify, hit.hex) : domainFaviconUrl(hit.domain);
   }
   if (q.includes('.')) {
     return domainFaviconUrl(q);
@@ -118,10 +122,10 @@ export async function searchBrandLogos(query: string): Promise<BrandLogoResult[]
   const results: BrandLogoResult[] = [];
   const seen = new Set<string>();
 
-  // 1. Instant curated matches
+  // 1. Instant curated matches with real brand colors
   for (const b of CURATED_BRANDS) {
     if (b.name.toLowerCase().includes(q) || b.domain.toLowerCase().includes(q)) {
-      const logoUrl = b.iconify ? iconifySvgUrl(b.iconify) : domainFaviconUrl(b.domain);
+      const logoUrl = b.iconify ? iconifySvgUrl(b.iconify, b.hex) : domainFaviconUrl(b.domain);
       if (logoUrl && !seen.has(logoUrl)) {
         seen.add(logoUrl);
         results.push({ id: `cur_${b.domain}`, name: b.name, domain: b.domain, logoUrl });
@@ -129,7 +133,7 @@ export async function searchBrandLogos(query: string): Promise<BrandLogoResult[]
     }
   }
 
-  // 2. Live Iconify search (`logos` full-color + `simple-icons`)
+  // 2. Live Iconify search (`logos` full-color + `simple-icons` in official brand colors via cdn.simpleicons.org)
   try {
     const resp = await fetch(
       `https://api.iconify.design/search?query=${encodeURIComponent(q)}&prefixes=logos,simple-icons&limit=8`
@@ -152,7 +156,7 @@ export async function searchBrandLogos(query: string): Promise<BrandLogoResult[]
     // Offline — curated + domain fallback still work cleanly
   }
 
-  // 3. Domain favicon fallback so 100% of services (including regional apps) get a logo
+  // 3. Domain favicon fallback so 100% of services (including regional apps) get a full-color logo
   const cleanDomain = q.includes('.') ? q : `${q.replace(/[^a-z0-9]/g, '')}.com`;
   const favUrl = domainFaviconUrl(cleanDomain);
   if (favUrl && !seen.has(favUrl) && cleanDomain.length >= 5) {
