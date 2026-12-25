@@ -14,6 +14,7 @@ export interface CoverFlowShelfProps<T extends CoverFlowItem> {
   aspectRatio?: 'poster' | 'square' | 'landscape';
   cardWidth?: number;
   showReflection?: boolean;
+  globalKeyboard?: boolean;
   onSelect?: (item: T, index: number) => void;
   onActiveChange?: (item: T, index: number) => void;
   renderFallback?: (item: T) => React.ReactNode;
@@ -39,6 +40,7 @@ export function CoverFlowShelf<T extends CoverFlowItem>({
   aspectRatio = 'poster',
   cardWidth = 212,
   showReflection = true,
+  globalKeyboard = true,
   onSelect,
   onActiveChange,
   renderFallback,
@@ -140,7 +142,42 @@ export function CoverFlowShelf<T extends CoverFlowItem>({
     }, 160);
   };
 
+  // Global ArrowLeft / ArrowRight / Enter navigation without needing to click the shelf first
+  useEffect(() => {
+    if (!globalKeyboard || items.length === 0) return;
+
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('.potion-modal-backdrop')) return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === 'Enter' && activeItem && onSelect) {
+        e.preventDefault();
+        onSelect(activeItem, activeIndex);
+      }
+    };
+
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [globalKeyboard, items.length, step, activeItem, activeIndex, onSelect]);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (globalKeyboard) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       step(-1);

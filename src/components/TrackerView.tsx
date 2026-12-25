@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   MediaApiKeys,
   MediaCategory,
@@ -27,6 +27,7 @@ interface TrackerViewProps {
   space: PotionSpace;
   items: MediaTrackerItem[];
   apiKeys?: MediaApiKeys;
+  defaultView?: 'shelf' | 'grid';
   onChangeItems: (next: MediaTrackerItem[]) => void;
   onSearchMedia: (params: {
     category: MediaCategory;
@@ -83,6 +84,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
   space,
   items,
   apiKeys,
+  defaultView = 'shelf',
   onChangeItems,
   onSearchMedia,
   onOpenApiSettings,
@@ -90,23 +92,14 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
   const [catFilter, setCatFilter] = useState<'all' | MediaCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | MediaStatus>('all');
   const [query, setQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'shelf'>(() => {
-    try {
-      const saved = localStorage.getItem('potion_tracker_view_v1');
-      if (saved === 'grid' || saved === 'shelf') return saved;
-    } catch {
-      // ignore
-    }
-    return 'shelf';
-  });
+  const [viewMode, setViewMode] = useState<'grid' | 'shelf'>(defaultView);
+
+  useEffect(() => {
+    setViewMode(defaultView);
+  }, [defaultView]);
 
   const changeViewMode = (mode: 'grid' | 'shelf') => {
     setViewMode(mode);
-    try {
-      localStorage.setItem('potion_tracker_view_v1', mode);
-    } catch {
-      // ignore
-    }
   };
 
   // Add / Edit Modal state
@@ -428,6 +421,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
               aspectRatio="poster"
               cardWidth={216}
               showReflection
+              globalKeyboard={!modalOpen}
               onSelect={(shelfItem) => openEditModal(shelfItem.raw)}
               renderFallback={(shelfItem) => (
                 <div className="potion-poster-fallback">

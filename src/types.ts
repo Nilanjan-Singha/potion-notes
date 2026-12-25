@@ -506,6 +506,7 @@ export interface PotionConfig {
   measure: PotionMeasure;
   glassIntensity: GlassIntensity;
   layoutMode?: PotionLayoutMode;
+  trackerDefaultView?: 'shelf' | 'grid';
   accentColor?: string;
   voiceProvider?: 'browser' | 'elevenlabs';
   voiceLanguage?: string;

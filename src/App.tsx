@@ -1897,6 +1897,7 @@ export const App: React.FC = () => {
             space={activeSpace}
             items={trackerItems}
             apiKeys={config.apiKeys}
+            defaultView={config.trackerDefaultView || 'shelf'}
             onChangeItems={handleChangeTrackerItems}
             onSearchMedia={(params) => api.searchMedia(params)}
             onOpenApiSettings={() => setShowSettings(true)}

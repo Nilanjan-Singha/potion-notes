@@ -476,6 +476,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
 
                 <div className="potion-setting-row">
+                  <div className="potion-setting-name">Tracker default view</div>
+                  <div className="potion-setting-end">
+                    <div className="potion-segmented">
+                      <button
+                        type="button"
+                        className={(config.trackerDefaultView || 'shelf') === 'shelf' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ trackerDefaultView: 'shelf' })}
+                      >
+                        Shelf
+                      </button>
+                      <button
+                        type="button"
+                        className={config.trackerDefaultView === 'grid' ? 'is-active' : ''}
+                        onClick={() => onUpdate({ trackerDefaultView: 'grid' })}
+                      >
+                        Grid
+                      </button>
+                    </div>
+                    <InfoTip text="Default layout when opening Media Tracker (3D Cover Flow Shelf or Poster Grid)" />
+                  </div>
+                </div>
+
+                <div className="potion-setting-row">
                   <div className="potion-setting-name">Color theme</div>
                   <select
                     className="potion-modal-select"
