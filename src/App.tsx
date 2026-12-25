@@ -614,18 +614,22 @@ export const App: React.FC = () => {
     async (filePath: string) => {
       const existing = tabs.find((t) => t.path === filePath);
       if (existing) {
-        setSplitTabPath(filePath);
-        setSplitOpen(true);
-        if (activeView !== 'editor') setActiveView('editor');
+        startTransition(() => {
+          setSplitTabPath(filePath);
+          setSplitOpen(true);
+          if (activeView !== 'editor') setActiveView('editor');
+        });
         return;
       }
       try {
         const res = await api.readNote(filePath);
         const newTab = makeTabFromRead(filePath, config.vaultPath, res);
-        setTabs((prev) => [...prev, newTab]);
-        setSplitTabPath(filePath);
-        setSplitOpen(true);
-        if (activeView !== 'editor') setActiveView('editor');
+        startTransition(() => {
+          setTabs((prev) => [...prev, newTab]);
+          setSplitTabPath(filePath);
+          setSplitOpen(true);
+          if (activeView !== 'editor') setActiveView('editor');
+        });
       } catch {
         void refreshTree();
       }
@@ -637,22 +641,61 @@ export const App: React.FC = () => {
     async (filePath: string) => {
       const existing = tabs.find((t) => t.path === filePath);
       if (existing) {
-        setActiveTabPath(filePath);
-        setActiveView('editor');
+        startTransition(() => {
+          setActiveTabPath(filePath);
+          setActiveView('editor');
+        });
         return;
       }
       try {
         const res = await api.readNote(filePath);
         const newTab = makeTabFromRead(filePath, config.vaultPath, res);
-        setTabs((prev) => [...prev, newTab]);
-        setActiveTabPath(filePath);
-        setActiveView('editor');
+        startTransition(() => {
+          setTabs((prev) => [...prev, newTab]);
+          setActiveTabPath(filePath);
+          setActiveView('editor');
+        });
       } catch {
         void refreshTree();
       }
     },
     [api, tabs, config.vaultPath, makeTabFromRead, refreshTree]
   );
+
+  // Pre-warm lazy view & canvas chunks during idle time so switching pages/canvases never flashes
+  useEffect(() => {
+    if (!ready) return;
+    const warm = () => {
+      void Promise.allSettled([
+        import('./components/NoteCanvas'),
+        import('./components/HomeView'),
+        import('./components/TasksView'),
+        import('./components/CalendarView'),
+        import('./components/RemindersView'),
+        import('./components/FocusView'),
+        import('./components/TrackerView'),
+        import('./components/ConnectionsView'),
+        import('./components/LibraryView'),
+        import('./components/RightInspector'),
+        import('./components/FloatingDock'),
+        import('./components/WhiteboardCanvas'),
+        import('./components/DatabaseCanvas'),
+        import('./components/MoodboardCanvas'),
+        import('./components/ReaderCanvas'),
+        import('./components/KanbanCanvas'),
+      ]);
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warm, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warm, 350);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
 
   // Initial boot
   useEffect(() => {
@@ -1738,6 +1781,7 @@ export const App: React.FC = () => {
     <div className="potion-shell" data-potion-layout={isDockLayout ? 'dock' : 'classic'}>
       <TopBar
         isElectron={isElectron}
+        isDockLayout={isDockLayout}
         leftOpen={!isDockLayout && leftOpen}
         rightOpen={rightOpen}
         splitOpen={splitOpen}
@@ -1748,6 +1792,9 @@ export const App: React.FC = () => {
         maximized={maximized}
         dictationState={voiceDictation.state}
         onToggleDictation={voiceDictation.toggle}
+        onToggleDock={() => {
+          void updateConfig({ layoutMode: isDockLayout ? 'classic' : 'dock' });
+        }}
         onToggleLeft={() => {
           if (isDockLayout) {
             void updateConfig({ layoutMode: 'classic' });
@@ -1759,7 +1806,7 @@ export const App: React.FC = () => {
         onToggleRight={() => setRightOpen((v) => !v)}
         onToggleSplit={handleToggleSplit}
         onToggleHome={() =>
-          setActiveView((v) => (v === 'curation' && activeTab ? 'editor' : 'curation'))
+          navigateView(activeView === 'curation' && activeTab ? 'editor' : 'curation')
         }
         onQuickSearch={() => setShowPalette(true)}
         onOpenSettings={() => setShowSettings(true)}
@@ -1767,8 +1814,10 @@ export const App: React.FC = () => {
           if (altKey) {
             void openNoteInSplit(p);
           } else {
-            setActiveTabPath(p);
-            setActiveView('editor');
+            startTransition(() => {
+              setActiveTabPath(p);
+              setActiveView('editor');
+            });
           }
         }}
         onCloseTab={handleCloseTab}
@@ -1885,7 +1934,7 @@ export const App: React.FC = () => {
               );
             }}
             onOpenEventNote={handleOpenEventNote}
-            onNavigateView={(v) => setActiveView(v)}
+            onNavigateView={navigateView}
             onOpenDailyNote={(dateIso) => {
               void handleCreateDailyNote(dateIso);
             }}
@@ -1914,7 +1963,7 @@ export const App: React.FC = () => {
               if (inSplit) void openNoteInSplit(p);
               else void openNote(p);
             }}
-            onNavigateView={(v) => setActiveView(v)}
+            onNavigateView={navigateView}
           />
         ) : activeView === 'curation' ? (
           <CurationView
@@ -1946,7 +1995,7 @@ export const App: React.FC = () => {
               );
             }}
             onFetchMetadata={(url) => api.fetchMetadata(url)}
-            onNavigateView={(v) => setActiveView(v)}
+            onNavigateView={navigateView}
             onOpenDailyNote={(dateIso) => {
               void handleCreateDailyNote(dateIso);
             }}
@@ -1980,15 +2029,7 @@ export const App: React.FC = () => {
               style={{ width: splitOpen ? `${splitRatio}%` : '100%', flex: splitOpen ? 'none' : 1 }}
             >
               {activeTab.kind === 'whiteboard' ? (
-                <Suspense
-                  fallback={
-                    <main className="potion-workspace">
-                      <div className="potion-empty-state">
-                        <p>Loading whiteboard canvas…</p>
-                      </div>
-                    </main>
-                  }
-                >
+                <Suspense fallback={null}>
                   <WhiteboardCanvas
                     tab={activeTab}
                     theme={config.theme}
@@ -2011,15 +2052,7 @@ export const App: React.FC = () => {
                   />
                 </Suspense>
               ) : activeTab.kind === 'database' ? (
-                <Suspense
-                  fallback={
-                    <main className="potion-workspace">
-                      <div className="potion-empty-state">
-                        <p>Loading database…</p>
-                      </div>
-                    </main>
-                  }
-                >
+                <Suspense fallback={null}>
                   <DatabaseCanvas
                     tab={activeTab}
                     isStarred={config.bookmarks.includes(activeTab.path)}
@@ -2041,15 +2074,7 @@ export const App: React.FC = () => {
                   />
                 </Suspense>
               ) : activeTab.kind === 'moodboard' ? (
-                <Suspense
-                  fallback={
-                    <main className="potion-workspace">
-                      <div className="potion-empty-state">
-                        <p>Loading moodboard…</p>
-                      </div>
-                    </main>
-                  }
-                >
+                <Suspense fallback={null}>
                   <MoodboardCanvas
                     tab={activeTab}
                     isStarred={config.bookmarks.includes(activeTab.path)}
@@ -2072,15 +2097,7 @@ export const App: React.FC = () => {
                   />
                 </Suspense>
               ) : activeTab.kind === 'reader' ? (
-                <Suspense
-                  fallback={
-                    <main className="potion-workspace">
-                      <div className="potion-empty-state">
-                        <p>Loading reader…</p>
-                      </div>
-                    </main>
-                  }
-                >
+                <Suspense fallback={null}>
                   <ReaderCanvas
                     tab={activeTab}
                     isStarred={config.bookmarks.includes(activeTab.path)}
@@ -2103,15 +2120,7 @@ export const App: React.FC = () => {
                   />
                 </Suspense>
               ) : activeTab.kind === 'kanban' ? (
-                <Suspense
-                  fallback={
-                    <main className="potion-workspace">
-                      <div className="potion-empty-state">
-                        <p>Loading Kanban board…</p>
-                      </div>
-                    </main>
-                  }
-                >
+                <Suspense fallback={null}>
                   <KanbanCanvas
                     tab={activeTab}
                     isStarred={config.bookmarks.includes(activeTab.path)}

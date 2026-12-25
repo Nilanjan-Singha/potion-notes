@@ -54,6 +54,13 @@ export const SearchIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   </svg>
 );
 
+export const DockIcon: React.FC<IconProps> = ({ size = 15, className }) => (
+  <svg {...base(size)} className={className}>
+    <rect x="3" y="4" width="18" height="16" rx="2.5" />
+    <rect x="6.5" y="15.2" width="11" height="2.4" rx="1.2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export const SidebarLeftIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   <svg {...base(size)} className={className}>
     <rect x="3" y="4" width="18" height="16" rx="2.5" />

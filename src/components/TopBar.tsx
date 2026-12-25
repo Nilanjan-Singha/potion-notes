@@ -5,6 +5,7 @@ import {
   BookOpenIcon,
   CalendarIcon,
   CloseIcon,
+  DockIcon,
   FileTextIcon,
   FolderIcon,
   GridIcon,
@@ -30,6 +31,7 @@ import {
 
 interface TopBarProps {
   isElectron: boolean;
+  isDockLayout: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
   splitOpen: boolean;
@@ -40,6 +42,7 @@ interface TopBarProps {
   maximized: boolean;
   dictationState?: 'idle' | 'listening' | 'transcribing';
   onToggleDictation?: () => void;
+  onToggleDock: () => void;
   onToggleLeft: () => void;
   onToggleRight: () => void;
   onToggleSplit: () => void;
@@ -61,6 +64,7 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   isElectron,
+  isDockLayout,
   leftOpen,
   rightOpen,
   splitOpen,
@@ -71,6 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   maximized,
   dictationState = 'idle',
   onToggleDictation,
+  onToggleDock,
   onToggleLeft,
   onToggleRight,
   onToggleSplit,
@@ -125,6 +130,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <PotionLogo size={20} className="potion-brand-logo" />
           <span className="potion-brand-wordmark">Potion</span>
+        </button>
+        <button
+          type="button"
+          className={`potion-icon-btn${isDockLayout ? ' is-active' : ''}`}
+          title={isDockLayout ? 'Switch to Sidebar View' : 'Switch to Dock View'}
+          onClick={onToggleDock}
+        >
+          <DockIcon size={15} />
         </button>
         <button
           type="button"
