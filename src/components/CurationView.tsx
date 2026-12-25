@@ -1675,11 +1675,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                         </div>
                       );
                     })()
-                  ) : (
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                      Blank table (Title · Link · Notes) — or browse Job, Syllabus, Course &amp; Expense trackers
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               )}
 
