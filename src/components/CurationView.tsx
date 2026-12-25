@@ -69,6 +69,7 @@ const DEFAULT_DASHBOARD_COVER =
 interface PredefinedFolderTemplate {
   id: string;
   label: string;
+  description: string;
   tone: PastelFolderTone;
   customColor: string;
   titleColumnLabel: string;
@@ -80,8 +81,9 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
   {
     id: 'bookmarks',
     label: 'Bookmarks',
+    description: 'Save web links, tools, and references by category.',
     tone: 'sky',
-    customColor: '#a5b4fc', // Periwinkle
+    customColor: '#a5b4fc',
     titleColumnLabel: 'Title',
     columns: [
       { id: 'link', name: 'URL', type: 'url' },
@@ -93,8 +95,9 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
   {
     id: 'travel-planner',
     label: 'Travel Planner',
+    description: 'Plan destinations, trip dates, budgets, and bookings.',
     tone: 'sage',
-    customColor: '#99f6e4', // Mint Teal
+    customColor: '#99f6e4',
     titleColumnLabel: 'Destination',
     columns: [
       { id: 'dates', name: 'Dates', type: 'date' },
@@ -107,8 +110,9 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
   {
     id: 'subscriptions',
     label: 'Subscriptions',
+    description: 'Track recurring SaaS bills, monthly costs, and renewal dates.',
     tone: 'blush',
-    customColor: '#fda4af', // Coral Rose
+    customColor: '#fda4af',
     titleColumnLabel: 'Service',
     columns: [
       { id: 'cost', name: 'Cost / mo', type: 'number' },
@@ -121,8 +125,9 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
   {
     id: 'recipes-cafes',
     label: 'Recipes & Cafes',
+    description: 'Collect recipes, coffee shops, and restaurants to try.',
     tone: 'peach',
-    customColor: '#fdba74', // Warm Apricot
+    customColor: '#fdba74',
     titleColumnLabel: 'Name',
     columns: [
       { id: 'link', name: 'Location / Link', type: 'url' },
@@ -134,8 +139,9 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
   {
     id: 'job-tracker',
     label: 'Job Tracker',
+    description: 'Track applications, interview stages, listings, and follow-ups.',
     tone: 'lavender',
-    customColor: '#c4b5fd', // Soft Iris
+    customColor: '#c4b5fd',
     titleColumnLabel: 'Company / Role',
     columns: [
       { id: 'status', name: 'Stage', type: 'text' },
@@ -145,10 +151,95 @@ const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
     ],
   },
   {
+    id: 'syllabus-tracker',
+    label: 'Syllabus Tracker',
+    description: 'Break down chapters, modules, target dates, and completion.',
+    tone: 'sky',
+    customColor: '#7dd3fc',
+    titleColumnLabel: 'Topic / Module',
+    columns: [
+      { id: 'subject', name: 'Subject', type: 'text' },
+      { id: 'target', name: 'Target Date', type: 'date' },
+      { id: 'done', name: 'Completed', type: 'checkbox' },
+      { id: 'notes', name: 'Notes', type: 'text' },
+    ],
+  },
+  {
+    id: 'course-tracker',
+    label: 'Course Tracker',
+    description: 'Organize online courses, platforms, links, and progress.',
+    tone: 'sage',
+    customColor: '#86efac',
+    titleColumnLabel: 'Course',
+    columns: [
+      { id: 'link', name: 'Course Link', type: 'url' },
+      { id: 'progress', name: 'Progress %', type: 'number' },
+      { id: 'done', name: 'Finished', type: 'checkbox' },
+      { id: 'notes', name: 'Takeaways', type: 'text' },
+    ],
+  },
+  {
+    id: 'exam-prep',
+    label: 'Exam & Study Log',
+    description: 'Log mock tests, exam dates, scores, and revision status.',
+    tone: 'lavender',
+    customColor: '#d8b4fe',
+    titleColumnLabel: 'Exam / Paper',
+    columns: [
+      { id: 'date', name: 'Exam Date', type: 'date' },
+      { id: 'score', name: 'Score', type: 'number' },
+      { id: 'revised', name: 'Revised', type: 'checkbox' },
+      { id: 'notes', name: 'Weak Areas', type: 'text' },
+    ],
+  },
+  {
+    id: 'expense-tracker',
+    label: 'Budget Tracker',
+    description: 'Track spending & budgets by category, amount, date, and payment status.',
+    tone: 'peach',
+    customColor: '#fca5a5',
+    titleColumnLabel: 'Item / Expense',
+    columns: [
+      { id: 'amount', name: 'Amount', type: 'number' },
+      { id: 'category', name: 'Category', type: 'text' },
+      { id: 'date', name: 'Date', type: 'date' },
+      { id: 'paid', name: 'Paid', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'project-milestones',
+    label: 'Project Tracker',
+    description: 'Track deliverables, status, deadlines, and spec links.',
+    tone: 'sky',
+    customColor: '#93c5fd',
+    titleColumnLabel: 'Deliverable',
+    columns: [
+      { id: 'status', name: 'Status', type: 'text' },
+      { id: 'due', name: 'Due Date', type: 'date' },
+      { id: 'link', name: 'Link', type: 'url' },
+      { id: 'shipped', name: 'Shipped', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'workout-log',
+    label: 'Workout Tracker',
+    description: 'Log training sessions, duration, dates, and PR notes.',
+    tone: 'sage',
+    customColor: '#6ee7b7',
+    titleColumnLabel: 'Workout',
+    columns: [
+      { id: 'date', name: 'Date', type: 'date' },
+      { id: 'mins', name: 'Minutes', type: 'number' },
+      { id: 'done', name: 'Done', type: 'checkbox' },
+      { id: 'notes', name: 'Notes', type: 'text' },
+    ],
+  },
+  {
     id: 'gift-ideas',
     label: 'Gift Ideas',
+    description: 'Keep gift ideas by person, budget, product link, and status.',
     tone: 'butter',
-    customColor: '#fde68a', // Honey
+    customColor: '#fde68a',
     titleColumnLabel: 'Gift',
     columns: [
       { id: 'person', name: 'For Who', type: 'text' },
@@ -294,6 +385,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   const [folderCustomColorDraft, setFolderCustomColorDraft] = useState('');
   const [folderImagesDraft, setFolderImagesDraft] = useState<string[]>([]);
   const [folderTemplateId, setFolderTemplateId] = useState<string | null>(null);
+  const [templateBrowserOpen, setTemplateBrowserOpen] = useState(false);
 
   // Auto-seed predefined distinct-pastel Dashboard folders once per space
   useEffect(() => {
@@ -1477,32 +1569,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                 </button>
               </div>
 
-              {/* Quick-Start Folder Templates (when creating a new folder) */}
-              {folderModalMode === 'create' && (
-                <div className="potion-ev-section">
-                  <span className="potion-ev-label">Start from template</span>
-                  <div className="potion-ev-cat-pills">
-                    {PREDEFINED_FOLDER_TEMPLATES.map((tpl) => (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        className={`potion-ev-cat-pill${folderTemplateId === tpl.id ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setFolderTemplateId(tpl.id);
-                          setFolderNameDraft(tpl.label);
-                          setFolderToneDraft(tpl.tone);
-                          setFolderCustomColorDraft(tpl.customColor);
-                        }}
-                      >
-                        <span className="potion-ev-cat-dot" style={{ background: tpl.customColor }} />
-                        <span>{tpl.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Pastel Presets + Custom Color Picker */}
+              {/* 1. Folder Color First (Pastel Presets + Custom Color Picker) */}
               <div className="potion-ev-section">
                 <span className="potion-ev-label">Folder color</span>
                 <div className="potion-ev-cat-pills">
@@ -1540,6 +1607,92 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                   </label>
                 </div>
               </div>
+
+              {/* 2. Choose Template + Browse Templates Modal Trigger */}
+              {folderModalMode === 'create' && (
+                <div className="potion-ev-section">
+                  <div className="potion-ev-label-row">
+                    <span className="potion-ev-label">Table template</span>
+                    <button
+                      type="button"
+                      className="potion-cal-seeall"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                      onClick={() => setTemplateBrowserOpen(true)}
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                      </svg>
+                      <span>Browse templates</span>
+                    </button>
+                  </div>
+                  {folderTemplateId ? (
+                    (() => {
+                      const activeTpl = PREDEFINED_FOLDER_TEMPLATES.find(
+                        (t) => t.id === folderTemplateId
+                      );
+                      if (!activeTpl) return null;
+                      return (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            padding: '8px 10px',
+                            borderRadius: 9,
+                            border: '1px solid var(--border-strong)',
+                            background: 'var(--bg-surface)',
+                            fontSize: 12,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <span
+                              className="potion-ev-cat-dot"
+                              style={{ background: activeTpl.customColor }}
+                            />
+                            <strong style={{ color: 'var(--text-primary)' }}>{activeTpl.label}</strong>
+                            <span
+                              style={{
+                                color: 'var(--text-muted)',
+                                fontSize: 11,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {activeTpl.columns.map((c) => c.name).join(' · ')}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="potion-icon-btn"
+                            title="Clear template"
+                            onClick={() => setFolderTemplateId(null)}
+                          >
+                            <CloseIcon size={10} />
+                          </button>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      Blank table (Title · Link · Notes) — or browse Job, Syllabus, Course &amp; Expense trackers
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Upload Tucked Cover Images / Icons (up to 3) */}
               <div className="potion-ev-section">
@@ -1630,6 +1783,150 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Browse Folder Templates Modal */}
+      {templateBrowserOpen && (
+        <div
+          className="potion-modal-backdrop"
+          style={{ zIndex: 1120 }}
+          onClick={() => setTemplateBrowserOpen(false)}
+        >
+          <div
+            className="potion-ev-modal"
+            style={{ maxWidth: 640, width: '92vw', maxHeight: '82vh', display: 'flex', flexDirection: 'column' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="potion-ev-head"
+              style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-subtle)' }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 15, fontWeight: 650, color: 'var(--text-primary)' }}>
+                  Browse Folder Templates
+                </span>
+                <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  Each template creates its own folder with editable database columns
+                </span>
+              </div>
+              <button
+                type="button"
+                className="potion-icon-btn"
+                onClick={() => setTemplateBrowserOpen(false)}
+              >
+                <CloseIcon size={12} />
+              </button>
+            </div>
+
+            <div style={{ overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 18 }}>
+              {(
+                [
+                  {
+                    heading: 'Trackers',
+                    ids: [
+                      'job-tracker',
+                      'syllabus-tracker',
+                      'course-tracker',
+                      'expense-tracker',
+                      'exam-prep',
+                      'project-milestones',
+                      'workout-log',
+                    ],
+                  },
+                  {
+                    heading: 'Planners & Lists',
+                    ids: ['bookmarks', 'travel-planner', 'subscriptions', 'recipes-cafes', 'gift-ideas'],
+                  },
+                ] as const
+              ).map((group) => (
+                <div key={group.heading} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 650,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {group.heading}
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
+                    {group.ids
+                      .map((id) => PREDEFINED_FOLDER_TEMPLATES.find((t) => t.id === id))
+                      .filter((t): t is PredefinedFolderTemplate => Boolean(t))
+                      .map((tpl) => {
+                        const selected = folderTemplateId === tpl.id;
+                        return (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => {
+                              setFolderTemplateId(tpl.id);
+                              if (!folderNameDraft.trim()) setFolderNameDraft(tpl.label);
+                              if (!folderCustomColorDraft) {
+                                setFolderToneDraft(tpl.tone);
+                                setFolderCustomColorDraft(tpl.customColor);
+                              }
+                              setTemplateBrowserOpen(false);
+                            }}
+                            style={{
+                              textAlign: 'left',
+                              padding: '12px 13px',
+                              borderRadius: 12,
+                              border: `1px solid ${selected ? 'var(--accent)' : 'var(--border-subtle)'}`,
+                              background: selected
+                                ? 'color-mix(in srgb, var(--accent) 10%, var(--bg-surface))'
+                                : 'var(--bg-surface)',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 6,
+                              transition: 'border-color 140ms ease, transform 140ms ease',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <span
+                                style={{
+                                  width: 11,
+                                  height: 11,
+                                  borderRadius: '50%',
+                                  background: tpl.customColor,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                {tpl.label}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: 11.5, lineHeight: 1.4, color: 'var(--text-muted)' }}>
+                              {tpl.description}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                color: 'var(--text-secondary)',
+                                marginTop: 'auto',
+                                paddingTop: 4,
+                              }}
+                            >
+                              {tpl.titleColumnLabel} · {tpl.columns.map((c) => c.name).join(' · ')}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
