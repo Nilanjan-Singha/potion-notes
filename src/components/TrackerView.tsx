@@ -17,6 +17,11 @@ import {
   TrackerIcon,
   TrashIcon,
 } from './Icons';
+import { CoverFlowShelf, type CoverFlowItem } from './CoverFlowShelf';
+
+interface TrackerShelfItem extends CoverFlowItem {
+  raw: MediaTrackerItem;
+}
 
 interface TrackerViewProps {
   space: PotionSpace;
@@ -85,6 +90,24 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
   const [catFilter, setCatFilter] = useState<'all' | MediaCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | MediaStatus>('all');
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'shelf'>(() => {
+    try {
+      const saved = localStorage.getItem('potion_tracker_view_v1');
+      if (saved === 'grid' || saved === 'shelf') return saved;
+    } catch {
+      // ignore
+    }
+    return 'shelf';
+  });
+
+  const changeViewMode = (mode: 'grid' | 'shelf') => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('potion_tracker_view_v1', mode);
+    } catch {
+      // ignore
+    }
+  };
 
   // Add / Edit Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -284,6 +307,27 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
             </div>
 
             <div className="potion-home-actions">
+              <div className="potion-segmented" role="tablist" aria-label="Tracker layout">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'shelf'}
+                  className={viewMode === 'shelf' ? 'is-active' : ''}
+                  onClick={() => changeViewMode('shelf')}
+                >
+                  Shelf
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'grid'}
+                  className={viewMode === 'grid' ? 'is-active' : ''}
+                  onClick={() => changeViewMode('grid')}
+                >
+                  Grid
+                </button>
+              </div>
+
               <div className="potion-home-search">
                 <SearchIcon size={13} />
                 <input
@@ -365,6 +409,57 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                 <PlusIcon size={14} /> Add Entry
               </button>
             </div>
+          ) : viewMode === 'shelf' ? (
+            <CoverFlowShelf<TrackerShelfItem>
+              items={visibleItems.map((item) => ({
+                id: item.id,
+                title: item.title,
+                subtitle: item.subtitle,
+                imageUrl: item.coverUrl,
+                meta: [
+                  item.year,
+                  statusLabel(item.category, item.status),
+                  item.totalUnits > 0 ? `${item.progress}/${item.totalUnits} ${item.unitLabel}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+                raw: item,
+              }))}
+              aspectRatio="poster"
+              cardWidth={216}
+              showReflection
+              onSelect={(shelfItem) => openEditModal(shelfItem.raw)}
+              renderFallback={(shelfItem) => (
+                <div className="potion-poster-fallback">
+                  <TrackerIcon size={28} />
+                  <span>{shelfItem.title}</span>
+                </div>
+              )}
+              renderOverlay={(shelfItem, isActive) =>
+                isActive ? (
+                  <div className="potion-poster-badges">
+                    <span className={`potion-poster-status st-${shelfItem.raw.status}`}>
+                      {statusLabel(shelfItem.raw.category, shelfItem.raw.status)}
+                    </span>
+                    {shelfItem.raw.rating > 0 && (
+                      <span className="potion-poster-rating">
+                        <StarIcon size={10} filled /> {shelfItem.raw.rating}
+                      </span>
+                    )}
+                  </div>
+                ) : null
+              }
+              renderFooterExtra={(shelfItem) => (
+                <button
+                  type="button"
+                  className="potion-btn-secondary"
+                  style={{ height: 28, fontSize: 11.5, padding: '0 12px', marginTop: 4 }}
+                  onClick={() => openEditModal(shelfItem.raw)}
+                >
+                  Edit details
+                </button>
+              )}
+            />
           ) : (
             <div className="potion-poster-grid">
               {visibleItems.map((item) => (
