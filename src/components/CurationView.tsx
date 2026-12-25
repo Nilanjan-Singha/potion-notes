@@ -1663,17 +1663,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                               style={{ background: activeTpl.customColor }}
                             />
                             <strong style={{ color: 'var(--text-primary)' }}>{activeTpl.label}</strong>
-                            <span
-                              style={{
-                                color: 'var(--text-muted)',
-                                fontSize: 11,
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {activeTpl.columns.map((c) => c.name).join(' · ')}
-                            </span>
                           </div>
                           <button
                             type="button"
@@ -1909,16 +1898,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                             </div>
                             <span style={{ fontSize: 11.5, lineHeight: 1.4, color: 'var(--text-muted)' }}>
                               {tpl.description}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: 10.5,
-                                color: 'var(--text-secondary)',
-                                marginTop: 'auto',
-                                paddingTop: 4,
-                              }}
-                            >
-                              {tpl.titleColumnLabel} · {tpl.columns.map((c) => c.name).join(' · ')}
                             </span>
                           </button>
                         );
