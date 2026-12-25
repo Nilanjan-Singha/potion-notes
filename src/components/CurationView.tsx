@@ -550,6 +550,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
       tone: 'butter',
       color: '#eab308',
       count: bucketList.length,
+      images: bucketList.map((b) => b.imageUrl || '').filter(Boolean),
     },
     {
       id: 'goals',
@@ -557,6 +558,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
       tone: 'lavender',
       color: '#d946ef',
       count: goals.length,
+      images: goals.map((g) => g.imageUrl || '').filter(Boolean),
     },
     {
       id: 'quotes-places',
@@ -564,6 +566,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
       tone: 'sky',
       color: '#38bdf8',
       count: quotes.length + places.length,
+      images: places.map((p) => p.imageUrl || '').filter(Boolean),
     },
     ...customFolders.map((cf) => ({
       id: `custom:${cf.id}` as CurationFolderId,

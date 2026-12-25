@@ -387,28 +387,6 @@ export const TuckedFolderCollage: React.FC<{
   accentColor: string;
 }> = ({ id, label, images = [], accentColor }) => {
   const validImgs = images.filter(Boolean).slice(0, 3);
-
-  // If user uploaded custom collage images for ANY folder, render them cleanly as tucked polaroids!
-  if (validImgs.length > 0 && id !== 'playlists' && id !== 'wishlist') {
-    return (
-      <div className="potion-tuck-items" aria-hidden="true">
-        {validImgs[1] && (
-          <div className="potion-tuck-piece p-left is-polaroid">
-            <img src={validImgs[1]} alt="" />
-          </div>
-        )}
-        <div className="potion-tuck-piece p-center is-polaroid">
-          <img src={validImgs[0]} alt="" />
-        </div>
-        {validImgs[2] && (
-          <div className="potion-tuck-piece p-right is-polaroid">
-            <img src={validImgs[2]} alt="" />
-          </div>
-        )}
-      </div>
-    );
-  }
-
   const art = resolveFolderArt(id, label, accentColor);
 
   return (
