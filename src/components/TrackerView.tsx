@@ -449,16 +449,6 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                   </div>
                 ) : null
               }
-              renderFooterExtra={(shelfItem) => (
-                <button
-                  type="button"
-                  className="potion-btn-secondary"
-                  style={{ height: 28, fontSize: 11.5, padding: '0 12px', marginTop: 4 }}
-                  onClick={() => openEditModal(shelfItem.raw)}
-                >
-                  Edit details
-                </button>
-              )}
             />
           ) : (
             <div className="potion-poster-grid">
