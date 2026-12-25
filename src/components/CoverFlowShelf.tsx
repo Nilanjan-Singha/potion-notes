@@ -340,21 +340,6 @@ export function CoverFlowShelf<T extends CoverFlowItem>({
           {renderFooterExtra && (
             <div className="potion-coverflow-extra">{renderFooterExtra(activeItem)}</div>
           )}
-          {items.length > 1 && (
-            <div className="potion-coverflow-scrubber">
-              <input
-                type="range"
-                min={0}
-                max={items.length - 1}
-                value={activeIndex}
-                aria-label="Scroll shelf"
-                onChange={(e) => goTo(Number(e.target.value))}
-              />
-              <span>
-                {activeIndex + 1} / {items.length}
-              </span>
-            </div>
-          )}
         </div>
       )}
     </div>
