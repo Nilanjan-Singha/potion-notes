@@ -227,6 +227,21 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
 
   const modalImgRef = useRef<HTMLInputElement>(null);
 
+  // Escape key closes brand browser or Add Item modal cleanly
+  useEffect(() => {
+    if (!addModalOpen && !brandBrowserOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (brandBrowserOpen) {
+        setBrandBrowserOpen(false);
+      } else if (addModalOpen) {
+        setAddModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [addModalOpen, brandBrowserOpen]);
+
   // Instant Ctrl+V link capture inside the Playlists folder (Spotify, YouTube, or any URL)
   useEffect(() => {
     if (folderId !== 'playlists' || addModalOpen) return;
@@ -578,6 +593,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     setPriorityDraft('want');
     setCatDraft('Travel');
     setCustomFieldsDraft({});
+    setBrandLogoHits(getPopularSubscriptionBrands());
     setModalError('');
     setAddModalOpen(true);
   };
@@ -2288,397 +2304,420 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
           })()
         ))}
 
-      {/* Clean Add Item Modal (keeps the Gallery DB page 100% clutter-free!) */}
-      {addModalOpen && (
-        <div className="potion-modal-backdrop" onClick={() => setAddModalOpen(false)}>
-          <div className="potion-ev-modal" onClick={(e) => e.stopPropagation()}>
-            <form onSubmit={(e) => void handleSaveNewItem(e)} className="potion-ev-form">
-              <div className="potion-ev-head">
-                {customFolder && /sub/i.test(customFolder.label) && imgDraft ? (
-                  <img
-                    src={imgDraft}
-                    alt=""
-                    style={{
-                      width: 22,
-                      height: 22,
-                      objectFit: 'contain',
-                      borderRadius: 5,
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <span className="potion-ev-dot" style={{ background: folderColor }} />
-                )}
-                <input
-                  type="text"
-                  autoFocus
-                  className="potion-ev-title-input"
-                  placeholder={
-                    folderId === 'quotes-places' && qpKind === 'quote'
-                      ? 'Paste or type quote…'
-                      : customFolder?.titleColumnLabel
-                      ? `${customFolder.titleColumnLabel}…`
-                      : `New ${folderLabel.toLowerCase()} item…`
-                  }
-                  value={titleDraft}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setTitleDraft(nextVal);
-                    if (customFolder && /sub/i.test(customFolder.label)) {
-                      void searchBrandLogos(nextVal).then(setBrandLogoHits);
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="potion-icon-btn"
-                  onClick={() => setAddModalOpen(false)}
-                >
-                  <CloseIcon size={12} />
-                </button>
-              </div>
+      {/* Upgraded Add Item Modal (responsive, dynamic fields, clean layout) */}
+      {addModalOpen &&
+        (() => {
+          const isSubFolder = Boolean(customFolder && /sub/i.test(customFolder.label));
+          const customCols: FolderTableColumn[] = customFolder
+            ? customFolder.columns ?? [
+                { id: 'link', name: 'Link', type: 'url' },
+                { id: 'notes', name: 'Notes', type: 'text' },
+              ]
+            : [];
+          const hasCustomUrl = customCols.some(
+            (c) => c.type === 'url' && String(customFieldsDraft[c.id] || '').trim().length > 0
+          );
+          const canSubmit = !busy && Boolean(titleDraft.trim() || urlDraft.trim() || hasCustomUrl);
 
-              {folderId === 'quotes-places' && (
-                <div className="potion-ev-cat-pills">
-                  <button
-                    type="button"
-                    className={`potion-ev-cat-pill${qpKind === 'place' ? ' is-active' : ''}`}
-                    onClick={() => setQpKind('place')}
-                  >
-                    Place / Spot
-                  </button>
-                  <button
-                    type="button"
-                    className={`potion-ev-cat-pill${qpKind === 'quote' ? ' is-active' : ''}`}
-                    onClick={() => setQpKind('quote')}
-                  >
-                    Quote
-                  </button>
-                </div>
-              )}
-
-              {(folderId === 'playlists' || folderId === 'wishlist') && (
-                <label className="potion-ev-field">
-                  <span className="potion-ev-label">
-                    {folderId === 'playlists'
-                      ? 'Spotify / YouTube / Music link'
-                      : 'Link (auto-fetches cover & title)'}
-                  </span>
-                  <input
-                    type="url"
-                    className="potion-ev-input"
-                    placeholder="https://..."
-                    value={urlDraft}
-                    onChange={(e) => {
-                      setUrlDraft(e.target.value);
-                      if (modalError) setModalError('');
-                    }}
-                  />
-                  {modalError && (
-                    <span style={{ fontSize: 11.5, color: 'var(--danger)', marginTop: 4 }}>
-                      {modalError}
+          return (
+            <div className="potion-modal-backdrop" onClick={() => setAddModalOpen(false)}>
+              <div
+                className="potion-add-modal"
+                style={{ '--folder-accent': folderColor } as React.CSSProperties}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <form onSubmit={(e) => void handleSaveNewItem(e)} className="potion-add-form">
+                  <div className="potion-add-topbar">
+                    <span className="potion-add-folder-pill">
+                      <span className="potion-add-folder-dot" />
+                      <span>{folderLabel}</span>
                     </span>
-                  )}
-                </label>
-              )}
-
-              {/* Hybrid Brand Logo Picker for Subscriptions (Iconify + 128px Domain Fallback) */}
-              {customFolder && /sub/i.test(customFolder.label) && (
-                <div className="potion-ev-section">
-                  <span className="potion-ev-label">Select service logo</span>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 6,
-                      maxHeight: 112,
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {brandLogoHits.map((b) => {
-                      const active = imgDraft === b.logoUrl;
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          className={`potion-ev-cat-pill${active ? ' is-active' : ''}`}
-                          onClick={() => selectSubscriptionBrand(b)}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                        >
-                          <img
-                            src={b.logoUrl}
-                            alt=""
-                            style={{ width: 15, height: 15, objectFit: 'contain', flexShrink: 0 }}
-                          />
-                          <span>{b.name}</span>
-                        </button>
-                      );
-                    })}
                     <button
                       type="button"
-                      className="potion-ev-cat-pill"
-                      onClick={() => {
-                        setBrandBrowserQuery('');
-                        setBrandBrowserList(getAllSubscriptionBrands());
-                        setBrandBrowserOpen(true);
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        borderStyle: 'dashed',
-                      }}
+                      className="potion-icon-btn"
+                      aria-label="Close modal"
+                      onClick={() => setAddModalOpen(false)}
                     >
-                      <span>More…</span>
+                      <CloseIcon size={12} />
                     </button>
                   </div>
-                </div>
-              )}
 
-              {/* Dynamic Fields Driven by Custom Folder / Tracker Columns */}
-              {customFolder &&
-                (() => {
-                  const cols: FolderTableColumn[] = customFolder.columns ?? [
-                    { id: 'link', name: 'Link', type: 'url' },
-                    { id: 'notes', name: 'Notes', type: 'text' },
-                  ];
-                  return (
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                        gap: 10,
+                  <div className="potion-add-title-row">
+                    {isSubFolder && imgDraft && (
+                      <div className="potion-add-brand-badge">
+                        <img src={imgDraft} alt="" />
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      autoFocus
+                      className="potion-add-title-input"
+                      placeholder={
+                        folderId === 'quotes-places' && qpKind === 'quote'
+                          ? 'Paste or type quote…'
+                          : customFolder?.titleColumnLabel
+                          ? `${customFolder.titleColumnLabel}…`
+                          : `New ${folderLabel.toLowerCase()} item…`
+                      }
+                      value={titleDraft}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setTitleDraft(nextVal);
+                        if (isSubFolder) {
+                          void searchBrandLogos(nextVal).then(setBrandLogoHits);
+                        }
                       }}
-                    >
-                      {cols.map((col) => {
-                        const val = customFieldsDraft[col.id];
-                        const isFullWidth = col.type === 'url' || /note|desc|takeaway|weak/i.test(col.name);
-                        if (col.type === 'checkbox') {
-                          const checked = Boolean(val);
+                    />
+                  </div>
+
+                  <div className="potion-add-body">
+                    {folderId === 'quotes-places' && (
+                      <div className="potion-ev-cat-pills">
+                        <button
+                          type="button"
+                          className={`potion-ev-cat-pill${qpKind === 'place' ? ' is-active' : ''}`}
+                          onClick={() => setQpKind('place')}
+                        >
+                          Place / Spot
+                        </button>
+                        <button
+                          type="button"
+                          className={`potion-ev-cat-pill${qpKind === 'quote' ? ' is-active' : ''}`}
+                          onClick={() => setQpKind('quote')}
+                        >
+                          Quote
+                        </button>
+                      </div>
+                    )}
+
+                    {(folderId === 'playlists' || folderId === 'wishlist') && (
+                      <label className="potion-add-field">
+                        <span className="potion-add-label">
+                          {folderId === 'playlists'
+                            ? 'Spotify / YouTube / Music link'
+                            : 'Product link (auto-fetches cover & title)'}
+                        </span>
+                        <input
+                          type="url"
+                          className="potion-add-input"
+                          placeholder="https://..."
+                          value={urlDraft}
+                          onChange={(e) => {
+                            setUrlDraft(e.target.value);
+                            if (modalError) setModalError('');
+                          }}
+                        />
+                        {modalError && <div className="potion-add-error">{modalError}</div>}
+                      </label>
+                    )}
+
+                    {/* Hybrid Brand Logo Picker for Subscriptions (Iconify + 128px Domain Fallback) */}
+                    {isSubFolder && (
+                      <div className="potion-ev-section">
+                        <div className="potion-ev-label-row">
+                          <span className="potion-add-label">Select service</span>
+                        </div>
+                        <div className="potion-add-brand-tray">
+                          {brandLogoHits.map((b) => {
+                            const active = imgDraft === b.logoUrl;
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                className={`potion-ev-cat-pill${active ? ' is-active' : ''}`}
+                                onClick={() => selectSubscriptionBrand(b)}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                              >
+                                <img
+                                  src={b.logoUrl}
+                                  alt=""
+                                  style={{ width: 15, height: 15, objectFit: 'contain', flexShrink: 0 }}
+                                />
+                                <span>{b.name}</span>
+                              </button>
+                            );
+                          })}
+                          <button
+                            type="button"
+                            className="potion-ev-cat-pill"
+                            onClick={() => {
+                              setBrandBrowserQuery('');
+                              setBrandBrowserList(getAllSubscriptionBrands());
+                              setBrandBrowserOpen(true);
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              borderStyle: 'dashed',
+                            }}
+                          >
+                            <span>More…</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Dynamic Fields Driven by Custom Folder / Tracker Columns */}
+                    {customFolder && (
+                      <div className="potion-add-grid">
+                        {customCols.map((col) => {
+                          const val = customFieldsDraft[col.id];
+                          const isLongText =
+                            col.type === 'text' && /note|desc|takeaway|weak|summary|detail/i.test(col.name);
+                          const isFullWidth = col.type === 'url' || isLongText;
+
+                          if (col.type === 'checkbox') {
+                            const checked = Boolean(val);
+                            return (
+                              <label key={col.id} className="potion-add-toggle-row">
+                                <span className="potion-add-toggle-label">{col.name}</span>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) =>
+                                    setCustomFieldsDraft((prev) => ({
+                                      ...prev,
+                                      [col.id]: e.target.checked,
+                                    }))
+                                  }
+                                  style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}
+                                />
+                                <span className={`potion-add-switch${checked ? ' is-on' : ''}`}>
+                                  <span className="potion-add-switch-thumb" />
+                                </span>
+                              </label>
+                            );
+                          }
+
+                          if (isLongText) {
+                            return (
+                              <label key={col.id} className="potion-add-field is-full">
+                                <span className="potion-add-label">{col.name}</span>
+                                <textarea
+                                  rows={2}
+                                  className="potion-add-textarea"
+                                  placeholder={`Add ${col.name.toLowerCase()}…`}
+                                  value={String(val ?? '')}
+                                  onChange={(e) => {
+                                    setCustomFieldsDraft((prev) => ({
+                                      ...prev,
+                                      [col.id]: e.target.value,
+                                    }));
+                                    if (modalError) setModalError('');
+                                  }}
+                                />
+                              </label>
+                            );
+                          }
+
                           return (
                             <label
                               key={col.id}
-                              style={{
-                                gridColumn: 'span 2',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                fontSize: 12.5,
-                                color: 'var(--text-secondary)',
-                                cursor: 'pointer',
-                                padding: '4px 2px',
-                              }}
+                              className={`potion-add-field${isFullWidth ? ' is-full' : ''}`}
                             >
+                              <span className="potion-add-label">{col.name}</span>
                               <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) =>
+                                type={
+                                  col.type === 'number'
+                                    ? 'number'
+                                    : col.type === 'date'
+                                    ? 'date'
+                                    : col.type === 'url'
+                                    ? 'url'
+                                    : 'text'
+                                }
+                                step={col.type === 'number' ? 'any' : undefined}
+                                className="potion-add-input"
+                                placeholder={
+                                  col.type === 'url'
+                                    ? 'https://...'
+                                    : col.type === 'number'
+                                    ? '0.00'
+                                    : `${col.name}…`
+                                }
+                                value={String(val ?? '')}
+                                onChange={(e) => {
                                   setCustomFieldsDraft((prev) => ({
                                     ...prev,
-                                    [col.id]: e.target.checked,
-                                  }))
-                                }
+                                    [col.id]: e.target.value,
+                                  }));
+                                  if (modalError) setModalError('');
+                                }}
                               />
-                              <span>{col.name}</span>
                             </label>
                           );
-                        }
-                        return (
-                          <label
-                            key={col.id}
-                            className="potion-ev-field"
-                            style={{ gridColumn: isFullWidth ? 'span 2' : 'span 1' }}
+                        })}
+                        {modalError && <div className="potion-add-error">{modalError}</div>}
+                      </div>
+                    )}
+
+                    {folderId === 'wishlist' && (
+                      <div className="potion-add-grid">
+                        <label className="potion-add-field">
+                          <span className="potion-add-label">Price</span>
+                          <input
+                            type="text"
+                            className="potion-add-input"
+                            placeholder="$120"
+                            value={priceDraft}
+                            onChange={(e) => setPriceDraft(e.target.value)}
+                          />
+                        </label>
+                        <label className="potion-add-field">
+                          <span className="potion-add-label">Priority</span>
+                          <select
+                            className="potion-add-input"
+                            value={priorityDraft}
+                            onChange={(e) =>
+                              setPriorityDraft(e.target.value as WishlistItem['priority'])
+                            }
                           >
-                            <span className="potion-ev-label">{col.name}</span>
-                            <input
-                              type={
-                                col.type === 'number'
-                                  ? 'number'
-                                  : col.type === 'date'
-                                  ? 'date'
-                                  : col.type === 'url'
-                                  ? 'url'
-                                  : 'text'
-                              }
-                              className="potion-ev-input"
-                              placeholder={
-                                col.type === 'url'
-                                  ? 'https://...'
-                                  : col.type === 'number'
-                                  ? '0'
-                                  : `${col.name}…`
-                              }
-                              value={String(val ?? '')}
-                              onChange={(e) => {
-                                setCustomFieldsDraft((prev) => ({
-                                  ...prev,
-                                  [col.id]: e.target.value,
-                                }));
-                                if (modalError) setModalError('');
-                              }}
-                            />
-                          </label>
-                        );
-                      })}
-                      {modalError && (
-                        <span
-                          style={{
-                            gridColumn: 'span 2',
-                            fontSize: 11.5,
-                            color: 'var(--danger)',
-                          }}
-                        >
-                          {modalError}
+                            <option value="must">Must</option>
+                            <option value="want">Want</option>
+                            <option value="someday">Someday</option>
+                          </select>
+                        </label>
+                      </div>
+                    )}
+
+                    {folderId === 'bucket' && (
+                      <div className="potion-add-grid">
+                        <label className="potion-add-field">
+                          <span className="potion-add-label">Category</span>
+                          <select
+                            className="potion-add-input"
+                            value={catDraft}
+                            onChange={(e) =>
+                              setCatDraft(e.target.value as BucketListItem['category'])
+                            }
+                          >
+                            {BUCKET_CATS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="potion-add-field">
+                          <span className="potion-add-label">Target year</span>
+                          <input
+                            type="text"
+                            className="potion-add-input"
+                            placeholder="2027"
+                            value={subDraft}
+                            onChange={(e) => setSubDraft(e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    {(folderId === 'playlists' ||
+                      folderId === 'goals' ||
+                      folderId === 'quotes-places') && (
+                      <label className="potion-add-field">
+                        <span className="potion-add-label">
+                          {folderId === 'playlists'
+                            ? 'Artist / Vibe'
+                            : folderId === 'goals'
+                            ? 'Target date'
+                            : qpKind === 'quote'
+                            ? 'Author / Source'
+                            : 'City / Area'}
                         </span>
-                      )}
-                    </div>
-                  );
-                })()}
+                        <input
+                          type="text"
+                          className="potion-add-input"
+                          placeholder={
+                            folderId === 'playlists'
+                              ? 'Late Night, Clairo…'
+                              : folderId === 'goals'
+                              ? 'Q2 2026'
+                              : qpKind === 'quote'
+                              ? 'Book or person'
+                              : 'Tokyo, Paris…'
+                          }
+                          value={subDraft}
+                          onChange={(e) => setSubDraft(e.target.value)}
+                        />
+                      </label>
+                    )}
 
-              {folderId === 'wishlist' && (
-                <div className="potion-ev-row-2">
-                  <label className="potion-ev-field">
-                    <span className="potion-ev-label">Price</span>
-                    <input
-                      type="text"
-                      className="potion-ev-input"
-                      placeholder="$120"
-                      value={priceDraft}
-                      onChange={(e) => setPriceDraft(e.target.value)}
-                    />
-                  </label>
-                  <label className="potion-ev-field">
-                    <span className="potion-ev-label">Priority</span>
-                    <select
-                      className="potion-ev-input"
-                      value={priorityDraft}
-                      onChange={(e) =>
-                        setPriorityDraft(e.target.value as WishlistItem['priority'])
-                      }
-                    >
-                      <option value="must">Must</option>
-                      <option value="want">Want</option>
-                      <option value="someday">Someday</option>
-                    </select>
-                  </label>
-                </div>
-              )}
-
-              {folderId === 'bucket' && (
-                <div className="potion-ev-row-2">
-                  <label className="potion-ev-field">
-                    <span className="potion-ev-label">Category</span>
-                    <select
-                      className="potion-ev-input"
-                      value={catDraft}
-                      onChange={(e) =>
-                        setCatDraft(e.target.value as BucketListItem['category'])
-                      }
-                    >
-                      {BUCKET_CATS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="potion-ev-field">
-                    <span className="potion-ev-label">Target year</span>
-                    <input
-                      type="text"
-                      className="potion-ev-input"
-                      placeholder="2027"
-                      value={subDraft}
-                      onChange={(e) => setSubDraft(e.target.value)}
-                    />
-                  </label>
-                </div>
-              )}
-
-              {(folderId === 'playlists' ||
-                folderId === 'goals' ||
-                folderId === 'quotes-places') && (
-                <label className="potion-ev-field">
-                  <span className="potion-ev-label">
-                    {folderId === 'playlists'
-                      ? 'Artist / Vibe'
-                      : folderId === 'goals'
-                      ? 'Target date'
-                      : qpKind === 'quote'
-                      ? 'Author / Source'
-                      : 'City / Area'}
-                  </span>
-                  <input
-                    type="text"
-                    className="potion-ev-input"
-                    placeholder={
-                      folderId === 'playlists'
-                        ? 'Late Night, Clairo…'
-                        : folderId === 'goals'
-                        ? 'Q2 2026'
-                        : qpKind === 'quote'
-                        ? 'Book or person'
-                        : 'Tokyo, Paris…'
-                    }
-                    value={subDraft}
-                    onChange={(e) => setSubDraft(e.target.value)}
-                  />
-                </label>
-              )}
-
-              {!(folderId === 'quotes-places' && qpKind === 'quote') &&
-                !(customFolder && /sub/i.test(customFolder.label)) && (
-                <label className="potion-ev-field">
-                  <span className="potion-ev-label">Cover image (optional)</span>
-                  <div style={{ display: 'flex', gap: 7 }}>
-                    <input
-                      type="url"
-                      className="potion-ev-input"
-                      placeholder="Paste image URL or upload…"
-                      value={imgDraft}
-                      onChange={(e) => setImgDraft(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="potion-cal-today-btn"
-                      style={{ height: 36, flexShrink: 0 }}
-                      onClick={() => modalImgRef.current?.click()}
-                    >
-                      Upload
-                    </button>
-                    <input
-                      ref={modalImgRef}
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) =>
-                        void uploadCoverFor(e.target.files?.[0], (url) => setImgDraft(url))
-                      }
-                    />
+                    {!(folderId === 'quotes-places' && qpKind === 'quote') && !isSubFolder && (
+                      <label className="potion-add-field">
+                        <span className="potion-add-label">Cover image (optional)</span>
+                        <div className="potion-add-cover-row">
+                          {imgDraft && (
+                            <div className="potion-add-cover-thumb">
+                              <img src={imgDraft} alt="" />
+                              <button
+                                type="button"
+                                className="potion-add-cover-clear"
+                                title="Remove cover"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  setImgDraft('');
+                                }}
+                              >
+                                <CloseIcon size={11} />
+                              </button>
+                            </div>
+                          )}
+                          <input
+                            type="url"
+                            className="potion-add-input"
+                            placeholder="Paste image URL or upload…"
+                            value={imgDraft}
+                            onChange={(e) => setImgDraft(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="potion-cal-today-btn"
+                            style={{ height: 38, flexShrink: 0 }}
+                            onClick={() => modalImgRef.current?.click()}
+                          >
+                            Upload
+                          </button>
+                          <input
+                            ref={modalImgRef}
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) =>
+                              void uploadCoverFor(e.target.files?.[0], (url) => setImgDraft(url))
+                            }
+                          />
+                        </div>
+                      </label>
+                    )}
                   </div>
-                </label>
-              )}
 
-              <div className="potion-ev-footer">
-                <button
-                  type="button"
-                  className="potion-ev-cancel"
-                  onClick={() => setAddModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="potion-tasks-new-btn"
-                  disabled={busy || (!titleDraft.trim() && !urlDraft.trim())}
-                >
-                  {busy ? 'Saving…' : 'Add'}
-                </button>
+                  <div className="potion-add-footer">
+                    <span className="potion-add-kbd-hint">
+                      <kbd>Esc</kbd> to close
+                    </span>
+                    <div className="potion-add-footer-actions">
+                      <button
+                        type="button"
+                        className="potion-ev-cancel"
+                        onClick={() => setAddModalOpen(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="potion-tasks-new-btn"
+                        disabled={!canSubmit}
+                      >
+                        {busy ? 'Saving…' : 'Add item'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+          );
+        })()}
 
       {/* All Subscription Services & Brand Logos Modal */}
       {brandBrowserOpen && (

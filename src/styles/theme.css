@@ -10246,6 +10246,377 @@ body {
   color: var(--text-primary);
 }
 
+/* ─── Upgraded Dashboard & Tracker Add Item Modal ────────────── */
+.potion-add-modal {
+  width: 492px;
+  max-width: calc(100vw - 28px);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 28px 72px rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+  animation: potionAddModalIn 160ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+@keyframes potionAddModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.potion-add-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 86vh;
+}
+
+.potion-add-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 10px;
+}
+
+.potion-add-folder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--folder-accent, var(--accent)) 16%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--folder-accent, var(--accent)) 30%, transparent);
+}
+
+.potion-add-folder-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--folder-accent, var(--accent));
+}
+
+.potion-add-title-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 18px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.potion-add-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+.potion-add-brand-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.potion-add-title-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  outline: none;
+}
+
+.potion-add-title-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+  opacity: 0.6;
+}
+
+.potion-add-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px 18px 16px;
+}
+
+.potion-add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.potion-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.potion-add-field.is-full {
+  grid-column: span 2;
+}
+
+.potion-add-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.potion-add-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-canvas));
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.potion-add-input:hover {
+  border-color: var(--border-strong);
+}
+
+.potion-add-input:focus {
+  border-color: var(--folder-accent, var(--accent));
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--folder-accent, var(--accent)) 18%, transparent);
+}
+
+.potion-add-input option {
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+}
+
+.potion-add-textarea {
+  width: 100%;
+  min-height: 68px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--bg-canvas));
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.potion-add-textarea:hover {
+  border-color: var(--border-strong);
+}
+
+.potion-add-textarea:focus {
+  border-color: var(--folder-accent, var(--accent));
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--folder-accent, var(--accent)) 18%, transparent);
+}
+
+.potion-add-brand-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 118px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-canvas) 45%, transparent);
+  border: 1px solid var(--border-subtle);
+}
+
+.potion-add-toggle-row {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 80%, transparent);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.potion-add-toggle-row:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.potion-add-toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.potion-add-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background 150ms ease;
+}
+
+.potion-add-switch.is-on {
+  background: var(--folder-accent, var(--accent));
+}
+
+.potion-add-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.potion-add-switch.is-on .potion-add-switch-thumb {
+  transform: translateX(14px);
+}
+
+.potion-add-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.potion-add-cover-thumb {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.potion-add-cover-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.potion-add-cover-clear {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.potion-add-cover-thumb:hover .potion-add-cover-clear {
+  opacity: 1;
+}
+
+.potion-add-error {
+  grid-column: span 2;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+.potion-add-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-canvas) 30%, transparent);
+}
+
+.potion-add-kbd-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.potion-add-kbd-hint kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.potion-add-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .potion-add-grid {
+    grid-template-columns: 1fr;
+  }
+  .potion-add-field.is-full,
+  .potion-add-toggle-row,
+  .potion-add-error {
+    grid-column: span 1;
+  }
+}
+
 /* ─── Backlinks & Outgoing [[WikiLinks]] ─────────────────────── */
 .potion-bl-sec-head {
   display: flex;
