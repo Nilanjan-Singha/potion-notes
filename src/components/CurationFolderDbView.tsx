@@ -277,6 +277,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     };
 
     const onPaste = async (e: ClipboardEvent) => {
+      if (document.querySelector('[data-potion-view="curation"].is-hidden')) return;
       const active = document.activeElement as HTMLElement | null;
       if (
         active &&

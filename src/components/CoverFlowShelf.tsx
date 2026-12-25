@@ -158,6 +158,7 @@ export function CoverFlowShelf<T extends CoverFlowItem>({
       ) {
         return;
       }
+      if (!stageRef.current || stageRef.current.offsetParent === null) return;
       if (document.querySelector('.potion-modal-backdrop')) return;
 
       if (e.key === 'ArrowLeft') {

@@ -219,9 +219,23 @@ export const App: React.FC = () => {
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
   const [activeView, setActiveView] = useState<WorkspaceView>('curation');
+  const [visitedViews, setVisitedViews] = useState<Set<WorkspaceView>>(
+    () => new Set<WorkspaceView>(['curation'])
+  );
   const navigateView = useCallback((v: WorkspaceView) => {
-    startTransition(() => setActiveView(v));
+    startTransition(() => {
+      setActiveView(v);
+    });
   }, []);
+  useEffect(() => {
+    const v: WorkspaceView = activeView === 'editor' && !activeTabPath ? 'all-docs' : activeView;
+    setVisitedViews((prev) => {
+      if (prev.has(v)) return prev;
+      const next = new Set(prev);
+      next.add(v);
+      return next;
+    });
+  }, [activeView, activeTabPath]);
   const [sidebarWidth, setSidebarWidth] = useState(266);
   const [resizing, setResizing] = useState(false);
 
@@ -1886,143 +1900,213 @@ export const App: React.FC = () => {
         )}
 
         <Suspense fallback={<main className="potion-workspace" />}>
+        {(() => {
+          const effView: WorkspaceView =
+            activeView === 'editor' && !activeTab ? 'all-docs' : activeView;
+          const isMounted = (v: WorkspaceView) => effView === v || visitedViews.has(v);
+          return (
+            <>
+              {isMounted('all-docs') && (
+                <div
+                  data-potion-view="all-docs"
+                  className={`potion-view-pane${effView === 'all-docs' ? '' : ' is-hidden'}`}
+                >
+                  <HomeView
+                    space={activeSpace}
+                    tree={spaceTree}
+                    bookmarks={config.bookmarks}
+                    onReadPreview={async (p) => {
+                      const res = await api.readNote(p);
+                      return res.content;
+                    }}
+                    onOpenNote={(p) => void openNote(p)}
+                    onCreateNote={(folder) => void handleCreateNote(folder)}
+                    onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
+                    onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
+                    onCreateMoodboard={(folder) => void handleCreateMoodboard(folder)}
+                    onCreateReader={(folder) => void handleCreateReader(folder)}
+                    onCreateKanban={(folder) => void handleCreateKanban(folder)}
+                    onCreateFolder={(folder) => void handleCreateFolder(folder)}
+                    onMoveEntry={handleMoveEntry}
+                    onDeleteEntry={(p) => void handleDeleteEntry(p)}
+                  />
+                </div>
+              )}
 
-        {activeView === 'all-docs' || (activeView === 'editor' && !activeTab) ? (
-          <HomeView
-            space={activeSpace}
-            tree={spaceTree}
-            bookmarks={config.bookmarks}
-            onReadPreview={async (p) => {
-              const res = await api.readNote(p);
-              return res.content;
-            }}
-            onOpenNote={(p) => void openNote(p)}
-            onCreateNote={(folder) => void handleCreateNote(folder)}
-            onCreateWhiteboard={(folder) => void handleCreateWhiteboard(folder)}
-            onCreateDatabase={(folder) => void handleCreateDatabase(folder)}
-            onCreateMoodboard={(folder) => void handleCreateMoodboard(folder)}
-            onCreateReader={(folder) => void handleCreateReader(folder)}
-            onCreateKanban={(folder) => void handleCreateKanban(folder)}
-            onCreateFolder={(folder) => void handleCreateFolder(folder)}
-            onMoveEntry={handleMoveEntry}
-            onDeleteEntry={(p) => void handleDeleteEntry(p)}
-          />
-        ) : activeView === 'tasks' ? (
-          <TasksView
-            space={activeSpace}
-            tasks={tasks}
-            onChangeTasks={handleChangeTasks}
-          />
-        ) : activeView === 'calendar' ? (
-          <CalendarView
-            space={activeSpace}
-            events={calendarEvents}
-            tasks={tasks}
-            reminders={reminders}
-            onChangeEvents={handleChangeCalendarEvents}
-            onToggleTask={(taskId) => {
-              handleChangeTasks(
-                tasks.map((t) =>
-                  t.id === taskId
-                    ? {
-                        ...t,
-                        column: t.column === 'done' ? 'todo' : 'done',
-                        progress: t.column === 'done' ? 0 : 100,
-                      }
-                    : t
-                )
-              );
-            }}
-            onOpenEventNote={handleOpenEventNote}
-            onNavigateView={navigateView}
-            onOpenDailyNote={(dateIso) => {
-              void handleCreateDailyNote(dateIso);
-            }}
-          />
-        ) : activeView === 'focus' ? (
-          <FocusView timer={focusTimer} />
-        ) : activeView === 'tracker' ? (
-          <TrackerView
-            space={activeSpace}
-            items={trackerItems}
-            apiKeys={config.apiKeys}
-            defaultView={config.trackerDefaultView || 'shelf'}
-            onChangeItems={handleChangeTrackerItems}
-            onSearchMedia={(params) => api.searchMedia(params)}
-            onOpenApiSettings={() => setShowSettings(true)}
-          />
-        ) : activeView === 'connections' ? (
-          <ConnectionsView
-            space={activeSpace}
-            theme={config.theme}
-            tree={spaceTree}
-            openTabs={tabs}
-            events={calendarEvents}
-            readNote={(p) => api.readNote(p)}
-            onOpenNote={(p, inSplit) => {
-              if (inSplit) void openNoteInSplit(p);
-              else void openNote(p);
-            }}
-            onNavigateView={navigateView}
-          />
-        ) : activeView === 'curation' ? (
-          <CurationView
-            space={activeSpace}
-            curation={curation}
-            trackerItems={trackerItems}
-            tasks={tasks}
-            reminders={reminders}
-            events={calendarEvents}
-            availableNotes={spaceFileList}
-            onChangeCuration={handleChangeCuration}
-            onOpenNote={(p) => void openNote(p)}
-            onToggleTask={(taskId) => {
-              handleChangeTasks(
-                tasks.map((t) =>
-                  t.id === taskId
-                    ? {
-                        ...t,
-                        column: t.column === 'done' ? 'todo' : 'done',
-                        progress: t.column === 'done' ? 0 : 100,
-                      }
-                    : t
-                )
-              );
-            }}
-            onToggleReminder={(remId) => {
-              handleChangeReminders(
-                reminders.map((r) => (r.id === remId ? { ...r, done: !r.done } : r))
-              );
-            }}
-            onFetchMetadata={(url) => api.fetchMetadata(url)}
-            onNavigateView={navigateView}
-            onOpenDailyNote={(dateIso) => {
-              void handleCreateDailyNote(dateIso);
-            }}
-          />
-        ) : activeView === 'reminders' ? (
-          <RemindersView
-            space={activeSpace}
-            reminders={reminders}
-            onChangeReminders={handleChangeReminders}
-          />
-        ) : activeView === 'archived' ? (
-          <LibraryView
-            mode="archived"
-            items={archivedItems}
-            onRestore={handleRestoreArchived}
-            onDeletePermanently={handleDeletePermanently}
-          />
-        ) : activeView === 'deleted' ? (
-          <LibraryView
-            mode="deleted"
-            items={trashItems}
-            onRestore={handleRestoreTrash}
-            onDeletePermanently={handleDeletePermanently}
-            onEmptyTrash={handleEmptyTrash}
-          />
-        ) : activeTab ? (
-          <div className="potion-split-container" ref={splitContainerRef}>
+              {isMounted('tasks') && (
+                <div
+                  data-potion-view="tasks"
+                  className={`potion-view-pane${effView === 'tasks' ? '' : ' is-hidden'}`}
+                >
+                  <TasksView
+                    space={activeSpace}
+                    tasks={tasks}
+                    onChangeTasks={handleChangeTasks}
+                  />
+                </div>
+              )}
+
+              {isMounted('calendar') && (
+                <div
+                  data-potion-view="calendar"
+                  className={`potion-view-pane${effView === 'calendar' ? '' : ' is-hidden'}`}
+                >
+                  <CalendarView
+                    space={activeSpace}
+                    events={calendarEvents}
+                    tasks={tasks}
+                    reminders={reminders}
+                    onChangeEvents={handleChangeCalendarEvents}
+                    onToggleTask={(taskId) => {
+                      handleChangeTasks(
+                        tasks.map((t) =>
+                          t.id === taskId
+                            ? {
+                                ...t,
+                                column: t.column === 'done' ? 'todo' : 'done',
+                                progress: t.column === 'done' ? 0 : 100,
+                              }
+                            : t
+                        )
+                      );
+                    }}
+                    onOpenEventNote={handleOpenEventNote}
+                    onNavigateView={navigateView}
+                    onOpenDailyNote={(dateIso) => {
+                      void handleCreateDailyNote(dateIso);
+                    }}
+                  />
+                </div>
+              )}
+
+              {isMounted('focus') && (
+                <div
+                  data-potion-view="focus"
+                  className={`potion-view-pane${effView === 'focus' ? '' : ' is-hidden'}`}
+                >
+                  <FocusView timer={focusTimer} />
+                </div>
+              )}
+
+              {isMounted('tracker') && (
+                <div
+                  data-potion-view="tracker"
+                  className={`potion-view-pane${effView === 'tracker' ? '' : ' is-hidden'}`}
+                >
+                  <TrackerView
+                    space={activeSpace}
+                    items={trackerItems}
+                    apiKeys={config.apiKeys}
+                    defaultView={config.trackerDefaultView || 'shelf'}
+                    onChangeItems={handleChangeTrackerItems}
+                    onSearchMedia={(params) => api.searchMedia(params)}
+                    onOpenApiSettings={() => setShowSettings(true)}
+                  />
+                </div>
+              )}
+
+              {effView === 'connections' && (
+                <div data-potion-view="connections" className="potion-view-pane">
+                  <ConnectionsView
+                    space={activeSpace}
+                    theme={config.theme}
+                    tree={spaceTree}
+                    openTabs={tabs}
+                    events={calendarEvents}
+                    readNote={(p) => api.readNote(p)}
+                    onOpenNote={(p, inSplit) => {
+                      if (inSplit) void openNoteInSplit(p);
+                      else void openNote(p);
+                    }}
+                    onNavigateView={navigateView}
+                  />
+                </div>
+              )}
+
+              {isMounted('curation') && (
+                <div
+                  data-potion-view="curation"
+                  className={`potion-view-pane${effView === 'curation' ? '' : ' is-hidden'}`}
+                >
+                  <CurationView
+                    space={activeSpace}
+                    curation={curation}
+                    trackerItems={trackerItems}
+                    tasks={tasks}
+                    reminders={reminders}
+                    events={calendarEvents}
+                    availableNotes={spaceFileList}
+                    onChangeCuration={handleChangeCuration}
+                    onOpenNote={(p) => void openNote(p)}
+                    onToggleTask={(taskId) => {
+                      handleChangeTasks(
+                        tasks.map((t) =>
+                          t.id === taskId
+                            ? {
+                                ...t,
+                                column: t.column === 'done' ? 'todo' : 'done',
+                                progress: t.column === 'done' ? 0 : 100,
+                              }
+                            : t
+                        )
+                      );
+                    }}
+                    onToggleReminder={(remId) => {
+                      handleChangeReminders(
+                        reminders.map((r) => (r.id === remId ? { ...r, done: !r.done } : r))
+                      );
+                    }}
+                    onFetchMetadata={(url) => api.fetchMetadata(url)}
+                    onNavigateView={navigateView}
+                    onOpenDailyNote={(dateIso) => {
+                      void handleCreateDailyNote(dateIso);
+                    }}
+                  />
+                </div>
+              )}
+
+              {isMounted('reminders') && (
+                <div
+                  data-potion-view="reminders"
+                  className={`potion-view-pane${effView === 'reminders' ? '' : ' is-hidden'}`}
+                >
+                  <RemindersView
+                    space={activeSpace}
+                    reminders={reminders}
+                    onChangeReminders={handleChangeReminders}
+                  />
+                </div>
+              )}
+
+              {effView === 'archived' && (
+                <div data-potion-view="archived" className="potion-view-pane">
+                  <LibraryView
+                    mode="archived"
+                    items={archivedItems}
+                    onRestore={handleRestoreArchived}
+                    onDeletePermanently={handleDeletePermanently}
+                  />
+                </div>
+              )}
+
+              {effView === 'deleted' && (
+                <div data-potion-view="deleted" className="potion-view-pane">
+                  <LibraryView
+                    mode="deleted"
+                    items={trashItems}
+                    onRestore={handleRestoreTrash}
+                    onDeletePermanently={handleDeletePermanently}
+                    onEmptyTrash={handleEmptyTrash}
+                  />
+                </div>
+              )}
+
+              {activeTab && isMounted('editor') && (
+                <div
+                  data-potion-view="editor"
+                  className={`potion-view-pane${effView === 'editor' ? '' : ' is-hidden'}`}
+                >
+                  <div className="potion-split-container" ref={splitContainerRef}>
             {/* Primary Left Pane */}
             <div
               className="potion-split-pane"
@@ -2485,8 +2569,12 @@ export const App: React.FC = () => {
                 </div>
               </>
             )}
-          </div>
-        ) : null}
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
 
         {rightOpen && (
           <RightInspector
@@ -2554,7 +2642,7 @@ export const App: React.FC = () => {
       <Suspense fallback={null}>
       {showOnboarding && (
         <ProductTour
-          onEnsureDashboard={() => setActiveView('curation')}
+          onEnsureDashboard={() => navigateView('curation')}
           onFinish={() => {
             setShowOnboarding(false);
             void updateConfig({ onboarded: true });
@@ -2575,7 +2663,7 @@ export const App: React.FC = () => {
           archivedCount={archivedItems.length}
           deletedCount={trashItems.length}
           focusTimer={focusTimer}
-          onSelectView={(v) => setActiveView(v)}
+          onSelectView={navigateView}
           onSelectSpace={handleSelectSpace}
           onOpenNote={(p) => void openNote(p)}
           onNewNote={() => void handleCreateNote(null)}
@@ -3870,7 +3958,7 @@ export const App: React.FC = () => {
             if (inSplit) void openNoteInSplit(p);
             else void openNote(p);
           }}
-          onNavigateView={(v) => setActiveView(v)}
+          onNavigateView={navigateView}
           onSelectSpace={handleSelectSpace}
           onChangeTheme={(t) => void updateConfig({ theme: t })}
           onChangeLayoutMode={(mode) => void updateConfig({ layoutMode: mode })}

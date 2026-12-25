@@ -8793,6 +8793,20 @@ body {
 }
 
 /* Instant Native View Switching (no jarring page-refresh slide/fade) */
+.potion-view-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.potion-view-pane.is-hidden {
+  display: none !important;
+}
+
 .potion-home-inner,
 .potion-canvas-inner,
 .potion-kb-board,
