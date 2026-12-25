@@ -206,6 +206,8 @@ export const App: React.FC = () => {
     layoutMode: readCachedLayoutMode() || DEFAULT_CONFIG.layoutMode,
   }));
   const [ready, setReady] = useState(false);
+  const [splashReady, setSplashReady] = useState(false);
+  const [splashStatus, setSplashStatus] = useState('Loading workspace…');
   const [tree, setTree] = useState<VaultNode[]>([]);
   const [archivedItems, setArchivedItems] = useState<LibraryItem[]>([]);
   const [trashItems, setTrashItems] = useState<LibraryItem[]>([]);
@@ -676,46 +678,45 @@ export const App: React.FC = () => {
     [api, tabs, config.vaultPath, makeTabFromRead, refreshTree]
   );
 
-  // Pre-warm lazy view & canvas chunks during idle time so switching pages/canvases never flashes
-  useEffect(() => {
-    if (!ready) return;
-    const warm = () => {
-      void Promise.allSettled([
-        import('./components/NoteCanvas'),
-        import('./components/HomeView'),
-        import('./components/TasksView'),
-        import('./components/CalendarView'),
-        import('./components/RemindersView'),
-        import('./components/FocusView'),
-        import('./components/TrackerView'),
-        import('./components/ConnectionsView'),
-        import('./components/LibraryView'),
-        import('./components/RightInspector'),
-        import('./components/FloatingDock'),
-        import('./components/WhiteboardCanvas'),
-        import('./components/DatabaseCanvas'),
-        import('./components/MoodboardCanvas'),
-        import('./components/ReaderCanvas'),
-        import('./components/KanbanCanvas'),
-      ]);
-    };
-    const w = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(warm, { timeout: 1200 });
-      return () => w.cancelIdleCallback?.(id);
-    }
-    const timer = window.setTimeout(warm, 350);
-    return () => window.clearTimeout(timer);
-  }, [ready]);
-
-  // Initial boot
+  // Initial boot: load config, vault tree, fonts, and ALL lazy view/canvas chunks behind the splash screen
   useEffect(() => {
     const unsub = api.onWindowState((s) => setMaximized(s.maximized));
+    let cancelled = false;
+
+    const preloadChunksPromise = Promise.allSettled([
+      import('./components/NoteCanvas'),
+      import('./components/HomeView'),
+      import('./components/TasksView'),
+      import('./components/CalendarView'),
+      import('./components/RemindersView'),
+      import('./components/FocusView'),
+      import('./components/TrackerView'),
+      import('./components/ConnectionsView'),
+      import('./components/LibraryView'),
+      import('./components/RightInspector'),
+      import('./components/FloatingDock'),
+      import('./components/WhiteboardCanvas'),
+      import('./components/DatabaseCanvas'),
+      import('./components/MoodboardCanvas'),
+      import('./components/ReaderCanvas'),
+      import('./components/KanbanCanvas'),
+      import('./components/SettingsModal'),
+      import('./components/CommandPalette'),
+      import('./components/AiChatDrawer'),
+    ]);
+
+    const fontsPromise =
+      typeof document !== 'undefined' && document.fonts?.ready
+        ? Promise.race([
+            document.fonts.ready,
+            new Promise((resolve) => window.setTimeout(resolve, 1500)),
+          ])
+        : Promise.resolve();
+
     (async () => {
+      setSplashStatus('Loading workspace…');
       const loaded = await api.getConfig();
+      if (cancelled) return;
       const cachedLayout = readCachedLayoutMode();
       const resolvedLayout: PotionLayoutMode =
         loaded.layoutMode === 'dock' || loaded.layoutMode === 'classic'
@@ -746,19 +747,55 @@ export const App: React.FC = () => {
 
       if (activeVaultPath) {
         const t = await api.listTree();
+        if (cancelled) return;
         setTree(t);
         void refreshLibrary();
         const first = findFirstFile(t);
         if (first) {
           const res = await api.readNote(first);
+          if (cancelled) return;
           const firstTab = makeTabFromRead(first, activeVaultPath, res);
           setTabs([firstTab]);
           setActiveTabPath(first);
         }
       }
+
+      setSplashStatus('Preloading views & canvases…');
+      await Promise.all([preloadChunksPromise, fontsPromise]);
+      if (cancelled) return;
+
+      // Mount core keep-alive views behind the splash screen so first switch has zero flash or lag
+      setVisitedViews(
+        new Set<WorkspaceView>([
+          'curation',
+          'all-docs',
+          'tasks',
+          'calendar',
+          'focus',
+          'tracker',
+          'reminders',
+          'editor',
+        ])
+      );
+      setSplashStatus('Preparing interface…');
       setReady(true);
+
+      // Give React + Chromium two frames + a short settle beat to paint behind the splash overlay
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            if (!cancelled) {
+              setSplashStatus('Ready');
+              setSplashReady(true);
+            }
+          }, 220);
+        });
+      });
     })();
-    return () => unsub();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [api, makeTabFromRead]);
 
   // Live vault search
@@ -1790,7 +1827,7 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <SplashScreen ready={ready} />
+      <SplashScreen ready={splashReady} status={splashStatus} />
       {ready && (
     <div className="potion-shell" data-potion-layout={isDockLayout ? 'dock' : 'classic'}>
       <TopBar

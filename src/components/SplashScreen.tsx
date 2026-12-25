@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 interface SplashScreenProps {
   ready: boolean;
+  status?: string;
 }
 
 // 8-pixel clockwise diamond ring coordinates on a 5x5 pixel grid (matches reference loader)
@@ -16,12 +17,12 @@ const DIAMOND_PIXELS: { col: number; row: number; step: number }[] = [
   { col: 1, row: 1, step: 7 }, // top-left
 ];
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ ready }) => {
+export const SplashScreen: React.FC<SplashScreenProps> = ({ ready, status }) => {
   const [minElapsed, setMinElapsed] = useState(false);
   const [unmounted, setUnmounted] = useState(false);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setMinElapsed(true), 1500);
+    const t = window.setTimeout(() => setMinElapsed(true), 2600);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -56,6 +57,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ ready }) => {
             />
           ))}
         </div>
+        {status && <div className="potion-splash-status">{status}</div>}
       </div>
     </div>
   );
