@@ -8,6 +8,7 @@ import type {
   CurationProfile,
   CurationStore,
   CustomCurationFolder,
+  FolderTableColumn,
   LinkMetadata,
   MediaTrackerItem,
   MoodId,
@@ -63,6 +64,99 @@ type CurationFolderId =
 
 const DEFAULT_DASHBOARD_COVER =
   'https://i.pinimg.com/originals/97/6c/9a/976c9a0d1a0d17d8bd4421e8884e8704.jpg';
+
+interface PredefinedFolderTemplate {
+  id: string;
+  label: string;
+  tone: PastelFolderTone;
+  customColor: string;
+  titleColumnLabel: string;
+  columns: FolderTableColumn[];
+  seedDefault?: boolean;
+}
+
+const PREDEFINED_FOLDER_TEMPLATES: PredefinedFolderTemplate[] = [
+  {
+    id: 'bookmarks',
+    label: 'Bookmarks',
+    tone: 'sky',
+    customColor: '#a5b4fc', // Periwinkle
+    titleColumnLabel: 'Title',
+    columns: [
+      { id: 'link', name: 'URL', type: 'url' },
+      { id: 'category', name: 'Category', type: 'text' },
+      { id: 'notes', name: 'Notes', type: 'text' },
+    ],
+    seedDefault: true,
+  },
+  {
+    id: 'travel-planner',
+    label: 'Travel Planner',
+    tone: 'sage',
+    customColor: '#99f6e4', // Mint Teal
+    titleColumnLabel: 'Destination',
+    columns: [
+      { id: 'dates', name: 'Dates', type: 'date' },
+      { id: 'budget', name: 'Budget', type: 'number' },
+      { id: 'booked', name: 'Booked', type: 'checkbox' },
+      { id: 'notes', name: 'Notes', type: 'text' },
+    ],
+    seedDefault: true,
+  },
+  {
+    id: 'subscriptions',
+    label: 'Subscriptions',
+    tone: 'blush',
+    customColor: '#fda4af', // Coral Rose
+    titleColumnLabel: 'Service',
+    columns: [
+      { id: 'cost', name: 'Cost / mo', type: 'number' },
+      { id: 'renewal', name: 'Renewal', type: 'date' },
+      { id: 'active', name: 'Active', type: 'checkbox' },
+      { id: 'link', name: 'Link', type: 'url' },
+    ],
+    seedDefault: true,
+  },
+  {
+    id: 'recipes-cafes',
+    label: 'Recipes & Cafes',
+    tone: 'peach',
+    customColor: '#fdba74', // Warm Apricot
+    titleColumnLabel: 'Name',
+    columns: [
+      { id: 'link', name: 'Location / Link', type: 'url' },
+      { id: 'vibe', name: 'Cuisine / Vibe', type: 'text' },
+      { id: 'tried', name: 'Tried', type: 'checkbox' },
+    ],
+    seedDefault: true,
+  },
+  {
+    id: 'job-tracker',
+    label: 'Job Tracker',
+    tone: 'lavender',
+    customColor: '#c4b5fd', // Soft Iris
+    titleColumnLabel: 'Company / Role',
+    columns: [
+      { id: 'status', name: 'Stage', type: 'text' },
+      { id: 'applied', name: 'Applied', type: 'date' },
+      { id: 'link', name: 'Listing', type: 'url' },
+      { id: 'followup', name: 'Followed Up', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'gift-ideas',
+    label: 'Gift Ideas',
+    tone: 'butter',
+    customColor: '#fde68a', // Honey
+    titleColumnLabel: 'Gift',
+    columns: [
+      { id: 'person', name: 'For Who', type: 'text' },
+      { id: 'price', name: 'Budget', type: 'number' },
+      { id: 'link', name: 'Link', type: 'url' },
+      { id: 'bought', name: 'Bought', type: 'checkbox' },
+    ],
+  },
+];
 
 const PASTEL_TONES: { id: PastelFolderTone; label: string; hex: string }[] = [
   { id: 'blush', label: 'Blush', hex: '#f5b3c4' },
@@ -380,6 +474,43 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
   const [folderToneDraft, setFolderToneDraft] = useState<PastelFolderTone>('sky');
   const [folderCustomColorDraft, setFolderCustomColorDraft] = useState('');
   const [folderImagesDraft, setFolderImagesDraft] = useState<string[]>([]);
+  const [folderTemplateId, setFolderTemplateId] = useState<string | null>(null);
+
+  // Auto-seed predefined distinct-pastel Dashboard folders once per space
+  useEffect(() => {
+    const seedKey = `potion_predef_folders_v1_${space.id}`;
+    try {
+      if (localStorage.getItem(seedKey)) return;
+      localStorage.setItem(seedKey, '1');
+    } catch {
+      // ignore
+    }
+    const existingLabels = new Set(
+      (curation.customFolders || [])
+        .filter((f) => f.spaceId === space.id)
+        .map((f) => f.label.toLowerCase())
+    );
+    const toAdd: CustomCurationFolder[] = PREDEFINED_FOLDER_TEMPLATES.filter(
+      (tpl) => tpl.seedDefault && !existingLabels.has(tpl.label.toLowerCase())
+    ).map((tpl, idx) => ({
+      id: `cf-predef-${tpl.id}-${space.id}`,
+      spaceId: space.id,
+      label: tpl.label,
+      tone: tpl.tone,
+      customColor: tpl.customColor,
+      titleColumnLabel: tpl.titleColumnLabel,
+      columns: tpl.columns.map((c) => ({ ...c })),
+      items: [],
+      createdAt: Date.now() + idx,
+    }));
+    if (toAdd.length > 0) {
+      onChangeCuration({
+        ...curation,
+        customFolders: [...(curation.customFolders || []), ...toAdd],
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [space.id]);
 
   // Custom Folder item drafts
   const [customItemText, setCustomItemText] = useState('');
@@ -659,6 +790,7 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
     setFolderToneDraft('sky');
     setFolderCustomColorDraft('');
     setFolderImagesDraft([]);
+    setFolderTemplateId(null);
   };
 
   const openCustomizeFolderModal = (folder: (typeof folders)[number]) => {
@@ -676,6 +808,9 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
     if (!label) return;
 
     if (folderModalMode === 'create') {
+      const tpl = folderTemplateId
+        ? PREDEFINED_FOLDER_TEMPLATES.find((t) => t.id === folderTemplateId)
+        : undefined;
       const created: CustomCurationFolder = {
         id: `cf-${Date.now()}`,
         spaceId: space.id,
@@ -683,6 +818,8 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
         tone: folderToneDraft,
         customColor: folderCustomColorDraft || undefined,
         images: folderImagesDraft.length > 0 ? folderImagesDraft : undefined,
+        titleColumnLabel: tpl?.titleColumnLabel,
+        columns: tpl ? tpl.columns.map((c) => ({ ...c })) : undefined,
         items: [],
         createdAt: Date.now(),
       };
@@ -1516,6 +1653,31 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                   <CloseIcon size={12} />
                 </button>
               </div>
+
+              {/* Quick-Start Folder Templates (when creating a new folder) */}
+              {folderModalMode === 'create' && (
+                <div className="potion-ev-section">
+                  <span className="potion-ev-label">Start from template</span>
+                  <div className="potion-ev-cat-pills">
+                    {PREDEFINED_FOLDER_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        className={`potion-ev-cat-pill${folderTemplateId === tpl.id ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setFolderTemplateId(tpl.id);
+                          setFolderNameDraft(tpl.label);
+                          setFolderToneDraft(tpl.tone);
+                          setFolderCustomColorDraft(tpl.customColor);
+                        }}
+                      >
+                        <span className="potion-ev-cat-dot" style={{ background: tpl.customColor }} />
+                        <span>{tpl.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Pastel Presets + Custom Color Picker */}
               <div className="potion-ev-section">
