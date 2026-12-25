@@ -131,22 +131,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           <PotionLogo size={20} className="potion-brand-logo" />
           <span className="potion-brand-wordmark">Potion</span>
         </button>
-        <button
-          type="button"
-          className={`potion-icon-btn${isDockLayout ? ' is-active' : ''}`}
-          title={isDockLayout ? 'Switch to Sidebar View' : 'Switch to Dock View'}
-          onClick={onToggleDock}
-        >
-          <DockIcon size={15} />
-        </button>
-        <button
-          type="button"
-          className="potion-icon-btn"
-          title="Toggle Sidebar (Ctrl+\)"
-          onClick={onToggleLeft}
-        >
-          <SidebarLeftIcon size={15} />
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          {leftOpen && !isDockLayout && (
+            <button
+              type="button"
+              className="potion-icon-btn"
+              title="Switch to Dock View"
+              onClick={onToggleDock}
+            >
+              <DockIcon size={15} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="potion-icon-btn"
+            title={isDockLayout ? 'Switch to Sidebar View' : 'Toggle Sidebar (Ctrl+\\)'}
+            onClick={onToggleLeft}
+          >
+            <SidebarLeftIcon size={15} />
+          </button>
+        </div>
       </div>
 
       {/* Obsidian Multi-Tab Strip + Hover Dotted '+' New Potion Tab */}
