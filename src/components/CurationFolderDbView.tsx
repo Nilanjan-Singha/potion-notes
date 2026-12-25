@@ -193,6 +193,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const [priorityDraft, setPriorityDraft] = useState<WishlistItem['priority']>('want');
   const [catDraft, setCatDraft] = useState<BucketListItem['category']>('Travel');
   const [qpKind, setQpKind] = useState<'place' | 'quote'>('place');
+  const [customFieldsDraft, setCustomFieldsDraft] = useState<Record<string, string | boolean>>({});
 
   const modalImgRef = useRef<HTMLInputElement>(null);
 
@@ -546,6 +547,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
     setPriceDraft('');
     setPriorityDraft('want');
     setCatDraft('Travel');
+    setCustomFieldsDraft({});
     setModalError('');
     setAddModalOpen(true);
   };
@@ -553,7 +555,15 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
   const handleSaveNewItem = async (e: React.FormEvent) => {
     e.preventDefault();
     const rawTitle = titleDraft.trim();
-    const rawUrl = urlDraft.trim();
+    const customCols: FolderTableColumn[] = customFolder
+      ? customFolder.columns ?? [
+          { id: 'link', name: 'Link', type: 'url' },
+          { id: 'notes', name: 'Notes', type: 'text' },
+        ]
+      : [];
+    const customUrlCol = customCols.find((c) => c.type === 'url');
+    const customUrlVal = customUrlCol ? String(customFieldsDraft[customUrlCol.id] || '').trim() : '';
+    const rawUrl = customFolder ? customUrlVal : urlDraft.trim();
     if (!rawTitle && !rawUrl) return;
 
     const isMusicFolder =
@@ -674,6 +684,7 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                     url: rawUrl || undefined,
                     imageUrl: resolvedImg,
                     done: false,
+                    fields: { ...customFieldsDraft },
                     createdAt: Date.now(),
                   },
                   ...f.items,
@@ -2237,6 +2248,8 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                   placeholder={
                     folderId === 'quotes-places' && qpKind === 'quote'
                       ? 'Paste or type quote…'
+                      : customFolder?.titleColumnLabel
+                      ? `${customFolder.titleColumnLabel}…`
                       : `New ${folderLabel.toLowerCase()} item…`
                   }
                   value={titleDraft}
@@ -2270,9 +2283,13 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                 </div>
               )}
 
-              {(folderId === 'playlists' || folderId === 'wishlist' || customFolder) && (
+              {(folderId === 'playlists' || folderId === 'wishlist') && (
                 <label className="potion-ev-field">
-                  <span className="potion-ev-label">Link (auto-fetches cover &amp; title)</span>
+                  <span className="potion-ev-label">
+                    {folderId === 'playlists'
+                      ? 'Spotify / YouTube / Music link'
+                      : 'Link (auto-fetches cover & title)'}
+                  </span>
                   <input
                     type="url"
                     className="potion-ev-input"
@@ -2290,6 +2307,106 @@ export const CurationFolderDbView: React.FC<CurationFolderDbViewProps> = ({
                   )}
                 </label>
               )}
+
+              {/* Dynamic Fields Driven by Custom Folder / Tracker Columns */}
+              {customFolder &&
+                (() => {
+                  const cols: FolderTableColumn[] = customFolder.columns ?? [
+                    { id: 'link', name: 'Link', type: 'url' },
+                    { id: 'notes', name: 'Notes', type: 'text' },
+                  ];
+                  return (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                        gap: 10,
+                      }}
+                    >
+                      {cols.map((col) => {
+                        const val = customFieldsDraft[col.id];
+                        const isFullWidth = col.type === 'url' || /note|desc|takeaway|weak/i.test(col.name);
+                        if (col.type === 'checkbox') {
+                          const checked = Boolean(val);
+                          return (
+                            <label
+                              key={col.id}
+                              style={{
+                                gridColumn: 'span 2',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                fontSize: 12.5,
+                                color: 'var(--text-secondary)',
+                                cursor: 'pointer',
+                                padding: '4px 2px',
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setCustomFieldsDraft((prev) => ({
+                                    ...prev,
+                                    [col.id]: e.target.checked,
+                                  }))
+                                }
+                              />
+                              <span>{col.name}</span>
+                            </label>
+                          );
+                        }
+                        return (
+                          <label
+                            key={col.id}
+                            className="potion-ev-field"
+                            style={{ gridColumn: isFullWidth ? 'span 2' : 'span 1' }}
+                          >
+                            <span className="potion-ev-label">{col.name}</span>
+                            <input
+                              type={
+                                col.type === 'number'
+                                  ? 'number'
+                                  : col.type === 'date'
+                                  ? 'date'
+                                  : col.type === 'url'
+                                  ? 'url'
+                                  : 'text'
+                              }
+                              className="potion-ev-input"
+                              placeholder={
+                                col.type === 'url'
+                                  ? 'https://...'
+                                  : col.type === 'number'
+                                  ? '0'
+                                  : `${col.name}…`
+                              }
+                              value={String(val ?? '')}
+                              onChange={(e) => {
+                                setCustomFieldsDraft((prev) => ({
+                                  ...prev,
+                                  [col.id]: e.target.value,
+                                }));
+                                if (modalError) setModalError('');
+                              }}
+                            />
+                          </label>
+                        );
+                      })}
+                      {modalError && (
+                        <span
+                          style={{
+                            gridColumn: 'span 2',
+                            fontSize: 11.5,
+                            color: 'var(--danger)',
+                          }}
+                        >
+                          {modalError}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
 
               {folderId === 'wishlist' && (
                 <div className="potion-ev-row-2">
