@@ -1896,9 +1896,6 @@ export const CurationView: React.FC<CurationViewProps> = React.memo(({
                                 {tpl.label}
                               </span>
                             </div>
-                            <span style={{ fontSize: 11.5, lineHeight: 1.4, color: 'var(--text-muted)' }}>
-                              {tpl.description}
-                            </span>
                           </button>
                         );
                       })}
